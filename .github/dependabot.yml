@@ -22,12 +22,8 @@ updates:
       - dependency-name: "@types/react"
       - dependency-name: "@types/jest"
       - dependency-name: "jest"
-      - dependency-name: "typescript"
       # Held back on purpose; scripts/update-deps.sh says why.
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "eslint-import-resolver-typescript"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
     groups:
       app:
         patterns: ["*"]

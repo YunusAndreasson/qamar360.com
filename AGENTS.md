@@ -50,7 +50,7 @@ name, logo, icons and other material it doesn't.
 - Before adding a service that receives user data, update the privacy policy
   (`web/src/routes/privacy.tsx`), which names every processor.
 - Dependabot opens grouped pull requests weekly. `.github/dependabot.yml` leaves
-  the Expo SDK to `scripts/update-deps.sh` and holds TypeScript and ESLint back,
+  the Expo SDK to `scripts/update-deps.sh` and holds TypeScript back,
   saying why. A native module bump changes the fingerprint, so it reaches users
   with the next store build, not an OTA update.
 

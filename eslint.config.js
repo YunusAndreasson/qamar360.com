@@ -3,7 +3,9 @@
 // Base = eslint-config-expo (React Native globals, platform-aware import
 // resolution, react-hooks, @typescript-eslint, and expo/* rules). On top of it
 // we layer a curated set of modern rules. Every plugin referenced here already
-// ships as a dependency of eslint-config-expo, so there are no extra installs.
+// ships as a dependency of eslint-config-expo; the one extra install is
+// @eslint/compat, for the ESLint 10 shims below.
+const { fixupConfigRules } = require('@eslint/compat');
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const tsParser = require('@typescript-eslint/parser');
@@ -12,7 +14,11 @@ const HERMES_V1_MISSING =
   'Missing from the Hermes v1 VM RN 0.88 ships: typechecks and passes Jest, crashes on device;';
 
 module.exports = defineConfig([
-  expoConfig,
+  // eslint-plugin-react and eslint-plugin-import (both inside eslint-config-expo)
+  // still call context and SourceCode methods ESLint 10 removed
+  // (context.getFilename, sourceCode.getTokenOrCommentBefore); @eslint/compat
+  // puts them back on the context their rules see.
+  fixupConfigRules(expoConfig),
 
   {
     // `supabase/functions` are Deno edge functions; `plugins/` are Node build-time
