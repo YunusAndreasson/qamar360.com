@@ -46,20 +46,22 @@ if [ "$LATEST" -eq 1 ]; then
   #
   # Held back on purpose — crossing these majors breaks the build, so they are
   # rejected here and revisited by hand:
-  #   typescript     TS 7 has no stable programmatic API until 7.1, and
-  #                  @typescript-eslint peers `typescript <6.1.0` — lint dies.
-  #                  scripts/check-deprecated-apis.mjs uses that API too.
-  #   eslint         eslint-plugin-react (via eslint-config-expo) still calls
-  #                  context.getFilename(), removed in ESLint 10 — lint dies.
+  #   typescript     typescript@7.0 ships no compiler API (its main export is
+  #                  lib/version.cjs), and typescript-eslint peers
+  #                  `typescript <6.1.0`; its tsgo backend is experimental and
+  #                  needs 7.1. With 7.0 installed, eslint dies in ts-api-utils
+  #                  ("Cannot read properties of undefined (reading 'Intrinsic')").
+  #                  `tsc --noEmit` itself passes on 7.0. scripts/check-deprecated-apis.mjs
+  #                  and font-contract.test.ts use the API too
+  #                  (@typescript/typescript6 has it, once lint can move).
   #   react          RN's renderer and react-test-renderer are compiled against
   #                  the exact React version the SDK pins.
-  #   …-resolver-ts  v4 re-targets eslint-plugin-import-x; v3 is what works here.
-  #   fontkit        v3 is ESM-only; font-contract.test.ts require()s it under
-  #                  jest-expo, which leaves node_modules untransformed.
+  # eslint 10 runs through @eslint/compat (eslint.config.js); fontkit 3 is
+  # ESM-only and compiled by babel-jest (jest.config.js).
   # jest and @types/jest are not held here: the SDK pins them (30 on SDK 58),
   # so step 4 puts them back on the SDK's line whatever this step picks.
   npx --yes npm-check-updates --upgrade \
-    --reject expo,typescript,eslint,react,eslint-import-resolver-typescript,fontkit
+    --reject expo,typescript,react
   npm install
 else
   echo "▸ [3/5] Updating dependencies within package.json semver ranges…"

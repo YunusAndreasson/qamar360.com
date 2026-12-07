@@ -46,6 +46,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@eslint/compat": "^2.1.1",
     "@expo/agent-cli": "^1.0.39",
     "@testing-library/react-native": "^14.1.1",
     "@types/fontkit": "^2.0.9",
@@ -53,10 +54,10 @@
     "@types/react": "~19.3.3",
     "colorjs.io": "^0.7.1",
     "culori": "^4.0.2",
-    "eslint": "^9.39.5",
+    "eslint": "^10.16.0",
     "eslint-config-expo": "~58.0.4",
-    "eslint-import-resolver-typescript": "3.10.1",
-    "fontkit": "^2.0.4",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "fontkit": "^3.0.0",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
     "knip": "^6.53.0",
@@ -95,17 +96,6 @@
     "release:ios": "./scripts/release.sh ios",
     "release:android": "./scripts/release.sh android",
     "release:all": "./scripts/release.sh all"
-  },
-  "jest": {
-    "preset": "jest-expo",
-    "globalSetup": "<rootDir>/jest.global-setup.js",
-    "testEnvironment": "node",
-    "testMatch": [
-      "<rootDir>/src/**/*.test.ts"
-    ],
-    "moduleNameMapper": {
-      "^@/(.*)$": "<rootDir>/src/$1"
-    }
   },
   "private": true
 }
