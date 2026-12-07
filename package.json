@@ -6,7 +6,7 @@
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-google-signin/google-signin": "^17.0.0",
-    "@sentry/react-native": "~8.28.1",
+    "@sentry/react-native": "~8.38.0",
     "@shopify/react-native-skia": "2.14.0",
     "@supabase/supabase-js": "^2.120.0",
     "astronomy-engine": "^2.1.19",
