@@ -1,7 +1,7 @@
 {
   "name": "qamar360",
   "main": "expo-router/entry",
-  "version": "1448.6.11",
+  "version": "1448.6.27",
   "dependencies": {
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.1.1",
