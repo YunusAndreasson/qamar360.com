@@ -69,6 +69,8 @@ example
 /modules/*/android/build
 /modules/*/android/.cxx
 # @generated expo skills start
+.claude/skills/dotenv
+.claude/skills/dotenvx
 .claude/skills/expo-sqlite
 # @generated expo skills end
 

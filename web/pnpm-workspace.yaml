@@ -1,6 +1,5 @@
 allowBuilds:
-  esbuild: true
   lightningcss: true
-  # Optional image tooling has no Node 25 binary in this environment and is not used by the app.
+  # The site does not use Miniflare's optional image processing.
   sharp: false
   workerd: true

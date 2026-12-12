@@ -35,17 +35,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '26.13.0'
+          node-version: '26.15.0'
 
-      # web/package.json has no `packageManager` yet; this is the pnpm that
-      # wrote pnpm-lock.yaml and that `pnpm verify` is run with locally.
       - name: Install pinned package manager
-        run: npm install --global pnpm@11.28.4
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
 
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm verify
         env:
-          WRANGLER_SEND_METRICS: 'false'
+          CF_SEND_TELEMETRY: 'false'

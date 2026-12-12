@@ -3,13 +3,13 @@
 qamar360.com: the site that promotes the app's download, plus its privacy
 policy, terms and support page. Built with Vite + TanStack Start
 (`@tanstack/react-start`), deployed as the **`qamar360` Cloudflare Worker**
-serving qamar360.com and www.qamar360.com (config in `wrangler.jsonc`). Plan:
+serving qamar360.com and www.qamar360.com (config in `cloudflare.config.ts`). Plan:
 `docs/website-plan.md` at the repo root. The Expo mobile app lives at the repo
 root and has a separate release flow.
 
 There is no login and no web app. The old web app (sign-in, habits, routines,
 discover, progress) was retired on 2026-10-26; `src/server.ts` (the worker
-entry, `main` in `wrangler.jsonc`) answers its old paths with a 301 to `/`.
+entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with a 301 to `/`.
 
 ## Layout
 
@@ -203,18 +203,20 @@ things, no templated phrases). Never uppercase "iPhone".
 pnpm dev              # vite dev --port 3000
 pnpm build            # vite build
 pnpm test             # vitest run
-pnpm typecheck        # tsc --noEmit
+pnpm typecheck        # generate Worker types, then tsc --noEmit
 pnpm generate-routes  # tsr generate (TanStack Router route tree)
 pnpm preview          # serve the production build in workerd (redirects work here, not in dev)
 pnpm verify           # test + typecheck + build (full check — run before finishing)
-pnpm deploy           # vite build + wrangler deploy (see Deploy)
+pnpm run deploy       # cf deploy (see Deploy)
 ```
 
 ## Deploy
 
-`pnpm deploy` builds with Vite and runs `wrangler deploy`, pushing the
-`qamar360` Worker to the custom domains above. Requires wrangler auth
-(`wrangler login`).
+`pnpm run deploy` runs `cf deploy`, which builds with Vite and deploys the
+`qamar360` Worker to the custom domains above. Sign in with `pnpm exec cf auth login`.
+Use `pnpm run deploy --dry-run` to check the build without uploading it.
+The plugin writes the build to `.cloudflare/output` and generated types to
+`.cloudflare/types`. Both are ignored by Git.
 
 ## Design
 
