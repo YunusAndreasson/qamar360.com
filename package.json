@@ -6,7 +6,7 @@
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-google-signin/google-signin": "^17.0.0",
-    "@sentry/react-native": "~8.28.1",
+    "@sentry/react-native": "~8.38.0",
     "@shopify/react-native-skia": "2.14.0",
     "@supabase/supabase-js": "^2.120.0",
     "astronomy-engine": "^2.1.19",
@@ -60,7 +60,7 @@
     "fontkit": "^3.0.0",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
-    "knip": "^6.53.0",
+    "knip": "^6.54.0",
     "typescript": "~6.0.3"
   },
   "overrides": {
