@@ -216,11 +216,6 @@ export default function HabitsScreen() {
   // "+ → Task" lands back here with this set, rather than pushing another form: a task is a line
   // you type, so the field is the row it becomes. Cleared the moment it is honoured.
   const { compose, source } = useLocalSearchParams<{ compose?: string; source?: string }>();
-  useEffect(() => {
-    if (source !== 'widget') return;
-    setViewDate(today);
-    router.setParams({ source: undefined });
-  }, [router, setViewDate, source, today]);
   const clearCompose = useCallback(() => router.setParams({ compose: undefined }), [router]);
   // Refetch when the tab regains focus, so changes made outside this provider (e.g. resetting
   // progress from Settings) are reflected on return — mirrors the Progress tab. The FIRST focus
@@ -245,6 +240,20 @@ export default function HabitsScreen() {
 
   // The scroll container ref hands auto-scroll-while-dragging to the drag layer.
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+
+  // A widget can reopen a mounted list on a past day or far down the page.
+  // Consume the request once Today is focused so another tap can bring us back again.
+  useFocusEffect(
+    useCallback(() => {
+      if (source !== 'widget') return;
+      if (!isToday) {
+        setViewDate(today);
+        return;
+      }
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      router.setParams({ source: undefined });
+    }, [isToday, router, scrollRef, setViewDate, source, today]),
+  );
 
   // The composer opens in the TO DO card, which sits at the very top of the list — so a reader who
   // was scrolled down when they asked for it ("+ → To-do") got a focused field, and the keyboard,

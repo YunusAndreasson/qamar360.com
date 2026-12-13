@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 import { addDaysISO, dateSpan, hijriMonthRange, hijriParts, localDate, setHijriOffset, todayLocalISO } from '@/lib/dates';
 import { computeMonthSummary, openUnitsOn } from '@/lib/progress';
 import { sunsetOn } from '@/lib/sun';
+import { card, samples } from '@/widgets/card';
 import { dailyReading, lunarReading, lunarTimeline, orbitReading } from '@/widgets/model';
 
 const day = '2026-10-17';
@@ -12,6 +13,14 @@ const habits = ['a', 'b', 'c'].map(id => ({
 }));
 
 afterEach(() => setHijriOffset(0));
+
+describe('Widget taps', () => {
+  it.each(Object.values(samples))('opens Today for $kind in every state', sample => {
+    const url = 'qamar360:///habits?source=widget';
+    expect(sample.url).toBe(url);
+    expect(card(sample.kind, 'Reading', 'Open app').url).toBe(url);
+  });
+});
 
 describe('Moon', () => {
   it('moves to tomorrow at sunset, with the sighting adjustment applied exactly once', () => {

@@ -13,14 +13,11 @@ export type Card = {
   colors?: { dark: Ink; light: Ink };
 };
 
-const links = {
-  moon: 'qamar360:///progress/orbit?source=moon',
-  today: 'qamar360:///habits?source=widget',
-  orbit: 'qamar360:///progress',
-};
+// Every size and state opens the same check-in screen, including previews and expired readings.
+const checkInURL = 'qamar360:///habits?source=widget';
 
 export function card(kind: Kind, title: string, value: string, detail = '', date = ''): Card {
-  return { kind, url: links[kind], title, value, detail, date };
+  return { kind, url: checkInURL, title, value, detail, date };
 }
 
 export const samples = {
