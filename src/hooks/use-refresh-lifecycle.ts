@@ -1,8 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, type RefObject } from 'react';
-import { AppState } from 'react-native';
 
-import { todayLocalISO } from '@/lib/dates';
+import { useDayChange } from '@/hooks/use-day-change';
 
 /**
  * The refresh lifecycle every "read-only history" hook shares (`useProgress`, `useHabitStats`):
@@ -41,12 +40,7 @@ export function useRefreshLifecycle(
     }, [fetchData]),
   );
 
-  // Day rollover while the screen stays focused in the background (focus won't fire).
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' || !userId) return;
-      if (todayLocalISO() !== todayRef.current) void fetchData();
-    });
-    return () => sub.remove();
-  }, [userId, fetchData, todayRef]);
+  useDayChange(todayRef, () => {
+    if (userId) void fetchData();
+  });
 }

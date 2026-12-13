@@ -28,7 +28,7 @@ export default function StackNewScreen() {
   const router = useRouter();
   const { show } = useToast();
   const { pendingHabitId } = useLocalSearchParams<{ pendingHabitId?: string }>();
-  const { stacks, createStack, deleteStack, moveHabit } = useHabits();
+  const { stacks, createStack, deleteStack, moveToStackWithUndo } = useHabits();
 
   const [name, setName] = useState('');
   const [moment, setMoment] = useState<MomentKey | null>(null);
@@ -68,9 +68,10 @@ export default function StackNewScreen() {
       // An act was waiting on this stack (the picker's "New stack") — land it now, and let the
       // toast say where it went instead of asking for a first act the stack already has.
       if (pendingHabitId) {
-        await moveHabit(pendingHabitId, { toStackId: id, placement: { type: 'member-append' } });
+        await moveToStackWithUndo(pendingHabitId, id, true);
+        return;
       }
-      show(pendingHabitId ? `Created ${trimmed}, with the act in it` : 'Stack created. Add its first act.', 'success', {
+      show('Stack created. Add its first act.', 'success', {
         label: 'Undo',
         onPress: () => void deleteStack(id),
       });

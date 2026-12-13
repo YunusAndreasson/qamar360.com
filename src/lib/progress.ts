@@ -416,6 +416,7 @@ export function daysLeftLabel({ dayOfMonth, monthLength }: Pick<MonthProgress, '
  */
 export function creditOnDay(
   completions: CompletionRow[],
+  offset?: number,
 ): (habit: ProgressHabit, iso: string) => number | null | undefined {
   // date → (habit id → its completion row) for that day.
   const rowByDate = new Map<string, Map<string, CompletionRow>>();
@@ -427,7 +428,7 @@ export function creditOnDay(
     }
     m.set(row.habit_id, row);
   }
-  return (habit, iso) => (scheduledOn(habit, iso) ? creditFor(habit, rowByDate.get(iso)?.get(habit.id)) : undefined);
+  return (habit, iso) => (scheduledOn(habit, iso, offset) ? creditFor(habit, rowByDate.get(iso)?.get(habit.id)) : undefined);
 }
 
 /**
@@ -444,8 +445,9 @@ export function tallyDays(
   completions: CompletionRow[],
   startISO: string,
   endISO: string,
+  offset?: number,
 ): Map<string, { done: number; possible: number }> {
-  const credit = creditOnDay(completions);
+  const credit = creditOnDay(completions, offset);
   const days = new Map<string, { done: number; possible: number }>();
   for (let day = startISO; day <= endISO; day = addDaysISO(day, 1)) {
     let done = 0;
@@ -512,12 +514,7 @@ export function yearMonths(series: RecordSeries): YearMonth[] {
   });
 }
 
-/** Derive every progress metric from the raw rows. Pure — easy to reason about and test. */
-export function computeProgress(
-  habits: ProgressHabit[],
-  completions: CompletionRow[],
-  today: string,
-): ProgressDerived {
+function makeTally(habits: ProgressHabit[], completions: CompletionRow[]) {
   // The shared completion rule (see {@link creditOnDay}): `undefined` = not due, `null` = excused
   // (dropped from numerator AND denominator, so it never counts as a miss — travel/period days
   // can still read a full orbit); otherwise 0–1, a count goal earning `count ÷ target`.
@@ -531,7 +528,7 @@ export function computeProgress(
   // current month's two tallies recur in the year strip) — each sweep is days × habits of
   // schedule checks, so the dedup roughly halves the recompute.
   const tallyCache = new Map<string, { done: number; possible: number }>();
-  const tallyRange = (startISO: string, endISO: string): { done: number; possible: number } => {
+  return (startISO: string, endISO: string): { done: number; possible: number } => {
     const key = `${startISO}|${endISO}`;
     const hit = tallyCache.get(key);
     if (hit) return hit;
@@ -549,50 +546,78 @@ export function computeProgress(
     tallyCache.set(key, tally);
     return tally;
   };
-  let month: MonthProgress | null = null;
+}
+
+/** The fields used outside the Progress tab, without the year-long average. */
+export type MonthSummary = Omit<MonthProgress, 'averageRate' | 'monthsAveraged'>;
+
+function monthComparison(today: string, tallyRange: ReturnType<typeof makeTally>, monthsBack: number) {
   const thisRange = hijriMonthRange(today);
-  if (thisRange) {
-    const dayOfMonth = hijriParts(today)!.day; // thisRange is non-null ⟹ hijriParts(today) is too
-    // The ring measures progress through the WHOLE month: the numerator is acts completed
-    // month-to-date, but the denominator is every act scheduled across the full month. So a
-    // single perfect day is a small slice — 360° means the whole month is done, never "100%
-    // of what was possible so far" (which made one perfect day fill the orbit).
-    const here = tallyRange(thisRange.start, today); // month-to-date → the done count
-    const whole = tallyRange(thisRange.start, thisRange.end); // whole month → the denominator
-    // Every prior month on record, each on the same whole-month scale as the headline: completed
-    // through the matching Hijri day, over that month's full possible. So each entry answers "what
-    // fraction of that whole month had I done by this point in it" — directly comparable to
-    // `thisRate`, which is what lets the caret and the bright arc share one ring.
-    //
-    // Walked newest-first and bounded at a Hijri year, the same window (and the same
-    // stop-at-the-first-untracked-month rule) as the rising-months walk further down. The walk is
-    // cheap: `tallyRange` is memoised, and the whole-month tallies it needs are the very ones that
-    // walk asks for.
-    const priorRates: number[] = [];
-    let priorCursor = addDaysISO(thisRange.start, -1); // the last day of the previous month
-    for (let back = 0; back < MONTHS_BACK; back += 1) {
-      const range = hijriMonthRange(priorCursor);
-      if (!range) break;
-      const priorWhole = tallyRange(range.start, range.end);
-      if (priorWhole.possible === 0) break; // nothing was ever scheduled — before tracking began
-      // Clamped: a 29-day month has no day 30, and on such a day the whole month is what counts.
-      const limit = addDaysISO(range.start, Math.min(dayOfMonth, range.length) - 1);
-      priorRates.push(tallyRange(range.start, limit).done / priorWhole.possible);
-      priorCursor = addDaysISO(range.start, -1);
-    }
+  if (!thisRange) return null;
+  const dayOfMonth = hijriParts(today)!.day; // thisRange is non-null ⟹ hijriParts(today) is too
+  // The ring measures progress through the WHOLE month: the numerator is acts completed
+  // month-to-date, but the denominator is every act scheduled across the full month. So a
+  // single perfect day is a small slice — 360° means the whole month is done, never "100%
+  // of what was possible so far" (which made one perfect day fill the orbit).
+  const here = tallyRange(thisRange.start, today); // month-to-date → the done count
+  const whole = tallyRange(thisRange.start, thisRange.end); // whole month → the denominator
+  // Every prior month on record, each on the same whole-month scale as the headline: completed
+  // through the matching Hijri day, over that month's full possible. So each entry answers "what
+  // fraction of that whole month had I done by this point in it" — directly comparable to
+  // `thisRate`, which is what lets the caret and the bright arc share one ring.
+  //
+  // Only the Progress tab needs a full year of comparisons. The celebration and the
+  // notifications stop at the previous month.
+  const priorRates: number[] = [];
+  let priorCursor = addDaysISO(thisRange.start, -1); // the last day of the previous month
+  for (let back = 0; back < monthsBack; back += 1) {
+    const range = hijriMonthRange(priorCursor);
+    if (!range) break;
+    const priorWhole = tallyRange(range.start, range.end);
+    if (priorWhole.possible === 0) break; // nothing was ever scheduled — before tracking began
+    // Clamped: a 29-day month has no day 30, and on such a day the whole month is what counts.
+    const limit = addDaysISO(range.start, Math.min(dayOfMonth, range.length) - 1);
+    priorRates.push(tallyRange(range.start, limit).done / priorWhole.possible);
+    priorCursor = addDaysISO(range.start, -1);
+  }
+  const summary = {
+    monthName: thisRange.monthName,
+    year: thisRange.year,
+    dayOfMonth,
+    monthLength: thisRange.length,
+    // Computed once here so every chart reads the same rate (no inline done/possible divides).
+    thisRate: whole.possible > 0 ? here.done / whole.possible : 0,
+    // The newest entry of the same walk — one source of truth for "by this same day", so the
+    // caret's average and the celebration's "last month" can never be measured differently.
+    previousRate: priorRates[0] ?? 0,
+    hasPrevious: priorRates.length > 0,
+  };
+  return { summary, priorRates };
+}
+
+export function computeMonthSummary(
+  habits: ProgressHabit[],
+  completions: CompletionRow[],
+  today: string,
+): MonthSummary | null {
+  return monthComparison(today, makeTally(habits, completions), 1)?.summary ?? null;
+}
+
+/** Derive every progress metric from the raw rows. Pure — easy to reason about and test. */
+export function computeProgress(
+  habits: ProgressHabit[],
+  completions: CompletionRow[],
+  today: string,
+): ProgressDerived {
+  const tallyRange = makeTally(habits, completions);
+  const comparison = monthComparison(today, tallyRange, MONTHS_BACK);
+  let month: MonthProgress | null = null;
+  if (comparison) {
+    const { summary, priorRates } = comparison;
     month = {
-      monthName: thisRange.monthName,
-      year: thisRange.year,
-      dayOfMonth,
-      monthLength: thisRange.length,
-      // Computed once here so every chart reads the same rate (no inline done/possible divides).
-      thisRate: whole.possible > 0 ? here.done / whole.possible : 0,
+      ...summary,
       averageRate: priorRates.length > 0 ? priorRates.reduce((sum, r) => sum + r, 0) / priorRates.length : 0,
       monthsAveraged: priorRates.length,
-      // The newest entry of the same walk — one source of truth for "by this same day", so the
-      // caret's average and the celebration's "last month" can never be measured differently.
-      previousRate: priorRates[0] ?? 0,
-      hasPrevious: priorRates.length > 0,
     };
   }
 

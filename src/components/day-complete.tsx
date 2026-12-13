@@ -30,7 +30,7 @@ import { loadProgress } from '@/lib/load-progress';
 import { moonIllumination } from '@/lib/moon';
 import { shouldOfferLunarUpdates } from '@/lib/notifications';
 import { getPreference } from '@/lib/preferences';
-import type { MonthProgress } from '@/lib/progress';
+import type { MonthSummary } from '@/lib/progress';
 import { orbitDegrees } from '@/lib/progress-format';
 import { displayDateISO } from '@/lib/sun';
 
@@ -141,7 +141,7 @@ function DayCompleteOverlay({ day, doneToday, onDismiss }: { day: string; doneTo
 
   // Stats: a one-shot progress read (the overlay lives outside the navigator, so it can't use the
   // focus-driven useProgress hook). Gratitude + Hijri render immediately; stats fade in when ready.
-  const [month, setMonth] = useState<MonthProgress | null>(null);
+  const [month, setMonth] = useState<MonthSummary | null>(null);
   // No user → nothing to fetch, so the stats are "ready" immediately. Seeded here rather than
   // set from the effect (a synchronous setState-in-effect); the effect only runs the fetch.
   const [statsReady, setStatsReady] = useState(!user?.id);

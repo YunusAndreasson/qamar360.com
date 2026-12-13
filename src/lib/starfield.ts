@@ -320,10 +320,11 @@ export function realSkyField({
     const y = HALF_H - k * dot(d, up);
     if (x < 0 || x > STAR_FIELD.width || y < 0 || y > STAR_FIELD.height) continue;
     seen.push({ star, alt, x, y });
+    // The catalogue is brightest first, so later stars cannot displace any already visible.
+    if (seen.length === MAX_STARS) break;
   }
 
-  seen.sort((a, b) => a.star.mag - b.star.mag); // brightest first, so the count cap keeps them
-  return seen.slice(0, MAX_STARS).map((c, i) => {
+  return seen.map((c, i) => {
     const t = REAL_TIERS.find((tier) => c.star.mag <= tier.magHi) ?? REAL_TIERS[REAL_TIERS.length - 1]!;
     const r = t.rMax - (t.rMax - t.rMin) * clamp01((c.star.mag - t.magLo) / (t.magHi - t.magLo));
     const wt = EXTINCTION_FLOOR + (1 - EXTINCTION_FLOOR) * clamp01((c.alt - HORIZON_FLOOR) / (EXT_FULL_ALT - HORIZON_FLOOR));

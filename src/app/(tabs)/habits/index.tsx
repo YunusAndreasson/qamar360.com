@@ -24,7 +24,6 @@ import { StackCard } from '@/components/stack-card';
 import { Surface } from '@/components/surface';
 import { TaskSection } from '@/components/task-section';
 import { ThemedText } from '@/components/themed-text';
-import { useToast } from '@/components/toast';
 import { WeekBar } from '@/components/week-bar';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { Icons } from '@/constants/icons';
@@ -32,6 +31,7 @@ import { MaxContentWidth, ScrollBottomInset, Spacing } from '@/constants/theme';
 import { useCatalog } from '@/hooks/use-catalog';
 import { useDayRecord } from '@/hooks/use-day-record';
 import { type Habit, type HabitStack, useHabits } from '@/hooks/use-habits';
+import { useLatestRef } from '@/hooks/use-latest-ref';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useStackActions } from '@/hooks/use-stack-actions';
 import { useTasks } from '@/hooks/use-tasks';
@@ -44,7 +44,6 @@ import {
   flattenUnits,
   fullMemberIndexForVisibleDrop,
   moveUnit,
-  placementToRestore,
   resolvableAnchor,
   type OrderMeta,
 } from '@/lib/drag-order';
@@ -52,7 +51,7 @@ import { isExchange } from '@/lib/exchange';
 import { haptics } from '@/lib/haptics';
 import { phaseOn } from '@/lib/lunar-phase';
 import { momentBand, momentOf } from '@/lib/moments';
-import { clashOnMove, moveRefusal, refusedStacks } from '@/lib/names';
+import { refusedStacks } from '@/lib/names';
 import { usePreference } from '@/lib/preferences';
 import { DAY_PARTS } from '@/lib/sun';
 import type { Task } from '@/lib/tasks';
@@ -181,6 +180,9 @@ export default function HabitsScreen() {
     counts,
     loading,
     completionsLoading,
+    dayReadFailed,
+    structureUnavailable,
+    retryCompletions,
     error,
     today,
     viewDate,
@@ -189,7 +191,7 @@ export default function HabitsScreen() {
     toggleAct,
     toggleLoose,
     moveHabit,
-    createStack,
+    moveToStackWithUndo,
     reorderHabits,
     dismissError,
     refresh,
@@ -204,6 +206,8 @@ export default function HabitsScreen() {
     renameTask,
     deleteTask,
     error: taskError,
+    loading: tasksLoading,
+    dayReadFailed: tasksFailed,
     dismissError: dismissTaskError,
     refresh: refreshTasks,
   } = useTasks();
@@ -217,6 +221,9 @@ export default function HabitsScreen() {
   // progress from Settings) are reflected on return — mirrors the Progress tab. The FIRST focus
   // coincides with the provider's own mount load (both mount on entering the tabs), so it is
   // skipped: without the skip every cold entry runs the same three queries twice.
+  // The day record already reloads its window at midnight. A changed window
+  // must not look like a second focus and reissue all four reads.
+  const refreshDaysRef = useLatestRef(refreshDays);
   const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -227,8 +234,8 @@ export default function HabitsScreen() {
       void refresh();
       void refreshTasks();
       // The week's orbits: a reset from Settings empties every day, not only this one.
-      void refreshDays();
-    }, [refresh, refreshTasks, refreshDays]),
+      void refreshDaysRef.current();
+    }, [refresh, refreshTasks, refreshDaysRef]),
   );
 
   // The scroll container ref hands auto-scroll-while-dragging to the drag layer.
@@ -256,8 +263,16 @@ export default function HabitsScreen() {
     refresh(), refreshTasks(), refreshCatalog(), refreshDays(),
   ]));
 
-  // The first load failed with nothing to show — offer a retry rather than a stuck screen.
-  const loadFailed = !!error && habits.length === 0 && stacks.length === 0;
+  // Retry just the failed reads without replacing the rest of the day with a skeleton.
+  const [retrying, setRetrying] = useState(false);
+  const retryDay = async () => {
+    setRetrying(true);
+    try {
+      await Promise.all([dayReadFailed && retryCompletions(), tasksFailed && refreshTasks()]);
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   // Only the habits scheduled for the viewed day appear in the day's checklist.
   const visibleHabits = useMemo(
@@ -453,45 +468,6 @@ export default function HabitsScreen() {
     [viewDate],
   );
 
-  const { show: showToast } = useToast();
-
-  // Commit "move into this stack" (the drag's drop-onto-a-card and the picker sheet both land
-  // here via moveHabit). The restore is captured BEFORE the move so the toast's Undo puts the act
-  // back exactly where it was (user control & freedom — a slip is one tap from undone).
-  const addHabitToStack = useCallback(
-    (habitId: string, stackId: string) => {
-      const stack = stacks.find((s) => s.id === stackId);
-      const habit = habits.find((h) => h.id === habitId);
-      const restore = placementToRestore(habits, habitId);
-      // Moving a stack's last act OUT deletes the emptied source stack, so this Undo can't just
-      // move it back (moveHabit's stale-target guard would silently no-op on the vanished id) —
-      // it recreates the stack around the act instead (a fresh id: nothing references the old one).
-      const sourceStack = habit?.stack_id ? stacks.find((s) => s.id === habit.stack_id) : undefined;
-      const wasOnlyMember =
-        !!sourceStack && habits.filter((h) => h.stack_id === sourceStack.id).length === 1;
-      // The stack already has an act of this name: say so here, before the "Added" beat, rather
-      // than confirm a move `moveHabit` is going to refuse. A card that would refuse the act never
-      // lights up under the drag (`refusedJoins`), so this only catches a drop whose data moved
-      // between the hover and the commit.
-      const clash = clashOnMove(habits, habitId, stackId);
-      if (clash) {
-        if (stack) showToast(moveRefusal(stack.name, clash), 'danger');
-        return;
-      }
-      haptics.added();
-      void moveHabit(habitId, { toStackId: stackId });
-      if (!stack || !restore) return;
-      showToast(`Added to ${stack.name}`, 'success', {
-        label: 'Undo',
-        onPress: () => {
-          if (wasOnlyMember) void createStack(sourceStack.name, [habitId], { moment: momentOf(sourceStack) });
-          else void moveHabit(habitId, restore);
-        },
-      });
-    },
-    [habits, stacks, moveHabit, createStack, showToast],
-  );
-
   // The key being dragged (ghost source), or null at rest. While a drag is live the scroll is
   // frozen so a vertical drag doesn't fight the list (auto-scroll drives it instead).
   const [dragEntryKey, setDragEntryKey] = useState<string | null>(null);
@@ -538,9 +514,9 @@ export default function HabitsScreen() {
   const onDropInto = useCallback(
     (draggedKey: string, stackId: string) => {
       const habitId = draggedKey.slice(draggedKey.indexOf(':') + 1);
-      addHabitToStack(habitId, stackId);
+      void moveToStackWithUndo(habitId, stackId);
     },
-    [addHabitToStack],
+    [moveToStackWithUndo],
   );
 
   // A drop settled inside the member's own card: reorder within the stack. The gesture resolves
@@ -647,7 +623,7 @@ export default function HabitsScreen() {
           <WeekBar />
           <HabitsSkeleton />
         </AppScreen>
-      ) : loadFailed ? (
+      ) : structureUnavailable ? (
         <AppScreen transparent centered>
           <EmptyState
             icon="cloudOff"
@@ -687,12 +663,24 @@ export default function HabitsScreen() {
               is the one thing on the screen that can wait. */}
           <ErrorBanner message={error} onDismiss={dismissError} style={styles.banner} />
           <ErrorBanner message={taskError} onDismiss={dismissTaskError} style={styles.banner} />
+          {dayReadFailed || tasksFailed ? (
+            <AppButton
+              variant="secondary"
+              style={styles.banner}
+              busy={retrying}
+              busyLabel="Trying again…"
+              accessibilityLiveRegion="polite"
+              onPress={() => void retryDay()}>
+              {dayReadFailed && tasksFailed ? 'Couldn’t load this day' : dayReadFailed ? 'Couldn’t load check-ins' : 'Couldn’t load to-dos'}. Try again
+            </AppButton>
+          ) : null}
           {isToday && tomorrowHint ? <UpcomingHint label={tomorrowHint} moon={phaseOn(tomorrow, hijriOffset)} /> : null}
           {/* The day's one-off things, above the practice: a stack missed today comes round again
               tomorrow, and a prescription not collected simply doesn't. Renders nothing at all
               until there is a list — the way in is the header "+". */}
           <TaskSection
             tasks={tasks}
+            loading={tasksLoading}
             today={today}
             viewDate={viewDate}
             isToday={isToday}
@@ -707,7 +695,7 @@ export default function HabitsScreen() {
             // The empty state is for a day with nothing on it at all. Exchanges and tasks count as
             // something: a user who tracks only those has a day, and inviting them to anchor their
             // first stack above their own list would read as if it hadn't registered.
-            showEmptyState ? (
+            showEmptyState && !tasksLoading && !completionsLoading ? (
               <HabitsEmptyState
                 hasHabits={habits.length > 0}
                 isToday={isToday}
@@ -795,7 +783,7 @@ export default function HabitsScreen() {
           />
           {/* Last of all, under whatever the day is holding — an offer, not a section of the day,
               so it carries no caption. */}
-          {neverStarted ? <AnchorOffer /> : null}
+          {neverStarted && !completionsLoading ? <AnchorOffer /> : null}
         </Animated.ScrollView>
       )}
     </>

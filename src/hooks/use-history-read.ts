@@ -18,7 +18,7 @@ export function useHistoryRead<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const todayRef = useLatestRef(snapshot.today);
-  const inFlight = useRef<{ identity: string; work: Promise<void> } | null>(null);
+  const inFlight = useRef<{ identity: string; today: string; work: Promise<void> } | null>(null);
 
   // Invalidate by request, rather than just its key: switching A → B → A must not let the
   // original A request publish into (or clear the pending request of) the new A screen.
@@ -28,8 +28,8 @@ export function useHistoryRead<T>(
 
   const refresh = useCallback(async () => {
     if (!userId) return;
-    if (inFlight.current?.identity === identity) return inFlight.current.work;
     const today = todayLocalISO();
+    if (inFlight.current?.identity === identity && inFlight.current.today === today) return inFlight.current.work;
     // Defer the loader so even a synchronous throw happens after the request is registered.
     const work: Promise<void> = Promise.resolve().then(async () => {
       try {
@@ -41,10 +41,14 @@ export function useHistoryRead<T>(
         if (inFlight.current?.work !== work) return;
         setError(errorMessage);
       } finally {
-        if (inFlight.current?.work === work) inFlight.current = null;
+        if (inFlight.current?.work === work) {
+          inFlight.current = null;
+          // A midnight read may have overtaken the initial preload.
+          setLoading(false);
+        }
       }
     });
-    inFlight.current = { identity, work };
+    inFlight.current = { identity, today, work };
     return work;
   }, [userId, identity, load, errorMessage]);
 

@@ -63,14 +63,14 @@ export function LooseRow({ contract, settling, onToggle, options }: Props) {
           seam in use-habits, so touch and record can never disagree. */}
       <Touchable
         onPress={onToggle}
-        disabled={!contract.enabled}
+        disabled={settling || !contract.enabled}
         androidRipple={contract.enabled ? { color: theme.backgroundSelected } : undefined}
         underlayColor={contract.enabled ? theme.backgroundSelected : undefined}
         activeUnderlayOpacity={1}
         accessibilityRole={contract.role}
         accessibilityLabel={contract.label}
         accessibilityHint={contract.hint}
-        accessibilityState={{ checked: contract.checked, disabled: !contract.enabled }}
+        accessibilityState={{ checked: contract.checked, disabled: settling || !contract.enabled }}
         // See `CompletionRing`'s `settling` doc: while a day-step's blanked state is in flight,
         // dim the whole row instead of asserting the confident-but-possibly-wrong "open" look —
         // the flash of white mark + full-bright title that reads as broken. The real mark and

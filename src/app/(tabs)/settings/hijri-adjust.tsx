@@ -4,9 +4,12 @@ import { FormSheet } from '@/components/form-sheet';
 import { SelectablePill } from '@/components/selectable-pill';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { describeHijriOffset, hijriParts, todayLocalISO } from '@/lib/dates';
+import { useMinuteTick } from '@/hooks/use-minute-tick';
+import { describeHijriOffset, hijriParts } from '@/lib/dates';
+import { deviceLocation } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
 import { setPreference, usePreference } from '@/lib/preferences';
+import { displayDateISO } from '@/lib/sun';
 
 /** The offsets on offer. Beyond ±2 days no reckoning in use disagrees with Umm al-Qura. */
 const OFFSETS = [-2, -1, 0, 1, 2] as const;
@@ -25,9 +28,11 @@ const OFFSETS = [-2, -1, 0, 1, 2] as const;
  */
 export default function HijriAdjustScreen() {
   const offset = usePreference('hijriOffset');
-  // Deliberately re-read after the offset changes: `hijriParts` reflects the new setting the
-  // instant it's set (the store clears the parts cache), so the preview is the real answer.
-  const parts = hijriParts(todayLocalISO());
+  // Preview the displayed Hijri date, which turns at Maghrib. Check-ins
+  // remain keyed to the civil day even when the preview has moved on.
+  const now = useMinuteTick();
+  const { lat, lon } = deviceLocation();
+  const parts = hijriParts(displayDateISO(now, lat, lon), offset);
 
   return (
     <FormSheet title="Hijri date" subtitle="Match the calendar your community keeps">

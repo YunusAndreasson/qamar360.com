@@ -5,13 +5,14 @@ import { CompletionRing } from '@/components/completion-ring';
 import { RowMenu } from '@/components/native-menu';
 import { TRAILING_BOX } from '@/components/row-trailing-button';
 import { ThemedText } from '@/components/themed-text';
-import { RowLeadingSlot, UnitRow, UnitRowText } from '@/constants/theme';
+import { Disabled, RowLeadingSlot, UnitRow, UnitRowText } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Task } from '@/lib/tasks';
 import { taskRowContract } from '@/lib/tasks';
 
 type Props = {
   task: Task;
+  disabled: boolean;
   /** The real today — a task carried from an earlier day says so. */
   today: string;
   /** Tick it, or put it back on the list. */
@@ -42,7 +43,7 @@ type Props = {
  * scrolling card, the same construction where `Touchable`'s press has failed to register before
  * (the exchange library's disclosure row).
  */
-function TaskRowBase({ task, today, onToggle, onEdit, onDelete }: Props) {
+function TaskRowBase({ task, disabled, today, onToggle, onEdit, onDelete }: Props) {
   const theme = useTheme();
   const done = task.done_on !== null;
   const row = taskRowContract({ title: task.title, dueOn: task.due_on, today, done });
@@ -52,20 +53,21 @@ function TaskRowBase({ task, today, onToggle, onEdit, onDelete }: Props) {
     // construction every other row on the day uses, so the press highlight lights the whole row.
     <View style={styles.bar}>
       <Pressable
+        disabled={disabled}
         onPress={() => onToggle(task)}
         onLongPress={() => onEdit(task)}
         android_ripple={{ color: theme.backgroundSelected }}
         accessibilityRole={row.role}
         accessibilityLabel={row.label}
         accessibilityHint={row.hint}
-        accessibilityState={{ checked: row.checked }}
+        accessibilityState={{ checked: row.checked, disabled }}
         // The long press, spelled out for a screen reader — the standard activation still ticks the
         // row, so only that one capability needs naming here.
         accessibilityActions={[{ name: 'edit', label: 'Edit or delete' }]}
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === 'edit') onEdit(task);
         }}
-        style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundSelected }]}>
+        style={({ pressed }) => [styles.row, disabled && styles.disabled, pressed && { backgroundColor: theme.backgroundSelected }]}>
         {/* The same 32-wide leading slot the acts give their ordinals and the exchanges their marks,
             at the same 24pt — so the day's commits all sit in one column. */}
         <View style={styles.leading}>
@@ -96,6 +98,7 @@ function TaskRowBase({ task, today, onToggle, onEdit, onDelete }: Props) {
 }
 
 const styles = StyleSheet.create({
+  disabled: { opacity: Disabled },
   bar: { position: 'relative' },
   row: {
     ...UnitRow,
@@ -116,6 +119,7 @@ function taskPropsEqual(a: Props, b: Props): boolean {
     a.task.due_on === b.task.due_on &&
     a.task.done_on === b.task.done_on &&
     a.today === b.today &&
+    a.disabled === b.disabled &&
     a.onToggle === b.onToggle &&
     a.onEdit === b.onEdit &&
     a.onDelete === b.onDelete

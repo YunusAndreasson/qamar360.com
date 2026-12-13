@@ -1,14 +1,24 @@
-import { beforeEach, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { act, renderHook } from '@testing-library/react-native';
 import { createElement, type ReactNode } from 'react';
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
+import { DayRecordProvider, useDayRecord, useResetProgress } from '@/hooks/use-day-record';
 import { HabitsProvider, useHabits, type Habit } from '@/hooks/use-habits';
+import { TasksProvider, useTasks } from '@/hooks/use-tasks';
 import type * as Analytics from '@/lib/analytics';
-import type * as Dates from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 
+const mockSnapshot = jest.fn();
+let mockSeed: unknown = null;
+let mockAppState: ((state: string) => void) | undefined;
+const mockTaskSnapshot = jest.fn();
+let mockTasksFailed = false;
+let mockReadFailed = false;
 type WriteResult = { error: Error | null };
+const mockOrder = jest.fn<() => Promise<WriteResult>>();
+const mockTaskInsert = jest.fn<(row: unknown) => Promise<WriteResult>>();
+const mockTaskEdit = jest.fn<(id: unknown, patch: unknown) => Promise<WriteResult>>();
 const mockUpsert = jest.fn<(row: unknown) => Promise<WriteResult>>();
 const mockDelete = jest.fn<(id: unknown, day: unknown) => Promise<WriteResult>>();
 const mockInsert = jest.fn<(rows: Record<string, unknown>[]) => Promise<{ data: Habit[]; error: null }>>();
@@ -28,6 +38,15 @@ const mockHabits = [
   habit('loose'), habit('counted', { target_count: 3 }), habit('skipped'),
 ];
 
+jest.mock('react-native/Libraries/AppState/AppState', () => ({
+  __esModule: true,
+  default: {
+    addEventListener: (_event: string, listener: (state: string) => void) => {
+      mockAppState = listener;
+      return { remove: () => { mockAppState = undefined; } };
+    },
+  },
+}));
 jest.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('@/hooks/use-lunar-updates', () => ({ useLunarUpdates: () => {} }));
 jest.mock('@/components/day-complete', () => ({ useDayComplete: () => ({ celebrate: mockCelebrate }) }));
@@ -37,37 +56,58 @@ jest.mock('@/lib/analytics', () => ({
   ...jest.requireActual<typeof Analytics>('@/lib/analytics'),
   analytics: { track: (...args: unknown[]) => mockTrack(...args), register: (...args: unknown[]) => mockRegister(...args) },
 }));
-jest.mock('@/lib/dates', () => ({
-  ...jest.requireActual<typeof Dates>('@/lib/dates'),
-  todayLocalISO: () => '2026-10-18',
+jest.mock('@/lib/completion-reads', () => ({
+  fetchCompletionRows: () => Promise.resolve([
+    { habit_id: 'second', completed_at: '2026-10-17', status: 'done', count: null },
+  ]),
+}));
+jest.mock('@/lib/tasks-cache', () => ({
+  readTasksSnapshot: () => null, writeTasksSnapshot: (snapshot: unknown) => mockTaskSnapshot(snapshot),
 }));
 jest.mock('@/lib/habits-cache', () => ({
-  readHabitsSnapshot: () => null, writeHabitsSnapshot: () => {},
+  readHabitsSnapshot: () => mockSeed, writeHabitsSnapshot: (snapshot: unknown) => mockSnapshot(snapshot),
   readPendingPurges: () => ({ habits: [], habit_stacks: [] }), writePendingPurges: () => {},
 }));
 jest.mock('@/lib/haptics', () => ({ haptics: {
-  completed: jest.fn(), uncompleted: jest.fn(), stackComplete: jest.fn(),
+  added: jest.fn(), completed: jest.fn(), uncompleted: jest.fn(), stackComplete: jest.fn(),
   celebrate: jest.fn(), selection: jest.fn(),
 } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {
-  rpc: () => Promise.resolve({ error: null }),
+  rpc: () => mockOrder(),
   from: (table: string) => {
     const filters = new Map<string, unknown>();
     let deleting = false;
+    let patch: unknown;
     let inserting: Record<string, unknown>[] | null = null;
     const query = {
+      abortSignal: () => query,
       select: () => query,
       order: () => query,
+      or: () => query,
       eq: (key: string, value: unknown) => { filters.set(key, value); return query; },
       upsert: (row: unknown) => mockUpsert(row),
-      update: () => query,
+      update: (value: unknown) => { patch = value; return query; },
       insert: (rows: Record<string, unknown>[]) => { inserting = rows; return query; },
       delete: () => { deleting = true; return query; },
       then: (resolve: (value: { data: unknown; error: Error | null }) => unknown) => {
+        if (table === 'tasks' && (inserting || patch)) {
+          const write = inserting ? mockTaskInsert(inserting) : mockTaskEdit(filters.get('id'), patch);
+          return write.then((result) => resolve({ data: null, ...result }));
+        }
+        if (inserting && table === 'habit_stacks') return resolve({ data: null, error: null });
         if (inserting) return mockInsert(inserting).then(resolve);
         if (deleting) return mockDelete(filters.get('habit_id'), filters.get('completed_at')).then((result) => resolve({ data: null, ...result }));
+        if (table === 'tasks') {
+          const task = { id: 'todo', title: 'Read', due_on: '2026-10-17', done_on: null, position: 0 };
+          return Promise.resolve(mockTasksFailed
+            ? { data: null, error: new Error('offline') }
+            : { data: [task], error: null }).then(resolve);
+        }
+        if (table === 'habit_completions' && mockReadFailed) {
+          return Promise.resolve({ data: null, error: new Error('offline') }).then(resolve);
+        }
         const data = table === 'habits' ? mockHabits : table === 'habit_stacks'
-          ? [{ id: 'stack', name: 'Stack' }]
+          ? [{ id: 'stack', name: 'Stack', moment: 'fajr' }, { id: 'other', name: 'Other' }]
           : [{ habit_id: 'second', status: 'done', count: null }, { habit_id: 'skipped', status: 'skipped', count: null }];
         return Promise.resolve({ data, error: null }).then(resolve);
       },
@@ -79,8 +119,17 @@ jest.mock('@/lib/supabase', () => ({ supabase: {
 const wrapper = ({ children }: { children: ReactNode }) => createElement(HabitsProvider, null, children);
 const paths = ['toggleAct', 'toggleLoose'] as const;
 
+afterEach(() => { jest.useRealTimers(); });
+
 beforeEach(() => {
+  jest.useFakeTimers({ now: new Date(2026, 9, 18, 12) });
+  mockSeed = null;
+  mockReadFailed = false;
+  mockTasksFailed = false;
   jest.clearAllMocks();
+  mockOrder.mockReset().mockResolvedValue({ error: null });
+  mockTaskInsert.mockReset().mockResolvedValue({ error: null });
+  mockTaskEdit.mockReset().mockResolvedValue({ error: null });
   mockUpsert.mockReset().mockResolvedValue({ error: null });
   mockDelete.mockReset().mockResolvedValue({ error: null });
 });
@@ -228,4 +277,228 @@ it('registers the habit_count bucket once the habits are in', async () => {
   await renderHook(useHabits, { wrapper });
   expect(mockRegister).toHaveBeenCalledWith({ habit_count: '4-9' });
   expect(mockRegister).not.toHaveBeenCalledWith({ habit_count: '0' });
+});
+
+it.each([
+  [new Date(2026, 2, 29), 23, '2026-03-30'],
+  [new Date(2026, 9, 25), 25, '2026-10-26'],
+] as const)('follows local midnight from %s across a %i-hour day', async (start, hours, tomorrow) => {
+  jest.setSystemTime(start);
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { jest.advanceTimersByTime(hours * 3600000 - 1); });
+  expect(hook.result.current.today).not.toBe(tomorrow);
+  await act(async () => { jest.advanceTimersByTime(1); });
+  expect(hook.result.current).toMatchObject({ today: tomorrow, viewDate: tomorrow });
+  await act(async () => { await hook.result.current.toggleLoose('loose'); });
+  expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({ completed_at: tomorrow }));
+});
+
+it('preserves a backfill selection across midnight', async () => {
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { hook.result.current.setViewDate('2026-10-16'); });
+  await act(async () => { jest.advanceTimersByTime(12 * 3600000); });
+  expect(hook.result.current).toMatchObject({ today: '2026-10-19', viewDate: '2026-10-16' });
+});
+
+it('preserves the badge and snapshot and blocks writes after a day fails until retry', async () => {
+  const hook = await renderHook(useHabits, { wrapper });
+  const badge = hook.result.current.remainingToday;
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(mockSnapshot).toHaveBeenCalledTimes(1);
+  await act(async () => { hook.result.current.setViewDate('2026-10-17'); });
+  mockReadFailed = true;
+  await act(async () => { hook.result.current.setViewDate('2026-10-18'); });
+  await act(async () => {
+    hook.result.current.dismissError();
+    await hook.result.current.toggleLoose('loose');
+    await hook.result.current.toggleAct('counted');
+    await hook.result.current.skipHabit('member');
+    jest.advanceTimersByTime(5000);
+  });
+  expect(hook.result.current).toMatchObject({ completionsLoading: true, dayReadFailed: true, remainingToday: badge });
+  expect(mockUpsert).not.toHaveBeenCalled();
+  expect(mockSnapshot).toHaveBeenCalledTimes(1);
+  mockSeed = null;
+  mockReadFailed = false;
+  mockTasksFailed = false;
+  await act(async () => { await hook.result.current.refresh(); });
+  expect(hook.result.current).toMatchObject({ completionsLoading: false, dayReadFailed: false });
+  expect(hook.result.current.completed.has('second')).toBe(true);
+});
+
+it('keeps the weekly orbit when the viewed day read fails', async () => {
+  const hook = await renderHook(() => ({ habits: useHabits(), record: useDayRecord() }), {
+    wrapper: ({ children }) => createElement(HabitsProvider, null, createElement(DayRecordProvider, null, children)),
+  });
+  const day = '2026-10-17';
+  const rate = hook.result.current.record.rateOn(day);
+  expect(rate).toBeGreaterThan(0);
+  mockReadFailed = true;
+  await act(async () => { hook.result.current.habits.setViewDate(day); });
+  expect(hook.result.current.record.rateOn(day)).toBe(rate);
+  await act(async () => { await hook.result.current.record.refresh(); });
+  expect(hook.result.current.record.rateOn(day)).toBe(rate);
+});
+
+it('does not save or tick retained to-dos under an unresolved day', async () => {
+  const hook = await renderHook(() => ({ habits: useHabits(), list: useTasks() }), {
+    wrapper: ({ children }) => createElement(HabitsProvider, null, createElement(TasksProvider, null, children)),
+  });
+  await act(async () => { hook.result.current.habits.setViewDate('2026-10-17'); });
+  mockTasksFailed = true;
+  await act(async () => { hook.result.current.habits.setViewDate('2026-10-18'); });
+  expect(hook.result.current.list).toMatchObject({ loading: true, dayReadFailed: true });
+  await act(async () => {
+    await hook.result.current.list.toggleTask('todo');
+    jest.advanceTimersByTime(5000);
+  });
+  expect(hook.result.current.list.tasks[0]?.done_on).toBeNull();
+  expect(mockTaskSnapshot).not.toHaveBeenCalled();
+  mockTasksFailed = false;
+  await act(async () => { await hook.result.current.list.refresh(); });
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(mockTaskSnapshot).toHaveBeenCalledTimes(1);
+});
+
+it('catches up after suspended timers and schedules the following midnight', async () => {
+  const hook = await renderHook(useHabits, { wrapper });
+  jest.setSystemTime(new Date(2026, 9, 21, 23, 59, 59));
+  await act(async () => { mockAppState?.('active'); });
+  expect(hook.result.current.viewDate).toBe('2026-10-21');
+  await act(async () => { jest.advanceTimersByTime(1000); });
+  expect(hook.result.current.viewDate).toBe('2026-10-22');
+});
+
+it('keeps a confirmed cold-start snapshot visible through failed revalidation', async () => {
+  mockSeed = {
+    userId: 'user', day: '2026-10-18', habits: mockHabits, stacks: [],
+    completed: ['loose'], skipped: ['member'], counts: [['counted', 2]],
+  };
+  mockReadFailed = true;
+  const hook = await renderHook(useHabits, { wrapper });
+  expect(hook.result.current).toMatchObject({ dayReadFailed: true, completionsLoading: false });
+  expect(hook.result.current.completed.has('loose')).toBe(true);
+  expect(hook.result.current.skipped.has('member')).toBe(true);
+  expect(hook.result.current.counts.get('counted')).toBe(2);
+  await act(async () => { jest.advanceTimersByTime(5000); });
+  expect(mockSnapshot).not.toHaveBeenCalled();
+});
+
+
+const waitForSnapshot = () => act(async () => { jest.advanceTimersByTime(600); });
+
+it('keeps the previous snapshot when a slow check-in is rejected, including after offline restart', async () => {
+  const write = deferredWrite();
+  mockUpsert.mockReturnValueOnce(write.promise);
+  const hook = await renderHook(useHabits, { wrapper });
+  await waitForSnapshot();
+  let tick!: Promise<void>;
+  await act(async () => { tick = hook.result.current.toggleLoose('loose'); });
+  await waitForSnapshot();
+  expect(mockSnapshot).toHaveBeenCalledTimes(1);
+  await act(async () => { write.resolve({ error: new Error('offline') }); await tick; });
+  await hook.unmount();
+  mockSeed = mockSnapshot.mock.calls.at(-1)?.[0];
+  mockReadFailed = true;
+  const next = await renderHook(useHabits, { wrapper });
+  expect(next.result.current.completed.has('loose')).toBe(false);
+  expect(next.result.current.completed.has('second')).toBe(true);
+});
+
+it('saves a slow success even when the optimistic value did not change again', async () => {
+  const write = deferredWrite();
+  mockUpsert.mockReturnValueOnce(write.promise);
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { void hook.result.current.toggleLoose('loose'); });
+  await waitForSnapshot();
+  expect(mockSnapshot).not.toHaveBeenCalled();
+  await act(async () => { write.resolve({ error: null }); });
+  await waitForSnapshot();
+  expect(mockSnapshot).toHaveBeenCalledWith(expect.objectContaining({ completed: expect.arrayContaining(['loose']) }));
+});
+
+it('clears the weekly record, in-memory marks and disk seed only after a successful reset', async () => {
+  const hook = await renderHook(() => ({ habits: useHabits(), record: useDayRecord(), reset: useResetProgress() }), {
+    wrapper: ({ children }) => createElement(HabitsProvider, null, createElement(DayRecordProvider, null, children)),
+  });
+  await act(async () => { await hook.result.current.habits.toggleLoose('counted'); });
+  await waitForSnapshot();
+  mockDelete.mockResolvedValueOnce({ error: new Error('offline') });
+  await act(async () => { await expect(hook.result.current.reset()).rejects.toThrow('offline'); });
+  expect(mockSnapshot).not.toHaveBeenCalledWith(null);
+  expect(hook.result.current.habits.completed.has('second')).toBe(true);
+  await act(async () => { await hook.result.current.reset(); });
+  expect(mockSnapshot).toHaveBeenLastCalledWith(null);
+  expect(hook.result.current.habits.completed.size).toBe(0);
+  expect(hook.result.current.habits.skipped.size).toBe(0);
+  expect(hook.result.current.habits.counts.size).toBe(0);
+  expect(hook.result.current.record.rateOn('2026-10-17')).toBe(0);
+  await hook.unmount();
+  mockSeed = mockSnapshot.mock.calls.at(-1)?.[0];
+  mockReadFailed = true;
+  const next = await renderHook(useHabits, { wrapper });
+  expect(next.result.current.completed.size).toBe(0);
+  expect(next.result.current.skipped.size).toBe(0);
+});
+
+it('never resurrects a deleted habit when an earlier reorder fails', async () => {
+  const hook = await renderHook(useHabits, { wrapper });
+  const write = deferredWrite();
+  mockOrder.mockReturnValueOnce(write.promise);
+  await act(async () => { void hook.result.current.reorderHabits(['loose', 'member', 'second', 'counted', 'skipped']); });
+  await act(async () => { await hook.result.current.deleteHabit('loose'); });
+  await act(async () => { write.resolve({ error: new Error('offline') }); });
+  expect(hook.result.current.habits.map((h) => h.id)).toEqual(['member', 'second', 'counted', 'skipped']);
+});
+
+it.each([false, true])('restores a last act and its moment on Undo (new destination: %s)', async (created) => {
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { await hook.result.current.moveHabit('member', { toStackId: 'other' }); });
+  let destination = 'other';
+  await act(async () => {
+    if (created) destination = (await hook.result.current.createStack('New', []))!;
+    await hook.result.current.moveToStackWithUndo('second', destination, created);
+  });
+  expect(hook.result.current.stacks.some((s) => s.id === 'stack')).toBe(false);
+  const undo = mockToast.mock.calls.at(-1)?.[2] as { onPress: () => void };
+  await act(async () => { undo.onPress(); });
+  const restored = hook.result.current.stacks.find((s) => s.name === 'Stack');
+  expect(restored?.moment).toBe('fajr');
+  expect(hook.result.current.habits.find((h) => h.id === 'second')?.stack_id).toBe(restored?.id);
+  expect(hook.result.current.stacks.some((s) => s.id === destination)).toBe(!created);
+});
+
+it('refreshes the badge across midnight without leaving the selected past day', async () => {
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { await hook.result.current.toggleLoose('loose'); });
+  const old = hook.result.current.remainingToday;
+  await act(async () => { hook.result.current.setViewDate('2026-10-17'); });
+  await act(async () => { jest.advanceTimersByTime(12 * 3600000); });
+  expect(hook.result.current.viewDate).toBe('2026-10-17');
+  expect(hook.result.current.remainingToday).toBe(old + 1);
+  await act(async () => { hook.result.current.setViewDate('2026-10-19'); });
+  expect(hook.result.current.remainingToday).toBe(old + 1);
+});
+
+it('keeps the editor id and sends the latest title after a slow to-do insert', async () => {
+  const hook = await renderHook(useTasks, {
+    wrapper: ({ children }) => createElement(HabitsProvider, null, createElement(TasksProvider, null, children)),
+  });
+  const write = deferredWrite();
+  mockTaskInsert.mockReturnValueOnce(write.promise);
+  await act(async () => { void hook.result.current.createTask('first'); });
+  const id = hook.result.current.tasks.find((t) => t.title === 'first')!.id;
+  expect(mockTaskInsert).toHaveBeenCalledWith(expect.objectContaining({ id }));
+  await act(async () => {
+    await hook.result.current.renameTask(id, 'second');
+    await hook.result.current.renameTask(id, 'latest');
+  });
+  await waitForSnapshot();
+  expect(mockTaskSnapshot).not.toHaveBeenCalled();
+  expect(mockTaskEdit).not.toHaveBeenCalled();
+  await act(async () => { write.resolve({ error: null }); });
+  expect(mockTaskEdit).toHaveBeenCalledWith(id, { title: 'latest' });
+  expect(hook.result.current.tasks.find((t) => t.id === id)?.title).toBe('latest');
+  await waitForSnapshot();
+  expect(mockTaskSnapshot).toHaveBeenCalledTimes(1);
 });

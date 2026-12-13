@@ -2,6 +2,7 @@ import { beforeEach, expect, it, jest } from '@jest/globals';
 
 import { fetchCompletionRows } from '@/lib/completion-reads';
 import { addDaysISO } from '@/lib/dates';
+import { fetchProgressWindow, loadProgress } from '@/lib/load-progress';
 
 type Row = { habit_id: string; completed_at: string; status: string; count: number };
 
@@ -19,7 +20,11 @@ let mockBuilt = 0;
 
 jest.mock('@/lib/supabase', () => ({
   supabase: {
-    from: () => {
+    from: (table: string) => {
+      if (table === 'habits') {
+        const habits = { select: () => habits, eq: () => habits, order: () => ({ data: [], error: null }) };
+        return habits;
+      }
       const call = { filters: [] as string[], counted: false, returned: 0, builtBefore: 0 };
       const keep: ((r: Row) => boolean)[] = [];
       let limit = Infinity;
@@ -74,6 +79,17 @@ beforeEach(() => {
   mockBuilt = 0;
   mockTable.cap = 1000;
   mockTable.beforeAnswer = () => {};
+});
+
+it('reads two months for celebrations and reminders while Progress retains the entire history', async () => {
+  mockTable.rows = rowsOver(370, 20);
+  const today = mockTable.rows.at(-1)!.completed_at;
+  await loadProgress('u1', today, []);
+  expect(mockCalls).toHaveLength(2);
+  expect(mockCalls.reduce((sum, call) => sum + call.returned, 0)).toBe(1200);
+  mockCalls.length = 0;
+  const full = await fetchProgressWindow('u1', today);
+  expect(full.completions).toHaveLength(7400);
 });
 
 it('takes one request when the record fits in a page', async () => {

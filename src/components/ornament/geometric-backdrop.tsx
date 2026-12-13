@@ -111,15 +111,6 @@ function ScreenSky() {
   // minute as the sky turns; the designed field is the graceful fallback if location or the
   // astronomy ever throws, so the backdrop never breaks.
   const { lat, lon } = deviceLocation();
-  const stars = useMemo(() => {
-    try {
-      const moon = moonHorizontal(now, lat, lon);
-      return realSkyField({ lat, lon, date: now, moon });
-    } catch {
-      return starField();
-    }
-  }, [now, lat, lon]);
-
   // The real sun over the same observer, on the same minute clock. If the astronomy ever
   // throws, the sky fails into full night — the backdrop's familiar look, never a blank.
   let sun: { alt: number; az: number };
@@ -129,10 +120,23 @@ function ScreenSky() {
     sun = { alt: -18, az: 180 };
   }
 
+  // The bright tier is the last to disappear. In full daylight the light theme needs
+  // neither a moon position nor a projected star field. Dark mode retains its daylight floor.
+  const showStars = scheme === 'dark' || starVisibility('bright', sun.alt, 'literal') > 0;
+  const stars = useMemo(() => {
+    if (!showStars) return null;
+    try {
+      const moon = moonHorizontal(now, lat, lon);
+      return realSkyField({ lat, lon, date: now, moon });
+    } catch {
+      return starField();
+    }
+  }, [now, lat, lon, showStars]);
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <OverheadGlow illumination={illumination} sunAlt={sun.alt} tilt={tilt} onStage={onStage} />
-      <StarField stars={stars} illumination={illumination} sunAlt={sun.alt} tilt={tilt} onStage={onStage} />
+      {stars ? <StarField stars={stars} illumination={illumination} sunAlt={sun.alt} tilt={tilt} onStage={onStage} /> : null}
       <CornerBloom illumination={illumination} dim={dim} tilt={tilt} onStage={onStage} />
       {/* A meteor nobody can see is a timer and an animation for nothing — the streak only ever
           reads on the sky you are actually looking at. */}

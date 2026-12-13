@@ -6,6 +6,7 @@ import { useLunarUpdates } from '@/hooks/use-lunar-updates';
 const mockLoadProgress = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockSchedule = jest.fn((_updates: unknown) => Promise.resolve());
 const mockCopy = jest.fn((..._args: unknown[]) => ({ title: 'Moon', body: 'Landmark', assetKey: 'moon' }));
+let mockFuture = false;
 let mockEnabled = true;
 let mockOffset = 0;
 let mockBackground: ((state: string) => void) | undefined;
@@ -21,7 +22,7 @@ jest.mock('react-native/Libraries/AppState/AppState', () => ({
 }));
 jest.mock('@/lib/geo', () => ({ deviceLocation: () => ({ lat: 0, lon: 0 }) }));
 jest.mock('@/lib/load-progress', () => ({ loadProgress: (...args: unknown[]) => mockLoadProgress(...args) }));
-jest.mock('@/lib/lunar-schedule', () => ({ planLunarFires: () => [{ at: new Date('2027-01-01') }] }));
+jest.mock('@/lib/lunar-schedule', () => ({ planLunarFires: () => [{ at: new Date('2027-01-01'), future: mockFuture }] }));
 jest.mock('@/lib/lunar-update', () => ({ lunarUpdateCopy: (...args: unknown[]) => mockCopy(...args) }));
 jest.mock('@/lib/notifications', () => ({
   notificationsAvailable: true,
@@ -45,6 +46,7 @@ type Props = Parameters<typeof useLunarUpdates>[0];
 let hook: RenderHookResult<void, Props>;
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFuture = false;
   mockEnabled = true;
   mockOffset = 0;
 });
@@ -52,6 +54,14 @@ beforeEach(() => {
 async function mount() {
   hook = await renderHook((props: Props) => useLunarUpdates(props), { initialProps: initial });
 }
+
+it('schedules a future-only greeting without fetching progress', async () => {
+  mockFuture = true;
+  await mount();
+  expect(mockLoadProgress).not.toHaveBeenCalled();
+  expect(mockCopy).toHaveBeenCalledWith(expect.objectContaining({ future: true }), null);
+  expect(mockSchedule).toHaveBeenCalledTimes(1);
+});
 
 it.each(['disabled', 'signed out', 'user changed', 'day changed', 'offset changed', 'loading', 'unmounted'])(
   'cannot restore stale notifications after %s while its reads are pending',
