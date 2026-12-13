@@ -29,7 +29,15 @@ if (sentryEnabled) {
     enableLogs: false,
     enableUserInteractionTracing: false,
     enableNetworkBreadcrumbs: false,
+    enableAutoBreadcrumbTracking: false,
+    enableNetworkEventBreadcrumbs: false,
+    enableActivityLifecycleBreadcrumbs: false,
+    enableAppLifecycleBreadcrumbs: false,
+    enableSystemEventBreadcrumbs: false,
+    enableAppComponentBreadcrumbs: false,
+    enableMemoryIntrospection: false,
     enableCaptureFailedRequests: false,
+    tracePropagationTargets: [],
     integrations: [
       navigationIntegration,
       Sentry.breadcrumbsIntegration({
@@ -43,9 +51,18 @@ if (sentryEnabled) {
     ],
     beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === 'navigation' ? breadcrumb : null),
     beforeSend: (event) => {
+      // Native breadcrumbs can be merged after beforeBreadcrumb runs.
+      if (event.breadcrumbs) {
+        event.breadcrumbs = event.breadcrumbs.filter((crumb) => crumb.category === 'navigation');
+      }
       delete event.user;
       delete event.request;
       delete event.extra;
+      return event;
+    },
+    // Request spans can include URLs even when network breadcrumbs are off.
+    beforeSendTransaction: (event) => {
+      event.spans = event.spans?.filter((span) => !span.op?.startsWith('http'));
       return event;
     },
   });

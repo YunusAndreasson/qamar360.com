@@ -74,7 +74,15 @@ it('reports release crashes without user content', () => {
     attachScreenshot: false,
     attachViewHierarchy: false,
     enableNetworkBreadcrumbs: false,
+    enableAutoBreadcrumbTracking: false,
+    enableNetworkEventBreadcrumbs: false,
+    enableActivityLifecycleBreadcrumbs: false,
+    enableAppLifecycleBreadcrumbs: false,
+    enableSystemEventBreadcrumbs: false,
+    enableAppComponentBreadcrumbs: false,
+    enableMemoryIntrospection: false,
     enableCaptureFailedRequests: false,
+    tracePropagationTargets: [],
   });
   // Both unset is the SDK's no-PII mapping; any `dataCollection` starts from collect-everything.
   expect(options).not.toHaveProperty('sendDefaultPii');
@@ -88,6 +96,7 @@ it('reports release crashes without user content', () => {
     options.beforeSend!(
       {
         type: undefined,
+        breadcrumbs: [{ category: 'touch', message: 'private' }, { category: 'navigation' }],
         user: { email: 'private@example.com' },
         request: { url: 'https://example.com' },
         extra: { title: 'private' },
@@ -95,7 +104,19 @@ it('reports release crashes without user content', () => {
       },
       {},
     ),
-  ).toEqual({ type: undefined, exception: { values: [{ type: 'Error', value: 'boom' }] } });
+  ).toEqual({
+    type: undefined,
+    breadcrumbs: [{ category: 'navigation' }],
+    exception: { values: [{ type: 'Error', value: 'boom' }] },
+  });
+  const transaction = options.beforeSendTransaction!(
+    {
+      type: 'transaction',
+      spans: [{ op: 'http.client', description: 'GET /private' }, { op: 'navigation' }],
+    } as never,
+    {},
+  ) as { spans: { op: string }[] };
+  expect(transaction.spans).toEqual([{ op: 'navigation' }]);
   expect(Sentry.setTags).toHaveBeenCalledWith(
     expect.objectContaining({ app: 'qamar360', expo_update_id: 'test-update', expo_runtime_version: 'test-runtime' }),
   );
