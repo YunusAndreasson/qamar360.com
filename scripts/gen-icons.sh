@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerate the app's PNG icon assets from the source SVGs in assets/logo.
-# Requires rsvg-convert (librsvg) and ImageMagick (convert). Run from repo root:
+# Requires rsvg-convert (librsvg) and ImageMagick 7. Run from repo root:
 #   bash scripts/gen-icons.sh
 set -euo pipefail
 
@@ -13,21 +13,17 @@ BG="#060910"
 
 # App icon (iOS light appearance) — flattened onto the brand black (iOS icons must have no alpha).
 rsvg-convert -w 1024 -h 1024 "$LOGO/qamar-icon.svg" \
-  | convert - -background "$BG" -flatten -alpha off "PNG24:$IMG/icon.png"
+  | magick - -background "$BG" -flatten -alpha off "PNG24:$IMG/icon.png"
 
-# iOS dark and tinted appearances — the bare white mark on transparent, at the light icon's exact
-# size and place. iOS draws its own dark backdrop under the dark one, and tints the tinted one by
-# luminance, so a single white-on-transparent mark serves both.
-rsvg-convert -w 1024 -h 1024 "$LOGO/qamar-mark.svg" -o "$IMG/icon-mark.png"
+# Icon Composer owns the iOS appearances. Use the source outline for its foreground.
+cp "$LOGO/qamar-mark.svg" "$IMG/Qamar360.icon/Assets/Q.svg"
 
-# Splash marks — white for the dark splash, night-12 for the light one.
-rsvg-convert -w 1024 -h 1024 "$LOGO/qamar-mark.svg" -o "$IMG/splash-icon.png"
-rsvg-convert -w 1024 -h 1024 "$LOGO/qamar-mark-dark.svg" -o "$IMG/splash-icon-light.png"
+# Play applies the corner mask and shadow to the opaque 32-bit square.
+mkdir -p store-assets/play
+magick "$IMG/icon.png" -resize 512x512 -strip -colorspace sRGB PNG32:store-assets/play/icon-512.png
 
 # Android adaptive foreground and themed (monochrome) layers — the mark scaled into the layer's
-# safe zone. Not a copy of the splash mark: the splash shows the mark at full size, and an adaptive
-# layer at full size loses the Q's tail to every circular launcher mask. The background is
-# `adaptiveIcon.backgroundColor` in app.json — a flat colour needs no image.
+# safe zone so circular masks preserve the tail. Expo supplies the background colour.
 rsvg-convert -w 1024 -h 1024 "$LOGO/qamar-adaptive.svg" -o "$IMG/android-icon-foreground.png"
 cp "$IMG/android-icon-foreground.png" "$IMG/android-icon-monochrome.png"
 

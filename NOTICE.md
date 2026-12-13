@@ -3,7 +3,7 @@
 The [MIT license](LICENSE) covers the code. It does not cover the following, which
 are Copyright (c) 2026 Yūnus Andréasson, all rights reserved:
 
-- The Qamar360 name, logo and icons: assets/logo/; icon.png, icon-mark.png,
+- The Qamar360 name, logo and icons: assets/logo/; icon.png, Qamar360.icon/,
   android-icon-*.png, splash-icon*.png and notification-icon.png in
   assets/images/; and web/public/favicon.*, web/public/apple-touch-icon.png
   and web/public/icon-*.png.

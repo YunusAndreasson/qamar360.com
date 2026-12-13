@@ -18,11 +18,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "icon": {
-        "light": "./assets/images/icon.png",
-        "dark": "./assets/images/icon-mark.png",
-        "tinted": "./assets/images/icon-mark.png"
-      }
+      "icon": "./assets/images/Qamar360.icon"
     },
     "android": {
       "package": "com.qamar360.app",
@@ -44,13 +40,13 @@
       [
         "expo-splash-screen",
         {
+          "ios": {
+            "image": "./assets/images/launch-transparent.png",
+            "imageWidth": 1
+          },
           "backgroundColor": "#F5F6F8",
-          "image": "./assets/images/splash-icon-light.png",
-          "imageWidth": 160,
-          "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#060910",
-            "image": "./assets/images/splash-icon.png"
+            "backgroundColor": "#060910"
           }
         }
       ],
@@ -117,7 +113,7 @@
     "owner": "edenmind",
     "updates": {
       "url": "https://u.expo.dev/75607752-4279-4042-86f4-d37b495d81a8",
-      "fallbackToCacheTimeout": 10000
+      "fallbackToCacheTimeout": 0
     }
   }
 }

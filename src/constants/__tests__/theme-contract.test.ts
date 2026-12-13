@@ -148,6 +148,9 @@ describe('native launch sync', () => {
     // the other appearance's background before the first frame.
     expect(splash?.[1].backgroundColor.toUpperCase()).toBe(Colors.light.background.toUpperCase());
     expect(splash?.[1].dark.backgroundColor.toUpperCase()).toBe(dark);
+    expect(splash?.[1]).not.toHaveProperty('image');
+    expect(splash?.[1].dark).not.toHaveProperty('image');
+    expect(appJson.expo.updates.fallbackToCacheTimeout).toBe(0);
   });
 
   it('app.json notification tint matches the dark accent (a palette retune must not strand it)', () => {
