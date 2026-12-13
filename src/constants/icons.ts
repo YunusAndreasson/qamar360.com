@@ -24,6 +24,7 @@ export type IconGlyph = { sf: SFSymbol; md: MaterialGlyphName };
 /** The app's full icon set, by semantic name. Add new icons here, never inline a raw glyph name. */
 export const Icons = {
   // ── Navigation / chrome ────────────────────────────────────────────────
+  widgets: { sf: 'square.grid.2x2', md: 'widgets' },
   close: { sf: 'xmark', md: 'close' },
   add: { sf: 'plus', md: 'add' },
   check: { sf: 'checkmark', md: 'check' },

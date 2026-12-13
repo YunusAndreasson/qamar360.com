@@ -12,9 +12,11 @@ import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { DATE_LOCALE, localDate } from '@/lib/dates';
+import { DATE_LOCALE, dateSpan, hijriParts, localDate } from '@/lib/dates';
+import { deviceLocation } from '@/lib/geo';
 import { moonAlmanac } from '@/lib/moon-almanac';
 import { formatDegrees } from '@/lib/progress-format';
+import { displayDateISO } from '@/lib/sun';
 
 import type { ReactNode } from 'react';
 
@@ -41,7 +43,8 @@ export default function OrbitReadingSheet() {
   const theme = useTheme();
   // A snapshot of the card that opened this, passed as params rather than re-derived — mounting
   // the progress hook here would fire a fetch to re-answer a question already on screen.
-  const { monthName, year, currentRate, usual, daysLeft, today } = useLocalSearchParams<{
+  const { monthName, year, currentRate, usual, daysLeft, today, source } = useLocalSearchParams<{
+    source?: string;
     monthName: string;
     year: string;
     currentRate: string;
@@ -50,23 +53,30 @@ export default function OrbitReadingSheet() {
     daysLeft: string;
     today: string;
   }>();
-  const moon = today ? moonAlmanac(today) : null;
-  // Only the card can open this with its snapshot. Reached any other way (a bare link), there is no
-  // month to read, and a subtitle built from absent params would say "undefined".
+  const almanac = source === 'moon';
+  const { lat, lon } = deviceLocation();
+  const day = almanac ? displayDateISO(new Date(), lat, lon) : today;
+  const moon = day ? moonAlmanac(day) : null;
+  const parts = almanac ? hijriParts(day) : null;
+  const subtitle = parts ? `${parts.day} ${parts.monthName} ${parts.year} H` : 'Calendar unavailable';
   const router = useRouter();
-  const orphaned = !monthName;
+  const orphaned = !almanac && !monthName;
   useEffect(() => {
     if (orphaned) router.back();
   }, [orphaned, router]);
   if (orphaned) return null;
 
   return (
-    <FormSheet title="Reading the orbit" subtitle={`${monthName} ${year} H · ${daysLeft}`}>
-      <Surface>
-        <LegendRow glyph={<Dot color={theme.accent} />} label="You, this month" value={formatDegrees(Number(currentRate))} />
-      </Surface>
+    <FormSheet
+      title={almanac ? 'Moon' : 'Reading the orbit'}
+      subtitle={almanac ? subtitle : `${monthName} ${year} H · ${daysLeft}`}>
+      {!almanac ? (
+        <Surface>
+          <LegendRow glyph={<Dot color={theme.accent} />} label="You, this month" value={formatDegrees(Number(currentRate))} />
+        </Surface>
+      ) : null}
 
-      {usual ? (
+      {!almanac && usual ? (
         <ThemedText type="default" style={styles.note}>
           {usual}
         </ThemedText>
@@ -74,7 +84,7 @@ export default function OrbitReadingSheet() {
 
       {moon ? (
         <View style={styles.group}>
-          <SectionLabel>The moon</SectionLabel>
+          {!almanac ? <SectionLabel>The moon</SectionLabel> : null}
           <Surface>
             <SeparatedRows>
               <LegendRow
@@ -97,21 +107,14 @@ export default function OrbitReadingSheet() {
         </View>
       ) : null}
 
-      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        A full orbit is 360°: every act kept from the day you added it to the end of the month. To-dos
-        are counted separately.
-      </ThemedText>
+      {!almanac ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
+          A full orbit is 360°: every act kept from the day you added it to the end of the month. To-dos
+          are counted separately.
+        </ThemedText>
+      ) : null}
     </FormSheet>
   );
-}
-
-/** Two days as one span, in the app's date locale: "Oct 24–26", or "Oct 30 – Nov 1" across a month. */
-function dateSpan(start: string, end: string): string {
-  const month = (iso: string) => localDate(iso).toLocaleDateString(DATE_LOCALE, { month: 'short' });
-  const day = (iso: string) => localDate(iso).getDate();
-  return month(start) === month(end)
-    ? `${month(start)} ${day(start)}–${day(end)}`
-    : `${month(start)} ${day(start)} – ${month(end)} ${day(end)}`;
 }
 
 /** One row: its glyph, what it is, and its figure or its day. */

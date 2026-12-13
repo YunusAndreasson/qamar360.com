@@ -9,6 +9,8 @@ import { usePreference } from '@/lib/preferences';
 import type { CompletionRow } from '@/lib/progress';
 
 type DayRecord = {
+  /** The window includes the full current Hijri month, including local edits. */
+  byDay: ReadonlyMap<string, CompletionRow[]> | undefined;
   /**
    * A day's completion, 0–1; `null` when the day asked for nothing; `undefined` when the record
    * has no word on it here (a day still ahead, one before the window, or before the first read).
@@ -100,7 +102,7 @@ export function DayRecordProvider({ children }: { children: ReactNode }) {
 
   return (
     <ResetProgressContext value={reset}>
-      <DayRecordContext value={{ rateOn, refresh }}>{children}</DayRecordContext>
+      <DayRecordContext value={{ rateOn, refresh, byDay: current?.byDay }}>{children}</DayRecordContext>
     </ResetProgressContext>
   );
 }

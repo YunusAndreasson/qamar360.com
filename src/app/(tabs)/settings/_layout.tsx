@@ -25,6 +25,7 @@ export default function SettingsStackLayout() {
       <Stack.Screen name="exchange-info" />
       {/* The setting that needs more than a switch: a compact picker over one value, so it's a
           sheet rather than a pushed screen — the list stays one level deep. */}
+      <Stack.Screen name="widgets" options={formSheetOptions(theme)} />
       <Stack.Screen name="hijri-adjust" options={formSheetOptions(theme)} />
       {/* Explains the four lunar updates before the OS prompt — see the screen's own note on
           why the ask is primed rather than fired straight from the switch. */}

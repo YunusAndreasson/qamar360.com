@@ -68,6 +68,15 @@ const BARE_WEEKDAY_DAYS = 7;
  */
 export const DATE_LOCALE = 'en-US';
 
+export function shortDate(iso: string) {
+  return localDate(iso).toLocaleDateString(DATE_LOCALE, { month: 'short', day: 'numeric' });
+}
+
+export function dateSpan(start: string, end: string): string {
+  const last = localDate(start).getMonth() === localDate(end).getMonth() ? localDate(end).getDate() : shortDate(end);
+  return `${shortDate(start)}–${last}`;
+}
+
 /**
  * Name a day the way the app says it out loud: `Today`, `Yesterday`, then a weekday while that is
  * still unambiguous, then the date.

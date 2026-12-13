@@ -35,6 +35,7 @@ import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { analytics } from '@/lib/analytics';
 import { configureNotifications, subscribeToUpdateTaps, syncNotificationsEnabled } from '@/lib/notifications';
 import { initPreferences } from '@/lib/preferences';
+import { useWidgetCalendar } from '@/widgets/widget-sync';
 
 // expo-router renders this in place of the whole layout, providers included, when the tree throws.
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
@@ -192,6 +193,7 @@ function ThemedChrome() {
 }
 
 function RootNavigator() {
+  useWidgetCalendar();
   const { session, initialized } = useAuth();
   const router = useRouter();
   // Local-asset fonts resolve in milliseconds, well inside the auth gate's splash hold; on a

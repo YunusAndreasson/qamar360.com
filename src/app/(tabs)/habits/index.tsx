@@ -215,7 +215,12 @@ export default function HabitsScreen() {
   const { refresh: refreshDays } = useDayRecord();
   // "+ → Task" lands back here with this set, rather than pushing another form: a task is a line
   // you type, so the field is the row it becomes. Cleared the moment it is honoured.
-  const { compose } = useLocalSearchParams<{ compose?: string }>();
+  const { compose, source } = useLocalSearchParams<{ compose?: string; source?: string }>();
+  useEffect(() => {
+    if (source !== 'widget') return;
+    setViewDate(today);
+    router.setParams({ source: undefined });
+  }, [router, setViewDate, source, today]);
   const clearCompose = useCallback(() => router.setParams({ compose: undefined }), [router]);
   // Refetch when the tab regains focus, so changes made outside this provider (e.g. resetting
   // progress from Settings) are reflected on return — mirrors the Progress tab. The FIRST focus

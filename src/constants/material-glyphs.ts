@@ -55,6 +55,7 @@ export const MaterialGlyphs = {
   verified: 0xef76,
   vibration: 0xe62d,
   wb_twilight: 0xe1c6,
+  widgets: 0xe1bd,
 } as const;
 
 export type MaterialGlyphName = keyof typeof MaterialGlyphs;

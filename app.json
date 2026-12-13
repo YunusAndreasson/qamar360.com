@@ -95,7 +95,127 @@
             "enableAndroidGradlePlugin": true
           }
         }
-      ]
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "bundleIdentifier": "com.qamar360.app.ExpoWidgetsTarget",
+          "groupIdentifier": "group.com.qamar360.app",
+          "widgets": [
+            {
+              "name": "QamarMoon",
+              "displayName": "Moon",
+              "description": "The Hijri date, tonight’s moon and the White Days.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "src/widgets/layout.ios.tsx",
+                "contentMarginsDisabled": true
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "src/widgets/layout.android.tsx"
+              }
+            },
+            {
+              "name": "QamarMoonWide",
+              "displayName": "Moon · Wide",
+              "description": "The Hijri date, tonight’s moon and the White Days.",
+              "ios": null,
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "src/widgets/layout.android.tsx"
+              }
+            },
+            {
+              "name": "QamarToday",
+              "displayName": "Today",
+              "description": "See what’s left of today’s practice and to-dos.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular"
+                ],
+                "initialLayout": "src/widgets/layout.ios.tsx",
+                "contentMarginsDisabled": true
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "src/widgets/layout.android.tsx"
+              }
+            },
+            {
+              "name": "QamarTodayWide",
+              "displayName": "Today · Wide",
+              "description": "See what’s left of today’s practice and to-dos.",
+              "ios": null,
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "src/widgets/layout.android.tsx"
+              }
+            },
+            {
+              "name": "QamarOrbit",
+              "displayName": "Orbit",
+              "description": "Follow your progress through the Hijri month.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular"
+                ],
+                "initialLayout": "src/widgets/layout.ios.tsx",
+                "contentMarginsDisabled": true
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "src/widgets/layout.android.tsx"
+              }
+            },
+            {
+              "name": "QamarOrbitWide",
+              "displayName": "Orbit · Wide",
+              "description": "Follow your progress through the Hijri month.",
+              "ios": null,
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "src/widgets/layout.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -14,6 +14,7 @@ import {
 import { TasksProvider, useTasksSummary } from '@/hooks/use-tasks';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { setAppBadgeCount } from '@/lib/notifications';
+import { WidgetSync } from '@/widgets/widget-sync';
 
 const { Trigger } = NativeTabs;
 
@@ -32,12 +33,14 @@ export default function TabsLayout() {
   //
   // `DayRecordProvider` sits right under the habits one: each reachable day's completion, for the
   // week bar on Today, read once and then kept current from the viewed day's own sets.
+  const { user } = useAuth();
   return (
-    <HabitsProvider>
+    <HabitsProvider key={user?.id}>
       <DayRecordProvider>
         <TasksProvider>
           <Tabs />
           <AppIconBadge />
+          <WidgetSync />
         </TasksProvider>
       </DayRecordProvider>
     </HabitsProvider>

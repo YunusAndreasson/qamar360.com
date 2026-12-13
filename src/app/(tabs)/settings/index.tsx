@@ -240,6 +240,7 @@ export default function SettingsScreen() {
           onPress={() => router.push('/settings/hijri-adjust')}
           showChevron
         />
+        <SettingsRow icon="widgets" label="Widgets" onPress={() => router.push('/settings/widgets')} showChevron />
       </SettingsSection>
 
       {/* Lunar updates — the app's only notifications. Four a month, at the quarters of the
