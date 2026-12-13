@@ -4,7 +4,7 @@
  * same whole-month scale as the Progress orbit, so "ahead of last month" is like for like.
  */
 import { hijriParts } from '@/lib/dates';
-import { daysLeftLabel, type MonthProgress } from '@/lib/progress';
+import { daysLeftLabel, type MonthSummary } from '@/lib/progress';
 import { formatDegrees } from '@/lib/progress-format';
 
 export type CelebrationCopy = {
@@ -24,7 +24,7 @@ export type CelebrationCopy = {
  *   the Islamic day has already begun, and the shown date honours that. Only the label shifts —
  *   rate / days-left / pace always describe the tracking `month`/`day`.
  */
-export function celebrationCopy(month: MonthProgress | null, day: string, hijriDay: string = day): CelebrationCopy {
+export function celebrationCopy(month: MonthSummary | null, day: string, hijriDay: string = day): CelebrationCopy {
   const parts = hijriParts(hijriDay);
   const hijriLabel = parts ? `${parts.day} ${parts.monthName} ${parts.year}` : null;
 

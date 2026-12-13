@@ -101,7 +101,7 @@ function ActRowBase({ habit, ordinal, done, skipped, count = 0, onToggle, onOpti
           in use-habits, so what you feel and what gets written can never disagree. */}
       <Touchable
         onPress={() => onToggle(habit)}
-        disabled={skipped}
+        disabled={settling || skipped}
         androidRipple={skipped ? undefined : { color: theme.backgroundSelected }}
         // The iOS equivalent of the old `pressed && backgroundColor` style function — full-opacity
         // so it reads as the same solid highlight (the default 0.105 would barely register).
@@ -121,7 +121,7 @@ function ActRowBase({ habit, ordinal, done, skipped, count = 0, onToggle, onOpti
             ? 'Excused today. Open its options to bring it back.'
             : `${toggleHint(done, target != null)} Hold and drag to reorder the sequence.`
         }
-        accessibilityState={{ checked: done, disabled: skipped }}
+        accessibilityState={{ checked: done, disabled: settling || skipped }}
         accessibilityActions={
           onMove
             ? [

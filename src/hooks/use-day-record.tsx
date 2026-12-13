@@ -1,12 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useHabits } from '@/hooks/use-habits';
-import { useLatestRef } from '@/hooks/use-latest-ref';
 import { fetchCompletionRows } from '@/lib/completion-reads';
 import { weekStartISO } from '@/lib/dates';
-import { rateOf, replaceDay, rowsForDay } from '@/lib/day-record';
-import { tallyDays, type CompletionRow } from '@/lib/progress';
+import { buildDayRecord, rateOf, replaceDay, rowsForDay } from '@/lib/day-record';
+import { usePreference } from '@/lib/preferences';
+import type { CompletionRow } from '@/lib/progress';
 
 type DayRecord = {
   /**
@@ -18,6 +18,7 @@ type DayRecord = {
   refresh: () => Promise<void>;
 };
 
+const ResetProgressContext = createContext<(() => Promise<void>) | null>(null);
 const DayRecordContext = createContext<DayRecord | null>(null);
 
 /**
@@ -37,19 +38,25 @@ const DayRecordContext = createContext<DayRecord | null>(null);
 export function DayRecordProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const { habits, completed, skipped, counts, completionsLoading, viewDate, today, minViewDate } = useHabits();
+  const { habits, completed, skipped, counts, completionsLoading, viewDate, today, minViewDate, clearCompletionHistory } = useHabits();
   const from = weekStartISO(minViewDate);
-  const [rows, setRows] = useState<CompletionRow[] | null>(null);
-
-  // The viewed day as rows, but only once its sets are its own: right after a day-switch they are
-  // blanked until the day's fetch lands, and writing that blank into the record would empty the
-  // day's orbit for a moment on every switch.
-  const live = useLatestRef({ viewDate, completed, skipped, counts, settled: !completionsLoading });
+  const hijriOffset = usePreference('hijriOffset');
+  const calendar = useMemo(() => ({ habits, from, today, hijriOffset }), [habits, from, today, hijriOffset]);
+  // Reads publish raw rows. Build against the calendar and local ticks current at render time,
+  // even when a write, a day switch or a schedule edit happened while the read was in flight.
+  const [record, setRecord] = useState<ReturnType<typeof buildDayRecord> | CompletionRow[] | null>(null);
+  const [written, setWritten] = useState({ viewDate, completed, skipped, counts });
 
   // Only the newest read may land. The window moves at midnight (and the account can change), and
   // a read for the old window that resolves after the new one's would put yesterday's record back
   // over today's: an orbit missing for the new day, or the old first week, until the next focus.
   const latestRead = useRef(0);
+  const reset = useCallback(async () => {
+    await clearCompletionHistory();
+    latestRead.current += 1;
+    setRecord([]);
+  }, [clearCompletionHistory]);
+
   const refresh = useCallback(async () => {
     if (!userId) return;
     const read = ++latestRead.current;
@@ -60,10 +67,8 @@ export function DayRecordProvider({ children }: { children: ReactNode }) {
       return; // keep what is drawn; the next focus tries again
     }
     if (read !== latestRead.current) return;
-    // A tick made while this was in flight is in the day's sets but maybe not in `data`.
-    const day = live.current;
-    setRows(day.settled ? replaceDay(data, day.viewDate, rowsForDay(day.viewDate, day.completed, day.skipped, day.counts)) : data);
-  }, [userId, from, today, live]);
+    setRecord(data);
+  }, [userId, from, today]);
 
   // The first read, and again whenever the window moves (a new day, another account). The
   // `void (async …)()` shape, as the other providers use, for the compiler lint.
@@ -77,18 +82,34 @@ export function DayRecordProvider({ children }: { children: ReactNode }) {
   // the day moves in the same frame as the day's own rings, and leaving the day keeps it. Adjusted
   // during render rather than in an effect (React's pattern for state that follows other state):
   // an effect would paint the bar one frame behind the list on every tick.
-  const [written, setWritten] = useState({ viewDate, completed, skipped, counts });
   const unwritten =
     written.viewDate !== viewDate || written.completed !== completed || written.skipped !== skipped || written.counts !== counts;
-  if (!completionsLoading && unwritten) {
-    setWritten({ viewDate, completed, skipped, counts });
-    if (rows) setRows(replaceDay(rows, viewDate, rowsForDay(viewDate, completed, skipped, counts)));
+  let current = Array.isArray(record) ? buildDayRecord(calendar, record) : record;
+  // A schedule, calendar adjustment or window change can affect every day, even without a tick.
+  if (current && (current.habits !== habits || current.from !== from || current.today !== today || current.hijriOffset !== hijriOffset)) {
+    current = buildDayRecord(calendar, [...current.byDay.values()].flat());
   }
-
-  const tallies = rows ? tallyDays(habits, rows, from, today) : null;
+  // Never overlay the temporarily blank sets while a newly selected day is loading.
+  if (!completionsLoading && (unwritten || Array.isArray(record))) {
+    setWritten({ viewDate, completed, skipped, counts });
+    if (current) current = replaceDay(current, viewDate, rowsForDay(viewDate, completed, skipped, counts));
+  }
+  if (current !== record) setRecord(current);
+  const tallies = current?.tallies;
   const rateOn = (iso: string) => (tallies?.has(iso) ? rateOf(tallies.get(iso)) : undefined);
 
-  return <DayRecordContext value={{ rateOn, refresh }}>{children}</DayRecordContext>;
+  return (
+    <ResetProgressContext value={reset}>
+      <DayRecordContext value={{ rateOn, refresh }}>{children}</DayRecordContext>
+    </ResetProgressContext>
+  );
+}
+
+/** Settings only needs the action. Keep it independent of every check-in. */
+export function useResetProgress() {
+  const reset = useContext(ResetProgressContext);
+  if (!reset) throw new Error('useResetProgress must be used within a DayRecordProvider');
+  return reset;
 }
 
 export function useDayRecord(): DayRecord {

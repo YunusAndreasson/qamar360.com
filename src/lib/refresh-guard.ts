@@ -2,14 +2,17 @@
  * Reads that overlap a write retry after all writes settle. Unlike discarding the result,
  * this also finishes loading a newly selected day whose state was cleared for the fetch.
  */
-export function createRefreshGuard() {
+export function createRefreshGuard(onWriting?: (writing: boolean) => void) {
   let generation = 0;
   let open = 0;
   const waiters = new Set<() => void>();
   // Arrow properties, not methods: callers pass `guard.begin` / `guard.end` around
   // unbound, and an arrow has no `this` to lose (unbound-method).
   return {
+    idle: () => open === 0,
+    whenIdle: () => open === 0 ? Promise.resolve() : new Promise<void>((resolve) => waiters.add(resolve)),
     begin: () => {
+      if (!open) onWriting?.(true);
       open += 1;
       generation += 1;
     },
@@ -17,6 +20,7 @@ export function createRefreshGuard() {
       open -= 1;
       generation += 1;
       if (open === 0) {
+        onWriting?.(false);
         for (const resolve of waiters) resolve();
         waiters.clear();
       }

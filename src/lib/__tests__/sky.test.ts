@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { Horizon, Observer, SiderealTime } from 'astronomy-engine';
 
+import { STARS as catalogue } from '@/constants/stars';
 import { equatorialToHorizontal, moonHorizontal, siderealTime, sunHorizontal } from '@/lib/sky';
 import { realSkyField, STAR_FIELD } from '@/lib/starfield';
 
@@ -110,6 +111,10 @@ describe('sunHorizontal', () => {
 });
 
 describe('realSkyField', () => {
+  it('can stop at the display cap because the catalogue is sorted by brightness', () => {
+    expect(catalogue.every((star, i) => i === 0 || catalogue[i - 1]!.mag <= star.mag)).toBe(true);
+  });
+
   const field = realSkyField({ ...STOCKHOLM, date: DATE, moon: null });
 
   it('is deterministic for fixed inputs', () => {

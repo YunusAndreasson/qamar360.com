@@ -20,7 +20,7 @@
  */
 import { milestoneAssetKey } from '@/lib/lunar-phase';
 import { type LunarFire, VISIBLE_ALT } from '@/lib/lunar-schedule';
-import { type MonthProgress, toDegrees } from '@/lib/progress';
+import { type MonthSummary, toDegrees } from '@/lib/progress';
 import { orbitDegrees } from '@/lib/progress-format';
 
 export type LunarUpdateCopy = {
@@ -34,7 +34,7 @@ export type LunarUpdateCopy = {
  * The sentence that carries the number, or `null` when there is no number worth carrying —
  * a month whose progress isn't knowable yet, or a still-empty one.
  */
-function degreesSentence(month: MonthProgress | null): string | null {
+function degreesSentence(month: MonthSummary | null): string | null {
   if (!month) return null;
   if (toDegrees(month.thisRate) === 0) return null; // nothing done yet: say nothing, rather than print a zero
   // The guarded figure the screens show, so a month a hair short of whole says 359°, never 360°.
@@ -57,7 +57,7 @@ function skySentence(fire: LunarFire): string | null {
  * {@link LunarFire.future}, and also whenever the progress fetch failed, in which case the update
  * still goes out without a figure.
  */
-export function lunarUpdateCopy(fire: LunarFire, month: MonthProgress | null): LunarUpdateCopy {
+export function lunarUpdateCopy(fire: LunarFire, month: MonthSummary | null): LunarUpdateCopy {
   const { hijriDay, monthName, monthLength } = fire;
   const degrees = fire.future ? null : degreesSentence(month);
   const sky = skySentence(fire);

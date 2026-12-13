@@ -19,6 +19,7 @@ import { splitTasks, type Task, type TaskPlace } from '@/lib/tasks';
 type Props = {
   /** The viewed day's tasks, in position order (`lib/tasks.visibleTasks`). */
   tasks: Task[];
+  loading: boolean;
   /** The real today, so a task carried forward can say where it came from. */
   today: string;
   /** The day being viewed — what the done fold and the held rows are scoped to. */
@@ -58,6 +59,7 @@ const NO_HOLDS: ReadonlyMap<string, TaskPlace> = new Map();
  */
 export function TaskSection({
   tasks,
+  loading,
   today,
   viewDate,
   isToday,
@@ -182,7 +184,7 @@ export function TaskSection({
         onDelete={() => confirmDelete(task)}
       />
     ) : (
-      <TaskRow key={task.id} task={task} today={today} onToggle={onToggleRow} onEdit={startEditing} onDelete={confirmDelete} />
+      <TaskRow disabled={loading} key={task.id} task={task} today={today} onToggle={onToggleRow} onEdit={startEditing} onDelete={confirmDelete} />
     );
 
   return (

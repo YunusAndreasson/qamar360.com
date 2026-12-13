@@ -19,7 +19,7 @@ import { Links } from '@/constants/links';
 import { Pressed, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useAvatar } from '@/hooks/use-avatar';
-import { clearCompletionHistory } from '@/hooks/use-habits';
+import { useResetProgress } from '@/hooks/use-day-record';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructive } from '@/lib/alerts';
 import { analytics } from '@/lib/analytics';
@@ -37,6 +37,7 @@ export default function SettingsScreen() {
   const toast = useToast();
   const { user, signOut, deleteAccount } = useAuth();
   const [busy, setBusy] = useState(false);
+  const resetProgress = useResetProgress();
   const [clearing, setClearing] = useState(false);
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null);
   const avatar = useAvatar();
@@ -114,7 +115,7 @@ export default function SettingsScreen() {
     if (!user) return;
     setClearing(true);
     try {
-      await clearCompletionHistory(user.id);
+      await resetProgress();
       void analytics.track(ANALYTICS_EVENTS.PROGRESS_RESET);
       setClearing(false);
       // Habits and stacks are untouched; the Habits/Progress tabs refetch on focus,

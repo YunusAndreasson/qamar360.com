@@ -67,6 +67,28 @@ export function habitInputFor(preset: SunnahPreset, schedule?: number[]): HabitI
   };
 }
 
+/** Shared by the library cards and the add action. Keep matching habits in their original order. */
+export function indexLibrary(
+  presets: SunnahPreset[],
+  habits: readonly OwnedHabit[],
+  stacks: { id: string; name: string }[],
+) {
+  const byId = new Map(presets.map((preset) => [preset.id, preset]));
+  const byName = new Map<string, OwnedHabit[]>();
+  for (const habit of habits) {
+    const key = normalizeName(habit.name);
+    const matches = byName.get(key) ?? [];
+    matches.push(habit);
+    byName.set(key, matches);
+  }
+  const stackIds = new Map<string, string>();
+  for (const stack of stacks) {
+    const key = normalizeName(stack.name);
+    if (!stackIds.has(key)) stackIds.set(key, stack.id);
+  }
+  return { byId, byName, stackIds };
+}
+
 /**
  * Resolve one curated stack against what the user already has.
  *
@@ -89,22 +111,16 @@ export function habitInputFor(preset: SunnahPreset, schedule?: number[]): HabitI
  */
 export function buildCuratedPlan(
   curated: CuratedStack,
-  presets: SunnahPreset[],
-  habits: readonly OwnedHabit[],
-  stacks: { id: string; name: string }[],
+  { byId, byName, stackIds }: ReturnType<typeof indexLibrary>,
 ): CuratedPlan | null {
-  const byId = new Map(presets.map((p) => [p.id, p]));
-  const twin = stacks.find((s) => normalizeName(s.name) === normalizeName(curated.name)) ?? null;
-  // The acts the plan may reuse: those already in the stack being built, and the loose ones — each
-  // taken once, so a user holding the same act twice never has both gathered into one stack.
-  const reusable = habits.filter((h) => h.stack_id === null || (twin !== null && h.stack_id === twin.id));
+  const twinId = stackIds.get(normalizeName(curated.name));
   const taken = new Set<string>();
   const ownedFor = (name: string) => {
-    const key = normalizeName(name);
-    // The copy already in the twin first: it moves nowhere, where a loose one would be re-seated.
+    const matches = byName.get(normalizeName(name));
+    // Prefer a member already in this stack. Only loose habits may move, each at most once.
     const match =
-      reusable.find((h) => !taken.has(h.id) && h.stack_id !== null && normalizeName(h.name) === key) ??
-      reusable.find((h) => !taken.has(h.id) && normalizeName(h.name) === key);
+      matches?.find((h) => h.stack_id === twinId && !taken.has(h.id)) ??
+      matches?.find((h) => h.stack_id === null && !taken.has(h.id));
     if (match) taken.add(match.id);
     return match;
   };
@@ -119,7 +135,7 @@ export function buildCuratedPlan(
     if (already) {
       acts.push({ kind: 'own', habitId: already.id });
       // An act already sitting in the very stack being built moves nowhere.
-      if (!twin || already.stack_id !== twin.id) gatherIds.push(already.id);
+      if (already.stack_id === null) gatherIds.push(already.id);
     } else {
       const input = habitInputFor(preset, act.schedule);
       inputs.push(input);
@@ -127,7 +143,7 @@ export function buildCuratedPlan(
     }
   }
   if (inputs.length === 0 && gatherIds.length === 0) return null;
-  return { name: curated.name, moment: curated.moment, existingStackId: twin?.id ?? null, inputs, acts, gatherIds };
+  return { name: curated.name, moment: curated.moment, existingStackId: twinId ?? null, inputs, acts, gatherIds };
 }
 
 /**

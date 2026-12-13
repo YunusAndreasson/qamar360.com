@@ -19,7 +19,7 @@ import { planLunarFires } from '@/lib/lunar-schedule';
 import { lunarUpdateCopy } from '@/lib/lunar-update';
 import { notificationsAvailable, scheduleLunarUpdates } from '@/lib/notifications';
 import { usePreference } from '@/lib/preferences';
-import type { MonthProgress } from '@/lib/progress';
+import type { MonthSummary } from '@/lib/progress';
 
 type Args = {
   userId: string | null;
@@ -45,11 +45,14 @@ async function arm(userId: string, today: string, doneToday: string[], signal: A
     await scheduleLunarUpdates([]); // no Islamic calendar on this runtime — nothing to say
     return;
   }
-  // A failed read still sends the updates, only without a figure.
-  const month: MonthProgress | null = await loadProgress(userId, today, doneToday).then(
-    (progress) => progress.month,
-    () => null,
-  );
+  // Next month's greeting never quotes progress. Skip both reads when it's all that's left.
+  let month: MonthSummary | null = null;
+  if (fires.some((fire) => !fire.future)) {
+    month = await loadProgress(userId, today, doneToday).then(
+      (progress) => progress.month,
+      () => null, // A failed read still sends the updates, only without a figure.
+    );
+  }
   // Cancellation must cover the read too: the scheduler's own epoch only starts when called.
   if (signal.aborted) return;
 

@@ -118,3 +118,14 @@ it('can retry a loader that throws before returning a promise', async () => {
   expect(hook.result.current.data).toEqual(['retried']);
   expect(hook.result.current.error).toBeNull();
 });
+
+it('starts a new day even when the previous history read is still pending', async () => {
+  const pending = deferred();
+  load.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(['new']);
+  const hook = await renderHook(useRead, { initialProps: initial });
+  mockToday = '2026-10-19';
+  await act(async () => { await hook.result.current.refresh(); });
+  expect(hook.result.current.loading).toBe(false);
+  await act(async () => { pending.resolve(['old']); });
+  expect(hook.result.current).toMatchObject({ today: mockToday, data: ['new'], loading: false });
+});

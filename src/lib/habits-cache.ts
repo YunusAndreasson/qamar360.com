@@ -34,7 +34,7 @@ export type HabitsSnapshot = {
 const CACHE_KEY = 'habits.snapshot.v2';
 
 export const readHabitsSnapshot = () => readStoredJSON<HabitsSnapshot>(CACHE_KEY);
-export const writeHabitsSnapshot = (snapshot: HabitsSnapshot) => writeStoredJSON(CACHE_KEY, snapshot);
+export const writeHabitsSnapshot = (snapshot: HabitsSnapshot | null) => writeStoredJSON(CACHE_KEY, snapshot);
 
 /**
  * Server rows the provider took down as CLEANUP whose DELETE has not landed yet — a habit whose

@@ -39,7 +39,8 @@ import { initPreferences } from '@/lib/preferences';
 // expo-router renders this in place of the whole layout, providers included, when the tree throws.
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
 
-void SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ fade: false, duration: 0 });
 
 // Push the preferences that plain modules hold as their own state (the Hijri adjustment) before
 // anything renders — the very first date the app formats must already carry the user's choice.
@@ -147,11 +148,8 @@ function AppOpens() {
 /**
  * Says so when a downloaded update is waiting, and offers the restart that applies it.
  *
- * `expo-updates` checks on launch and, with `fallbackToCacheTimeout: 10000`, applies what arrives
- * inside ten seconds before the app ever renders — the invisible, correct case. What is left is
- * the slow download: it lands in the background, the running JS is now the old one, and nothing
- * said so. The only way through was to quit the app twice, which is not something a user can be
- * expected to guess.
+ * Start with the installed bundle immediately. Expo downloads any update in the
+ * background and applies it on the next launch unless the user restarts sooner.
  *
  * `isUpdatePending`, not `isUpdateAvailable` — pending means the bundle is already on the device,
  * so the restart is instant and works with the network gone. Available only means one exists.

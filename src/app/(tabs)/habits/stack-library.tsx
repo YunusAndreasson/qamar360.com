@@ -18,7 +18,7 @@ import { useCatalog } from '@/hooks/use-catalog';
 import { useHabits } from '@/hooks/use-habits';
 import { analytics } from '@/lib/analytics';
 import { countGoalLabel } from '@/lib/count-goal';
-import { buildCuratedPlan } from '@/lib/curated';
+import { buildCuratedPlan, indexLibrary } from '@/lib/curated';
 import { haptics } from '@/lib/haptics';
 import { MOMENTS } from '@/lib/moments';
 
@@ -44,6 +44,8 @@ export default function StackLibraryScreen() {
   const { show } = useToast();
   const { presets } = useCatalog();
   const { habits, stacks, createHabits, createStack, updateStack, deleteStack, deleteHabit, moveHabit } = useHabits();
+
+  const library = indexLibrary(presets, habits, stacks);
 
   // The from-scratch door, offered once, ahead of the ready-made cards. `push`, as Discover pushes
   // its editor: Cancel on the blank form steps back here (the "+" sheet it once returned to was
@@ -75,7 +77,7 @@ export default function StackLibraryScreen() {
   };
 
   const addStack = async (curated: CuratedStack) => {
-    const plan = buildCuratedPlan(curated, presets, habits, stacks);
+    const plan = buildCuratedPlan(curated, library);
     if (!plan) return; // the stack exists and already holds every act — the card reads as added
     // Where each gathered act sits right now, read before anything moves: Undo owes the acts the
     // user already kept the same restoration as the ones this created.
@@ -165,9 +167,10 @@ export default function StackLibraryScreen() {
             <CuratedCard
               key={curated.id}
               curated={curated}
+              byId={library.byId}
               // Null only once the stack exists AND holds every act — owning the acts alone
               // leaves the card something to offer: the anchoring itself.
-              plan={buildCuratedPlan(curated, presets, habits, stacks)}
+              plan={buildCuratedPlan(curated, library)}
               busy={adding === curated.id}
               onAdd={() => void add(curated)}
             />
@@ -192,17 +195,17 @@ export default function StackLibraryScreen() {
  */
 function CuratedCard({
   curated,
+  byId,
   plan,
   busy,
   onAdd,
 }: {
   curated: CuratedStack;
+  byId: ReturnType<typeof indexLibrary>['byId'];
   plan: ReturnType<typeof buildCuratedPlan>;
   busy: boolean;
   onAdd: () => void;
 }) {
-  const { presets } = useCatalog();
-  const byId = new Map(presets.map((p) => [p.id, p]));
   // Each act as it will read on Today: a counted one carries its measure ("Drank water · 8 cups"),
   // so the card says what the stack asks of a day before it is added.
   const acts = curated.acts

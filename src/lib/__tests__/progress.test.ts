@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { addDaysISO, daysBetweenISO, HIJRI_MONTHS, hijriMonthRange, hijriParts, scheduledOn } from '@/lib/dates';
-import { clamp01, computeProgress, isStackComplete, openUnitsOn, sealableActs, SERIES_MAX_POINTS, tallyDays, toDegrees, withDoneToday, yearMonths, type CompletionRow, type ProgressHabit, type SeriesPoint } from '@/lib/progress';
+import { clamp01, computeMonthSummary, computeProgress, isStackComplete, openUnitsOn, sealableActs, SERIES_MAX_POINTS, tallyDays, toDegrees, withDoneToday, yearMonths, type CompletionRow, type ProgressHabit, type SeriesPoint } from '@/lib/progress';
 
 describe('clamp01', () => {
   it('clamps below 0 and above 1', () => {
@@ -216,6 +216,19 @@ function sweepDays(baseISO: string, months: number): string[] {
 }
 
 const SWEEP = sweepDays('2026-01-01', 13); // 13 months → a full Hijri year + both month lengths
+
+it('matches the full progress comparison with only the last 60 days across month boundaries', () => {
+  const habits = [dailyHabit('daily'), whiteDaysHabit('white'), countHabit('pages', 4)];
+  for (const today of SWEEP) {
+    const previous = monthShape(addDaysISO(monthShape(today).start, -1)).start;
+    const rows = [done('daily', previous), skip('daily', today), done('white', today), countRow('pages', today, 3, 'partial')];
+    const full = computeProgress(habits, [done('daily', addDaysISO(today, -90)), ...rows], today);
+    const summary = computeMonthSummary(habits, rows.filter((row) => row.completed_at >= addDaysISO(today, -59)), today);
+    expect(summary).not.toBeNull();
+    expect(full.month).toMatchObject(summary!);
+    expect(summary?.previousRate).toBeGreaterThan(0);
+  }
+});
 
 describe('computeProgress', () => {
   it('sanity: the test runtime has the Umm al-Qura calendar', () => {

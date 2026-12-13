@@ -31,7 +31,7 @@ import { haptics } from '@/lib/haptics';
 export default function ActActionsScreen() {
   const router = useRouter();
   const { habitId } = useLocalSearchParams<{ habitId?: string }>();
-  const { habits, completed, skipped, counts, skipHabit, takeOneBack, deleteHabit, today, viewDate } = useHabits();
+  const { habits, completed, skipped, counts, completionsLoading, skipHabit, takeOneBack, deleteHabit, today, viewDate } = useHabits();
 
   const habit = habits.find((h) => h.id === habitId) ?? null;
 
@@ -95,7 +95,7 @@ export default function ActActionsScreen() {
     <FormSheet title={habit.name} subtitle={noun.charAt(0).toUpperCase() + noun.slice(1)}>
       <SheetActions
         actions={[
-          canTakeBack
+          !completionsLoading && canTakeBack
             ? {
                 icon: 'undo',
                 label: 'Take one back',
@@ -103,7 +103,7 @@ export default function ActActionsScreen() {
                 onPress: takeBack,
               }
             : null,
-          {
+          completionsLoading ? null : {
             // "Today" only when it is: on a backfilled day the row has to name the day it excuses.
             icon: 'skip',
             label: isSkipped ? 'Un-skip' : `Skip ${dayInSentence(viewDate, today)}`,

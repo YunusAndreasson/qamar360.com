@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { useDayComplete } from '@/components/day-complete';
 import { useAuth } from '@/hooks/use-auth';
+import { useDayRead } from '@/hooks/use-day-read';
 import { useGuardedMutation } from '@/hooks/use-guarded-mutation';
 import { useHabitsTaskBridge } from '@/hooks/use-habits';
 import { useLatestRef } from '@/hooks/use-latest-ref';
@@ -30,7 +31,6 @@ import { readTasksSnapshot, writeTasksSnapshot } from '@/lib/tasks-cache';
  * `lib/day-close.ts`, because a parent can't read its child's context.
  */
 
-const LOAD_ERROR = 'Could not load your to-dos. Check your connection and try again.';
 const SAVE_ERROR = 'Could not save that. Check your connection.';
 
 /** Trailing delay before persisting the cold-start snapshot — the habits provider's rationale. */
@@ -41,8 +41,9 @@ type TasksContextValue = {
   tasks: Task[];
   /** How many are still open on the *real* today — the tab badge's share of the day. */
   openToday: number;
-  /** True only until the first load settles (false immediately when a snapshot seeded it). */
+  /** True while the selected day has no confirmed data. */
   loading: boolean;
+  dayReadFailed: boolean;
   /** Plain-language message for the last failure, or null. */
   error: string | null;
   dismissError: () => void;
@@ -89,17 +90,17 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const seed = snapshot && snapshot.userId === userId && snapshot.day === todayLocalISO() ? snapshot : null;
 
   const [rows, setRows] = useState<Task[]>(() => seed?.tasks ?? []);
-  const [loading, setLoading] = useState(() => !seed);
   const [error, setError] = useState<string | null>(null);
 
   // Refs mirror state so async handlers and the day-close probe read the latest values.
   const rowsRef = useLatestRef(rows);
-  const userRef = useLatestRef(userId);
-  const [refreshGuard] = useState(createRefreshGuard);
+  const [writing, setWriting] = useState(false);
+  const [refreshGuard] = useState(() => createRefreshGuard(setWriting));
   const viewDateRef = useLatestRef(viewDate);
   const todayRef = useLatestRef(today);
   const pending = useRef<Set<string>>(new Set()); // task ids with an in-flight write
-  const cancelledTempIds = useRef<Set<string>>(new Set());
+  const creating = useRef(new Set<string>());
+  const renaming = useRef(new Set<string>());
   // Rows this session has deleted. A delete removes the row optimistically, its sheet pops on that
   // state, Today regains focus and refreshes — and that SELECT can reach the server before the
   // DELETE does, handing the to-do straight back. Filtering the fetch is what makes the delete
@@ -112,73 +113,72 @@ export function TasksProvider({ children }: { children: ReactNode }) {
    * rule that decides which of them belong on this day is pure and tested — so the client keeps
    * one source of truth instead of the query re-stating it in PostgREST syntax.
    */
-  const fetchTasks = useCallback(
-    async (day: string) => {
-      if (!userId) return true;
-      try {
-        return (await refreshGuard.read(
-          () => supabase
-            .from('tasks')
-            .select('*')
-            .eq('user_id', userId)
-            .or(`done_on.eq.${day},done_on.is.null`)
-            .order('position', { ascending: true }),
-          ({ data, error: fetchError }) => {
-            // The view may have stepped to another day while this was in flight; the later fetch owns
-            // the screen now (the same guard every completion path here uses).
-            if (viewDateRef.current !== day) return true;
-            if (fetchError) {
-              setError(LOAD_ERROR);
-              return false;
-            }
-            setRows((data ?? []).filter((t) => !deletedIds.current.has(t.id)));
-            return true;
-          },
-          () => viewDateRef.current === day && userRef.current === userId,
-        )) ?? true;
-      } catch {
-        if (viewDateRef.current !== day || userRef.current !== userId) return true;
-        setError(LOAD_ERROR);
-        return false;
-      }
-    },
-    [userId, viewDateRef, userRef, refreshGuard],
+  const loadTasks = useCallback((owner: string, day: string, signal: AbortSignal) =>
+    supabase.from('tasks')
+      .select('*')
+      .eq('user_id', owner)
+      .or(`done_on.eq.${day},done_on.is.null`)
+      .order('position', { ascending: true })
+      .abortSignal(signal), []);
+  const commitTasks = useCallback((data: Task[]) => {
+    setRows(data.filter((t) => !deletedIds.current.has(t.id)));
+  }, []);
+  const { ready, failed: dayReadFailed, refresh } = useDayRead(
+    userId, viewDate, !!seed, refreshGuard, loadTasks, commitTasks,
   );
+  const loading = !ready;
+  const unresolved = useLatestRef(loading);
 
-  const refresh = useCallback(() => fetchTasks(viewDateRef.current), [fetchTasks, viewDateRef]);
-
-  // First load, and every day-step or midnight rollover after it. Unlike the habits list this
-  // doesn't blank on a day change: an open task is on both days, so clearing would flash the
-  // section away and back.
   useEffect(() => {
-    let active = true;
-    void (async () => {
-      await fetchTasks(viewDate);
-      if (active) setLoading(false);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [fetchTasks, viewDate]);
+    void refresh();
+  }, [refresh, viewDate]);
 
   // Publish "how many tasks are open on this day" for the day-close rule in `lib/day-close.ts`.
   // Registered once and reading refs, so it always answers from current state without re-arming.
   useEffect(
-    () => setOpenTasksProbe((day) => openCountOn(rowsRef.current, day, todayRef.current)),
-    [rowsRef, todayRef],
+    () => setOpenTasksProbe((day) => unresolved.current ? Infinity : openCountOn(rowsRef.current, day, todayRef.current)),
+    [rowsRef, todayRef, unresolved],
   );
 
   // Persist the day's rows for the next cold start (trailing, so a burst of ticks writes once).
   useEffect(() => {
-    if (loading || !userId || error) return;
-    const timer = setTimeout(() => writeTasksSnapshot({ userId, day: viewDate, tasks: rows }), SNAPSHOT_DEBOUNCE_MS);
+    if (loading || writing || !userId || error || dayReadFailed || viewDate !== today) return;
+    const timer = setTimeout(() => {
+      if (refreshGuard.idle()) writeTasksSnapshot({ userId, day: viewDate, tasks: rows });
+    }, SNAPSHOT_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [loading, userId, error, viewDate, rows]);
+  }, [loading, writing, refreshGuard, userId, error, dayReadFailed, viewDate, today, rows]);
 
   const tasks = useMemo(() => visibleTasks(rows, viewDate, today), [rows, viewDate, today]);
   const openToday = useMemo(() => openCountOn(rows, today, today), [rows, today]);
 
   const dismissError = useCallback(() => setError(null), []);
+
+  // One writer per title. Edits during an insert or earlier rename update the
+  // row immediately. The writer picks up the newest title after each response.
+  const saveTitle = useCallback(async (id: string, saved: string) => {
+    renaming.current.add(id);
+    try {
+      while (true) {
+        const wanted = rowsRef.current.find((row) => row.id === id)?.title;
+        if (wanted === undefined || wanted === saved) break;
+        try {
+          const { error: failure } = await supabase.from('tasks').update({ title: wanted }).eq('id', id);
+          if (failure) throw failure;
+          saved = wanted;
+        } catch {
+          if (rowsRef.current.find((row) => row.id === id)?.title !== wanted) continue;
+          const restored = rowsRef.current.map((row) => row.id === id ? { ...row, title: saved } : row);
+          rowsRef.current = restored;
+          setRows(restored);
+          setError(SAVE_ERROR);
+          break;
+        }
+      }
+    } finally {
+      renaming.current.delete(id);
+    }
+  }, [rowsRef]);
 
   const runCreateTask = useCallback(
     async (title: string) => {
@@ -188,13 +188,11 @@ export function TasksProvider({ children }: { children: ReactNode }) {
 
       const day = viewDateRef.current;
       const position = rowsRef.current.reduce((max, t) => Math.max(max, t.position), -1) + 1;
-      // Unique per create, not derived from the row: a position/length/day id repeated whenever a
-      // to-do was deleted and another of the same length added before the first insert answered,
-      // and the two in-flight rows then shared one cancellation mark (the kept one deleted on the
-      // server, the deleted one resurrected). The `temp-` prefix is what the rest of this file reads.
-      const tempId = `temp-${newId()}`;
+      // Keep the row mounted (and its editor focused) through the insert.
+      const id = newId();
+      creating.current.add(id);
       const optimistic: Task = {
-        id: tempId,
+        id,
         user_id: userId,
         title: clean,
         due_on: day,
@@ -207,31 +205,31 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       rowsRef.current = [...rowsRef.current, optimistic];
 
       try {
-        const { data, error: insError } = await supabase
+        const { error: insError } = await supabase
           .from('tasks')
-          .insert({ user_id: userId, title: clean, due_on: day, position })
-          .select()
-          .single();
-        if (insError || !data) throw insError ?? new Error('no row');
-        // Deleted while the insert was in flight: honour the removal by taking the fresh server
-        // row back down, rather than letting the swap resurrect it.
-        if (cancelledTempIds.current.delete(tempId)) {
-          const { error: deleteError } = await supabase.from('tasks').delete().eq('id', data.id);
-          if (deleteError) throw deleteError;
-          return true;
-        }
-        setRows((prev) => prev.map((t) => (t.id === tempId ? data : t)));
-        rowsRef.current = rowsRef.current.map((t) => (t.id === tempId ? data : t));
-        return true;
+          .insert({ id, user_id: userId, title: clean, due_on: day, position });
+        if (insError) throw insError;
       } catch {
-        cancelledTempIds.current.delete(tempId);
-        setRows((prev) => prev.filter((t) => t.id !== tempId));
-        rowsRef.current = rowsRef.current.filter((t) => t.id !== tempId);
+        setRows((prev) => prev.filter((t) => t.id !== id));
+        rowsRef.current = rowsRef.current.filter((t) => t.id !== id);
         setError('Could not add that. Check your connection.');
         return false;
+      } finally {
+        creating.current.delete(id);
       }
+      if (deletedIds.current.has(id)) {
+        const { error: deleteError } = await supabase.from('tasks').delete().eq('id', id);
+        if (deleteError) {
+          deletedIds.current.delete(id);
+          setError('Could not delete that. Pull down to refresh.');
+          return false;
+        }
+      } else {
+        await saveTitle(id, clean);
+      }
+      return true;
     },
-    [userId, rowsRef, viewDateRef],
+    [userId, rowsRef, viewDateRef, saveTitle],
   );
 
   /**
@@ -244,8 +242,8 @@ export function TasksProvider({ children }: { children: ReactNode }) {
    */
   const runToggleTask = useCallback(
     async (taskId: string) => {
-      if (!userId) return;
-      if (taskId.startsWith('temp-')) return; // its insert is still in flight
+      if (!userId || unresolved.current) return;
+      if (creating.current.has(taskId)) return; // its insert is still in flight
       if (pending.current.has(taskId)) return; // ignore double-taps
       const current = rowsRef.current.find((t) => t.id === taskId);
       if (!current) return;
@@ -295,26 +293,22 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         pending.current.delete(taskId);
       }
     },
-    [userId, showDayComplete, getDayCloseSnapshot, rowsRef, viewDateRef, todayRef],
+    [userId, unresolved, showDayComplete, getDayCloseSnapshot, rowsRef, viewDateRef, todayRef],
   );
 
   const runRenameTask = useCallback(async (taskId: string, title: string) => {
     const clean = title.trim();
     const previous = rowsRef.current.find((t) => t.id === taskId);
     if (!clean || !previous || previous.title === clean) return;
-    if (taskId.startsWith('temp-')) return;
 
     const applied = rowsRef.current.map((t) => (t.id === taskId ? { ...t, title: clean } : t));
     setRows(applied);
     rowsRef.current = applied;
 
-    const { error: updError } = await supabase.from('tasks').update({ title: clean }).eq('id', taskId);
-    if (updError) {
-      setRows((prev) => prev.map((t) => (t.id === taskId ? { ...t, title: previous.title } : t)));
-      rowsRef.current = rowsRef.current.map((t) => (t.id === taskId ? { ...t, title: previous.title } : t));
-      setError(SAVE_ERROR);
+    if (!creating.current.has(taskId) && !renaming.current.has(taskId)) {
+      await saveTitle(taskId, previous.title);
     }
-  }, [rowsRef]);
+  }, [rowsRef, saveTitle]);
 
   const runDeleteTask = useCallback(async (taskId: string) => {
     const removed = rowsRef.current.find((t) => t.id === taskId);
@@ -324,12 +318,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     rowsRef.current = rowsRef.current.filter((t) => t.id !== taskId);
     haptics.removed();
 
-    if (taskId.startsWith('temp-')) {
-      // Never persisted, but its insert may still be in flight — mark it so the success path
-      // takes the server row back down instead of resurrecting it.
-      cancelledTempIds.current.add(taskId);
-      return;
-    }
+    if (creating.current.has(taskId)) return; // the insert will finish the deletion
 
     const { error: delError } = await supabase.from('tasks').delete().eq('id', taskId);
     if (delError) {
@@ -350,6 +339,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       tasks,
       openToday,
       loading,
+      dayReadFailed,
       error,
       dismissError,
       createTask,
@@ -362,6 +352,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       tasks,
       openToday,
       loading,
+      dayReadFailed,
       error,
       dismissError,
       createTask,
