@@ -106,7 +106,7 @@
             {
               "name": "QamarMoon",
               "displayName": "Moon",
-              "description": "The Hijri date, tonight’s moon and the White Days.",
+              "description": "Tonight’s moon with your monthly progress, the Hijri date and the White Days.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
@@ -129,7 +129,7 @@
             {
               "name": "QamarMoonWide",
               "displayName": "Moon · Wide",
-              "description": "The Hijri date, tonight’s moon and the White Days.",
+              "description": "Tonight’s moon with your monthly progress, the Hijri date and the White Days.",
               "ios": null,
               "android": {
                 "minWidth": 250,

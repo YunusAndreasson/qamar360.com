@@ -15,7 +15,7 @@ import { lunarReading, lunarTimeline, type Reading } from './model';
 const android = Platform.OS === 'android';
 const TASK = 'qamar.widget-refresh';
 const STATE = 'widgets.owner.v1';
-type Owner = { id: string | null; day: string };
+type Owner = { id: string | null; day: string; fraction?: number };
 const owner = () => readStoredJSON<Owner>(STATE);
 const ink = ({ text, textSecondary, accent, background }: typeof Colors.dark | typeof Colors.light) =>
   ({ text, secondary: textSecondary, accent, background });
@@ -28,14 +28,20 @@ function placeholder(kind: 'today' | 'orbit', signedIn: boolean): Card {
 // An account change invalidates every pending render, including background work. The owner
 // marker stays in private app storage. Only the display strings and PNGs cross the app group.
 let revision = 0;
+let lunarVersion = 0;
 export function bindWidgets(id: string | null) {
   const day = todayLocalISO();
   const previous = owner();
   if (previous?.id === id && previous.day === day) return;
   revision++;
+  lunarVersion++;
   writeStoredJSON(STATE, { id, day });
   for (const kind of ['today', 'orbit'] as const) {
     publish([{ date: new Date(), props: placeholder(kind, !!id) }]);
+  }
+  if (previous?.fraction !== undefined) {
+    // Drop the personal ring immediately while the new lunar timeline renders.
+    publish([{ date: new Date(), props: { ...lunarReading(new Date(), deviceLocation()).card, colors } }]);
   }
   pruneArtwork(previous?.id !== id);
 }
@@ -56,18 +62,25 @@ export async function publishProgress(id: string, day: string, readings: Reading
     if (version !== revision || owner()?.id !== id || todayLocalISO() !== day) return;
     if (props.kind === 'moon') continue;
     publish([{ date: now, props }, { date: midnight, props: placeholder(props.kind, true) }]);
+    if (props.kind === 'orbit' && owner()?.fraction !== reading.fraction) {
+      writeStoredJSON(STATE, { id, day, fraction: reading.fraction });
+      await publishMoon();
+    }
   }
 }
 
-let lunarVersion = 0;
 export async function publishMoon() {
   const version = ++lunarVersion;
   const now = new Date();
+  const current = owner();
   const place = deviceLocation();
   const timeline = android ? [{ date: now, reading: lunarReading(now, place) }] : lunarTimeline(now, place);
   const entries = [];
   for (const { date, reading } of timeline) {
-    const props = await render(reading);
+    // The date advances at sunset. Habit progress expires at civil midnight.
+    const fraction = current?.id && current.day === todayLocalISO(date) && reading.phase
+      ? current.fraction : undefined;
+    const props = await render({ ...reading, fraction });
     if (version !== lunarVersion) return;
     entries.push({ date, props });
   }
@@ -77,6 +90,8 @@ export async function publishMoon() {
       props: { ...card('moon', 'Moon', 'Open app'), colors },
     });
   }
+  const latest = owner();
+  if (current?.id !== latest?.id || current?.day !== latest?.day || current?.fraction !== latest?.fraction) return;
   publish(entries);
 }
 

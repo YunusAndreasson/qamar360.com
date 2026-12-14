@@ -9,7 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { samples, type Kind } from '@/widgets/card';
 
 const descriptions = {
-  moon: 'Hijri date, phase and White Days',
+  moon: 'Hijri date, White Days and monthly progress',
   today: 'Practices and to-dos left',
   orbit: 'Degrees kept this month',
 };
@@ -22,10 +22,10 @@ export default function WidgetsSheet() {
       {(['moon', 'today', 'orbit'] as Kind[]).map(kind => (
         <Surface key={kind} padded contentStyle={styles.row}>
           <View style={styles.art}>
-            {kind !== 'moon' ? <OrbitMark size={64} strokeWidth={4} rate={kind === 'today' ? 0.6 : 168 / 360} /> : null}
+            <OrbitMark size={64} strokeWidth={4} rate={kind === 'today' ? 0.6 : 168 / 360} />
             {kind !== 'today' ? (
               <View style={styles.moon}>
-                <LargeMoon illumination={kind === 'moon' ? 0.27 : 1} waxing size={kind === 'moon' ? 58 : 46} />
+                <LargeMoon illumination={kind === 'moon' ? 0.27 : 1} waxing size={46} />
               </View>
             ) : null}
           </View>
