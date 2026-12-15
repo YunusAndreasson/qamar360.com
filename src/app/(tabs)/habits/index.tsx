@@ -263,10 +263,12 @@ export default function HabitsScreen() {
   // Keyed on `compose` rather than fired from the tap, because the tap happens on another screen
   // (the Add sheet dismisses back to here). It runs once per request — `clearCompose` returns the
   // param to undefined when the field closes, so the next one arms it again.
+  // A to-do is written for today, so asking for one from a past day comes back to today first.
   useEffect(() => {
     if (compose !== 'task') return;
+    setViewDate(today);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
-  }, [compose, scrollRef]);
+  }, [compose, scrollRef, setViewDate, today]);
 
   // Pull-to-refresh. Both `refresh`es are silent (no spinner); the RefreshControl owns the
   // indicator. The catalog rides along here too — it otherwise only refetches on cold app
@@ -615,7 +617,9 @@ export default function HabitsScreen() {
                   }}
                 />
               ),
-          headerRight: () => (
+          headerRight: () =>
+            // Nothing can be added over a day that never loaded: the write would fail unseen.
+            !loading && structureUnavailable ? null : (
             <HeaderActions>
               {/* One door to add: the sheet forks to four things you can start, repeating or
                   one-off — hence the bare "Add", which is all this button can honestly promise. */}

@@ -130,12 +130,15 @@ test('notifications_enabled needs both the switch and the OS', async () => {
 });
 
 describe('the one-time offer', () => {
-  test('only while the updates are on, the OS has never been asked, and the sheet never shown', async () => {
+  test('only while the updates are on, the OS can still ask, and the sheet was never shown', async () => {
     await expect(shouldOfferLunarUpdates()).resolves.toBe(true);
     mockPrefs.lunarUpdates = false;
     await expect(shouldOfferLunarUpdates()).resolves.toBe(false);
     mockPrefs.lunarUpdates = true;
+    // Android 13+ reports a permission it was never asked for as denied, still askable.
     mockN.current = { status: 'denied', canAskAgain: true };
+    await expect(shouldOfferLunarUpdates()).resolves.toBe(true);
+    mockN.current = { status: 'denied', canAskAgain: false };
     await expect(shouldOfferLunarUpdates()).resolves.toBe(false);
     mockN.current = { status: 'undetermined', canAskAgain: true };
     markLunarUpdatesOffered();

@@ -114,6 +114,29 @@ export async function signInWithApple(): Promise<SocialSignIn | null> {
 
 let googleConfigured = false;
 
+function configureGoogle(module: GoogleModule) {
+  if (googleConfigured || !GOOGLE_WEB_CLIENT_ID) return;
+  // webClientId is what Supabase verifies the token against; iosClientId lets the native
+  // iOS flow mint a token for our own OAuth client.
+  module.GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID });
+  googleConfigured = true;
+}
+
+/**
+ * Drop Google's remembered account on sign-out and deletion. Without this the next "Continue with
+ * Google" reuses it with no picker, so there is no switching accounts, and a deleted account is
+ * silently created again. Best effort: it never fails the sign-out.
+ */
+export async function forgetSocialAccount(): Promise<void> {
+  if (!Google || !GOOGLE_WEB_CLIENT_ID) return;
+  try {
+    configureGoogle(Google);
+    await Google.GoogleSignin.signOut();
+  } catch {
+    // Nothing remembered, or no Play services.
+  }
+}
+
 /**
  * Sign in with Google via the native account picker, exchanging the ID token with Supabase.
  * Resolves `null` as a no-op if the user cancels, the sign-in once signed in; throws on any real
@@ -124,12 +147,7 @@ export async function signInWithGoogle(): Promise<SocialSignIn | null> {
   if (!GOOGLE_WEB_CLIENT_ID) throw new Error('Missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID.');
   const { GoogleSignin, statusCodes, isSuccessResponse, isErrorWithCode } = Google;
 
-  if (!googleConfigured) {
-    // webClientId is what Supabase verifies the token against; iosClientId lets the native
-    // iOS flow mint a token for our own OAuth client.
-    GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID });
-    googleConfigured = true;
-  }
+  configureGoogle(Google);
 
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });

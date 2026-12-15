@@ -60,7 +60,7 @@ export default function ProgressScreen() {
         <EmptyState
           art={<MoonEmblem />}
           title="No record yet"
-          body="Anchor your first stack and keep it.">
+          body="Add your first act and keep it.">
           <BrowseHabitsButton />
         </EmptyState>
       </AppScreen>

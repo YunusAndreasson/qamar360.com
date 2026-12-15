@@ -15,6 +15,7 @@ let mockAppState: ((state: string) => void) | undefined;
 const mockTaskSnapshot = jest.fn();
 let mockTasksFailed = false;
 let mockReadFailed = false;
+let mockHabitsGate: Promise<void> | null = null;
 type WriteResult = { error: Error | null };
 const mockOrder = jest.fn<() => Promise<WriteResult>>();
 const mockTaskInsert = jest.fn<(row: unknown) => Promise<WriteResult>>();
@@ -109,7 +110,8 @@ jest.mock('@/lib/supabase', () => ({ supabase: {
         const data = table === 'habits' ? mockHabits : table === 'habit_stacks'
           ? [{ id: 'stack', name: 'Stack', moment: 'fajr' }, { id: 'other', name: 'Other' }]
           : [{ habit_id: 'second', status: 'done', count: null }, { habit_id: 'skipped', status: 'skipped', count: null }];
-        return Promise.resolve({ data, error: null }).then(resolve);
+        const gate = table === 'habits' ? mockHabitsGate : null;
+        return (gate ?? Promise.resolve()).then(() => ({ data, error: null })).then(resolve);
       },
     };
     return query;
@@ -125,6 +127,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 9, 18, 12) });
   mockSeed = null;
   mockReadFailed = false;
+  mockHabitsGate = null;
   mockTasksFailed = false;
   jest.clearAllMocks();
   mockOrder.mockReset().mockResolvedValue({ error: null });
@@ -207,6 +210,17 @@ it('keeps two pending creates distinct even when they start in the same millisec
   } finally {
     clock.mockRestore();
   }
+});
+
+it('reads again when a create overlaps the first load, rather than reporting it unavailable', async () => {
+  let release!: () => void;
+  mockHabitsGate = new Promise((resolve) => { release = resolve; });
+  mockInsert.mockResolvedValue({ data: [habit('added')], error: null });
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { await hook.result.current.createHabits([{ name: 'added', schedule_days: [0] }]); });
+  await act(async () => { release(); await jest.advanceTimersByTimeAsync(1000); });
+  expect(hook.result.current.structureUnavailable).toBe(false);
+  expect(hook.result.current.habits.map((h) => h.id)).toEqual(mockHabits.map((h) => h.id));
 });
 
 const tracked = (event: string) => mockTrack.mock.calls.filter(([name]) => name === event).map(([, props]) => props);

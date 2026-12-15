@@ -15,6 +15,9 @@ const mockRegister = jest.fn((..._args: unknown[]) => Promise.resolve());
 const mockSocial = { apple: null as SocialResult, google: null as SocialResult };
 type SignUpResult = { data: { user: unknown }; error: null };
 const mockSignUp = jest.fn<(...args: unknown[]) => Promise<SignUpResult>>(async () => ({ data: { user: null }, error: null }));
+const mockStored: { session: unknown } = { session: null };
+const mockForget = jest.fn(async () => {});
+const mockSignOut = jest.fn<(...args: unknown[]) => Promise<{ error: null }>>(async () => ({ error: null }));
 let mockAuthListener: ((event: string, session: unknown) => void) | undefined;
 
 jest.mock('@/lib/analytics', () => ({
@@ -28,10 +31,12 @@ jest.mock('@/lib/analytics', () => ({
   },
 }));
 jest.mock('@/lib/social-auth', () => ({
+  forgetSocialAccount: () => mockForget(),
   signInWithApple: async () => mockSocial.apple,
   signInWithGoogle: async () => mockSocial.google,
 }));
-jest.mock('@/lib/supabase', () => ({ supabase: { auth: {
+jest.mock('@/lib/supabase', () => ({ readStoredSession: () => mockStored.session, supabase: { auth: {
+  signOut: (...args: unknown[]) => mockSignOut(...args),
   getSession: async () => ({ data: { session: null } }),
   onAuthStateChange: (listener: (event: string, session: unknown) => void) => {
     mockAuthListener = listener;
@@ -45,6 +50,25 @@ const wrapper = ({ children }: { children: ReactNode }) => createElement(AuthPro
 beforeEach(() => {
   mockEvents.length = 0;
   mockRegister.mockClear();
+  mockStored.session = null;
+});
+
+it('a stored session that cannot be refreshed yet is still signed in, until signed out', async () => {
+  const stored = { user: { id: 'user' }, refresh_token: 'token' };
+  mockStored.session = stored;
+  const hook = await renderHook(useAuth, { wrapper });
+  expect(hook.result.current.session).toEqual(stored);
+  await act(async () => { mockAuthListener?.('INITIAL_SESSION', null); });
+  expect(hook.result.current.session).toEqual(stored);
+  await act(async () => { mockAuthListener?.('SIGNED_OUT', null); });
+  expect(hook.result.current.session).toBeNull();
+});
+
+it('signing out leaves other devices signed in and forgets the Google account', async () => {
+  const hook = await renderHook(useAuth, { wrapper });
+  await act(async () => { await hook.result.current.signOut(); });
+  expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+  expect(mockForget).toHaveBeenCalled();
 });
 
 it.each([

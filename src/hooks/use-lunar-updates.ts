@@ -17,7 +17,11 @@ import { deviceLocation } from '@/lib/geo';
 import { loadProgress } from '@/lib/load-progress';
 import { planLunarFires } from '@/lib/lunar-schedule';
 import { lunarUpdateCopy } from '@/lib/lunar-update';
-import { notificationsAvailable, scheduleLunarUpdates } from '@/lib/notifications';
+import {
+  notificationsAvailable,
+  permissionGranted,
+  scheduleLunarUpdates,
+} from '@/lib/notifications';
 import { usePreference } from '@/lib/preferences';
 import type { MonthSummary } from '@/lib/progress';
 
@@ -84,10 +88,15 @@ export function useLunarUpdates({ userId, today, doneToday, loading, progressKey
     const controller = new AbortController();
     pendingArm.current = controller;
     armedKey.current = progressKey;
-    void arm(userId, today, doneToday, controller.signal).catch(() => {
-      if (controller.signal.aborted) return;
-      armedKey.current = null; // failed — let the next background attempt try again
-    });
+    void arm(userId, today, doneToday, controller.signal)
+      .then(async () => {
+        // Without the permission nothing was scheduled; a grant made later has to arm it.
+        if (!controller.signal.aborted && !(await permissionGranted())) armedKey.current = null;
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        armedKey.current = null; // failed — let the next background attempt try again
+      });
   });
 
   // Gated on `loading`: the first commit renders with no habits whenever the cached snapshot is

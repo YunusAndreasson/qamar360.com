@@ -127,6 +127,16 @@ export async function permissionGranted(): Promise<boolean | null> {
   return status === 'granted';
 }
 
+/**
+ * Whether asking can still bring up the system dialog. Not the same as `undetermined`: Android 13+
+ * reports a permission it has never been asked for as `denied`, still askable.
+ */
+export async function permissionAskable(): Promise<boolean> {
+  if (!N) return false;
+  const { status, canAskAgain } = await N.getPermissionsAsync();
+  return status !== 'granted' && canAskAgain;
+}
+
 /** Where an ask came from: `primed` when the lunar-updates sheet explained it first. */
 type PermissionAsk = { primed: boolean; source: PermissionSource };
 
@@ -198,7 +208,7 @@ export function markLunarUpdatesOffered(): void {
 export async function shouldOfferLunarUpdates(): Promise<boolean> {
   if (!N || !getPreference('lunarUpdates') || readStoredJSON<boolean>(OFFERED_KEY) === true) return false;
   try {
-    return (await N.getPermissionsAsync()).status === 'undetermined';
+    return await permissionAskable();
   } catch {
     return false;
   }

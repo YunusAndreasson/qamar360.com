@@ -497,48 +497,68 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   // outcome — mounted at the root, above this provider.
   const { show: showToast } = useToast();
 
-  const fetchHabits = useCallback(async () => {
+  // Whether each table has been read at all yet: until then an overlapped read cannot be dropped.
+  const habitsRead = useRef(!!seed);
+  const stacksRead = useRef(!!seed);
+
+  const fetchHabits = useCallback(async (): Promise<boolean> => {
     if (!userId) return true;
     await retryPurges('habits');
-    const gen = mutationGen.current;
-    const openAtStart = mutationsOpen.current;
-    const { data, error: habitsError } = await supabase
-      .from('habits')
-      .select('*')
-      .eq('user_id', userId)
-      .order('position', { ascending: true });
-    if (habitsError) {
-      setError(LOAD_ERROR);
-      return false;
+    for (;;) {
+      const gen = mutationGen.current;
+      const openAtStart = mutationsOpen.current;
+      const { data, error: habitsError } = await supabase
+        .from('habits')
+        .select('*')
+        .eq('user_id', userId)
+        .order('position', { ascending: true });
+      if (habitsError) {
+        setError(LOAD_ERROR);
+        return false;
+      }
+      // A mutation overlapped this SELECT — one started or settled while it ran (the generation
+      // moved), or one was already running when it began (`openAtStart`). Either way it may have
+      // read the table before that mutation's writes committed, and applying it now would wipe the
+      // optimistic change back out with nothing to correct it. The client is already showing what
+      // the mutation wrote, so dropping this result is the safe answer; a later refresh reconciles.
+      if (mutationGen.current !== gen || openAtStart > 0) {
+        if (habitsRead.current) return true;
+        // Nothing has been read yet, so there is no screen to keep: read again. Dropping this
+        // would leave "Could not load" standing over an add made while the app was loading.
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      habitsRead.current = true;
+      setHabitsReady(true);
+      setHabits(((data ?? []) as Habit[]).filter((h) => !deletedHabitIds.current.has(h.id)));
+      return true;
     }
-    // A mutation overlapped this SELECT — one started or settled while it ran (the generation
-    // moved), or one was already running when it began (`openAtStart`). Either way it may have
-    // read the table before that mutation's writes committed, and applying it now would wipe the
-    // optimistic change back out with nothing to correct it. The client is already showing what
-    // the mutation wrote, so dropping this result is the safe answer; a later refresh reconciles.
-    if (mutationGen.current !== gen || openAtStart > 0) return true;
-    setHabitsReady(true);
-    setHabits(((data ?? []) as Habit[]).filter((h) => !deletedHabitIds.current.has(h.id)));
-    return true;
   }, [userId, retryPurges]);
 
-  const fetchStacks = useCallback(async () => {
+  const fetchStacks = useCallback(async (): Promise<boolean> => {
     if (!userId) return true;
     await retryPurges('habit_stacks');
-    const gen = mutationGen.current;
-    const openAtStart = mutationsOpen.current;
-    const { data, error: stacksError } = await supabase
-      .from('habit_stacks')
-      .select('*')
-      .eq('user_id', userId);
-    if (stacksError) {
-      setError(LOAD_ERROR);
-      return false;
+    for (;;) {
+      const gen = mutationGen.current;
+      const openAtStart = mutationsOpen.current;
+      const { data, error: stacksError } = await supabase
+        .from('habit_stacks')
+        .select('*')
+        .eq('user_id', userId);
+      if (stacksError) {
+        setError(LOAD_ERROR);
+        return false;
+      }
+      if (mutationGen.current !== gen || openAtStart > 0) {
+        if (stacksRead.current) return true;
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      stacksRead.current = true;
+      setStacksReady(true);
+      setStacks((data ?? []).filter((s) => !deletedStackIds.current.has(s.id)));
+      return true;
     }
-    if (mutationGen.current !== gen || openAtStart > 0) return true;
-    setStacksReady(true);
-    setStacks((data ?? []).filter((s) => !deletedStackIds.current.has(s.id)));
-    return true;
   }, [userId, retryPurges]);
 
   const loadCompletions = useCallback((owner: string, day: string, signal: AbortSignal) =>

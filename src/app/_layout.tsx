@@ -33,7 +33,13 @@ import { CatalogProvider } from '@/hooks/use-catalog';
 import { SkyProvider } from '@/hooks/use-sky';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { analytics } from '@/lib/analytics';
-import { configureNotifications, subscribeToUpdateTaps, syncNotificationsEnabled } from '@/lib/notifications';
+import {
+  configureNotifications,
+  scheduleLunarUpdates,
+  setAppBadgeCount,
+  subscribeToUpdateTaps,
+  syncNotificationsEnabled,
+} from '@/lib/notifications';
 import { initPreferences } from '@/lib/preferences';
 import { useWidgetCalendar } from '@/widgets/widget-sync';
 
@@ -211,6 +217,15 @@ function RootNavigator() {
   useEffect(() => {
     if (ready) SplashScreen.hide();
   }, [ready]);
+
+  // A sign-out made while the app was closed (a revoked session) never mounts the tabs, so
+  // nothing there would clear the previous account's armed updates or icon badge.
+  const signedOut = initialized && !session;
+  useEffect(() => {
+    if (!signedOut) return;
+    void scheduleLunarUpdates([]);
+    void setAppBadgeCount(0);
+  }, [signedOut]);
 
   // Tapping a lunar update opens Progress: the banner is about the month, and that is where the
   // month is drawn. Gated on a mounted navigator and a session, so a cold-start tap can't navigate

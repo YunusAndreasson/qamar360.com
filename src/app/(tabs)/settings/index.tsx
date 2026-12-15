@@ -28,7 +28,7 @@ import { describeHijriOffset, todayLocalISO } from '@/lib/dates';
 import { deviceLocation } from '@/lib/geo';
 import { planLunarFires } from '@/lib/lunar-schedule';
 import { lunarUpdateCopy } from '@/lib/lunar-update';
-import { ensurePermission, notificationsAvailable, permissionGranted, setLunarUpdates } from '@/lib/notifications';
+import { ensurePermission, notificationsAvailable, permissionAskable, permissionGranted, setLunarUpdates } from '@/lib/notifications';
 import { setPreference, usePreference } from '@/lib/preferences';
 
 export default function SettingsScreen() {
@@ -40,6 +40,7 @@ export default function SettingsScreen() {
   const resetProgress = useResetProgress();
   const [clearing, setClearing] = useState(false);
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null);
+  const [notifAskable, setNotifAskable] = useState(false);
   const avatar = useAvatar();
 
   // Every configurable preference, each defaulting to the behaviour the app shipped with — so a
@@ -66,7 +67,10 @@ export default function SettingsScreen() {
   // foreground too — tapping an already-granted row sends the user to iOS Settings,
   // and the label must update if they toggle the permission while they're there.
   useEffect(() => {
-    const refresh = () => void permissionGranted().then(setNotifGranted);
+    const refresh = () => {
+      void permissionGranted().then(setNotifGranted);
+      void permissionAskable().then(setNotifAskable);
+    };
     refresh();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh();
@@ -80,6 +84,7 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       void permissionGranted().then(setNotifGranted);
+      void permissionAskable().then(setNotifAskable);
     }, []),
   );
 
@@ -89,8 +94,11 @@ export default function SettingsScreen() {
   const version = Constants.expoConfig?.version ?? '—';
   const email = user?.email ?? '';
   const handle = email.split('@')[0] ?? '';
-  const displayName = handle ? handle.charAt(0).toUpperCase() + handle.slice(1) : 'Your account';
-  const monogram = (handle || email || '?').charAt(0).toUpperCase();
+  // Apple and Google hand over a name; with Apple's private relay the address is random letters.
+  const metadata = user?.user_metadata as { full_name?: unknown } | undefined;
+  const fullName = typeof metadata?.full_name === 'string' ? metadata.full_name.trim() : '';
+  const displayName = fullName || (handle ? handle.charAt(0).toUpperCase() + handle.slice(1) : 'Your account');
+  const monogram = (fullName || handle || email || '?').charAt(0).toUpperCase();
 
   const runDelete = async () => {
     setBusy(true);
@@ -170,7 +178,14 @@ export default function SettingsScreen() {
 
   // State only — the chevron already says it's tappable; a denied tap surfaces the
   // "open settings" path in an alert. `undefined` while the mount check resolves.
-  const notifSublabel = notifGranted === true ? 'Allowed' : notifGranted === false ? 'Blocked in system settings' : undefined;
+  const notifSublabel =
+    notifGranted === true
+      ? 'Allowed'
+      : notifGranted === false
+        ? notifAskable
+          ? 'Not allowed yet'
+          : 'Blocked in system settings'
+        : undefined;
 
   // Turning the feature on is where the OS prompt is earned, so the first time it goes through
   // the sheet that explains what the four nights are; that sheet flips the preference itself,

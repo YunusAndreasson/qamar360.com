@@ -78,6 +78,7 @@ export function DayCompleteProvider({ children }: { children: ReactNode }) {
   const [celebration, setCelebration] = useState<{ id: number; day: string; doneToday: string[] } | null>(null);
   const idRef = useRef(0);
   // Celebrate a given day at most once per session — un-tick then re-tick must not nag.
+  const userId = useAuth().user?.id;
   const lastDay = useRef<string | null>(null);
   // Whether the lunar-updates sheet follows the card now up. Decided while it shows, so the sheet
   // can follow it the moment it fades.
@@ -86,8 +87,10 @@ export function DayCompleteProvider({ children }: { children: ReactNode }) {
   // Every path that closes the live day comes through here (a tick, a count's last unit, a to-do),
   // which makes it the one place a closed day can be counted, and counted once.
   const celebrate = useCallback((day: string, doneToday: string[]) => {
-    if (lastDay.current === day) return;
-    lastDay.current = day;
+    // Per account: this provider outlives a sign-out, and the next account's first day counts too.
+    const key = `${userId}:${day}`;
+    if (lastDay.current === key) return;
+    lastDay.current = key;
     void analytics.track(ANALYTICS_EVENTS.DAY_COMPLETED, { acts: doneToday.length });
     // Turned off, the day still closes — the ring still sweeps shut and the celebratory haptic
     // still lands (that one answers to the Haptics preference). Only the card stays away, for
@@ -100,7 +103,7 @@ export function DayCompleteProvider({ children }: { children: ReactNode }) {
     void shouldOfferLunarUpdates().then((offer) => {
       if (idRef.current === id) offerNext.current = offer;
     });
-  }, []);
+  }, [userId]);
 
   // A first closed day is the moment the lunar updates have earned their ask: they are on by
   // default, but nothing ever asked the OS, so on iOS and Android 13+ none of them could arrive.

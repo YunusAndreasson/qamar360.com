@@ -372,7 +372,7 @@ export function LifetimeCard({ series }: { series: RecordSeries }) {
   // say it twice in a row ("Easing · 26°, Easing · 26°"). One fact, said once, in the one place
   // that owns it.
   const a11y = [
-    `Your whole record, ${count} points${grain}.`,
+    `Your whole record, ${count} ${count === 1 ? 'point' : 'points'}${grain}.`,
     average !== null ? `Averaging ${formatDegrees(average)}.` : null,
   ]
     .filter(Boolean)

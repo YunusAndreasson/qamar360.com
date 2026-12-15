@@ -144,14 +144,21 @@ export default function DiscoverScreen() {
   // stack; unscoped, one of the loose habits. A copy elsewhere is a different act.
   const addedFor = (preset: SunnahPreset) => habitIn(container, preset) !== undefined;
 
+  // Presets whose insert has not put a row on screen yet. The first write of a session waits on
+  // the network before it does, and a second tap in that gap would add the act twice.
+  const adding = useRef(new Set<string>());
+
   const addPreset = (preset: SunnahPreset) => {
-    if (habitIn(container, preset)) return; // already here (the ✓ tap handles removal)
+    if (habitIn(container, preset) || adding.current.has(preset.id)) return; // ✓ handles removal
     if (!stack) {
       // Unscoped: land it as a stackless habit, straight into Today's HABITS section. `toCreate`
       // names no stack at all, which is what made this the three-line change it looks like.
-      void createHabits([toCreate(preset)], { source: 'discover' }).then(([created]) => {
-        if (created) createdHere.current.add(created.id);
-      });
+      adding.current.add(preset.id);
+      void createHabits([toCreate(preset)], { source: 'discover' })
+        .then(([created]) => {
+          if (created) createdHere.current.add(created.id);
+        })
+        .finally(() => adding.current.delete(preset.id));
       return;
     }
     const loose = habitIn(null, preset);
@@ -164,7 +171,10 @@ export default function DiscoverScreen() {
     // Not here yet — create it straight into this stack, under the preset's own name, even when
     // another stack already holds it. Each is its own row with its own ticks, so filling this stack
     // never silently empties another.
-    void createHabitInStack(toCreate(preset), stack.id, { source: 'discover' });
+    adding.current.add(preset.id);
+    void createHabitInStack(toCreate(preset), stack.id, { source: 'discover' }).finally(() =>
+      adding.current.delete(preset.id),
+    );
   };
 
   const removePreset = (preset: SunnahPreset) => {

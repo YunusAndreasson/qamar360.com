@@ -9,6 +9,7 @@ import { AuthBackdrop } from '@/components/auth/auth-backdrop';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { FormField } from '@/components/form-field';
 import { ThemedText } from '@/components/themed-text';
+import { useToast } from '@/components/toast';
 import { ANALYTICS_EVENTS, type AuthMethod } from '@/constants/analytics';
 import { APP_NAME } from '@/constants/app';
 import { MaxContentWidth, Pressed, Spacing } from '@/constants/theme';
@@ -28,6 +29,18 @@ const SUBTITLES: Record<Mode, string> = {
   forgot: 'Reset your password',
   reset: 'Enter the code we emailed you',
 };
+
+/** Supabase's minimum. Checked here so a short password never spends a one-time reset code. */
+const MIN_PASSWORD = 6;
+
+/** The server's words, except where they are written for a developer. */
+function authMessage(e: unknown): string {
+  if (!(e instanceof Error)) return 'Something went wrong';
+  if (e.name === 'AuthRetryableFetchError' || /network request failed/i.test(e.message)) {
+    return 'Could not connect. Check your connection and try again.';
+  }
+  return e.message;
+}
 
 const SUBMIT_LABELS: Record<Mode, string> = {
   'sign-in': 'Sign in',
@@ -60,8 +73,20 @@ const trackAuthFailed = (method: AuthMethod, mode: Mode, code: string) =>
 export default function SignInScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { signIn, signUp, signInWithApple, signInWithGoogle, resetPassword, verifyRecovery, updatePassword, signOut } =
-    useAuth();
+  const {
+    signIn,
+    signUp,
+    resendConfirmation,
+    signInWithApple,
+    signInWithGoogle,
+    resetPassword,
+    verifyRecovery,
+    updatePassword,
+    signOut,
+  } = useAuth();
+  const { show } = useToast();
+  // The address still waiting on its confirmation link, which is what offers a resend.
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('sign-in');
   // Whether the email form has been asked for. Not a `Mode` of its own: 'sign-in' means the same
   // thing on both sides of this door, and folding the two together would need every label map
@@ -80,6 +105,10 @@ export default function SignInScreen() {
   const newPasswordRef = useRef<TextInputInstance>(null);
 
   function goTo(next: Mode) {
+    // A request in flight finishes by writing this form; moving under it lands the answer on
+    // whatever the user has since started typing.
+    if (busy) return;
+    setUnconfirmed(null);
     setError(null);
     setNotice(null);
     setCode('');
@@ -92,6 +121,7 @@ export default function SignInScreen() {
 
   /** Back to the landing: the social buttons, and the email door shut again. */
   function closeEmail() {
+    if (busy) return;
     goTo('sign-in');
     setEmailOpen(false);
   }
@@ -111,7 +141,7 @@ export default function SignInScreen() {
       if (!signedIn) trackAuthFailed(provider, mode, 'cancelled');
     } catch (e) {
       trackAuthFailed(provider, mode, errorCode(e));
-      setError(e instanceof Error ? e.message : 'Sign-in failed');
+      setError(authMessage(e));
     } finally {
       setSocialBusy(null);
     }
@@ -134,6 +164,10 @@ export default function SignInScreen() {
       setError('Enter the 6-digit code from your email.');
       return;
     }
+    if ((mode === 'sign-up' || mode === 'reset') && password.length < MIN_PASSWORD) {
+      setError(`Use at least ${MIN_PASSWORD} characters for your password.`);
+      return;
+    }
     setBusy(true);
     try {
       if (mode === 'sign-in') {
@@ -142,7 +176,12 @@ export default function SignInScreen() {
       } else if (mode === 'sign-up') {
         await signUp(email.trim(), password);
         // With email confirmation on, no session is returned yet.
-        setNotice('Check your email to confirm your account, then sign in.');
+        // Worded for both cases on purpose: an address that already has an account gets no
+        // email, and saying which case this is would reveal who is registered.
+        setNotice(
+          'Check your email to confirm your account, then sign in. No email? You may already have an account: try signing in or resetting your password.',
+        );
+        setUnconfirmed(email.trim());
         setPassword('');
         setMode('sign-in');
       } else if (mode === 'forgot') {
@@ -152,10 +191,6 @@ export default function SignInScreen() {
         setMode('reset');
       } else {
         // reset
-        if (!code.trim() || !password) {
-          setError('Enter the code and a new password.');
-          return;
-        }
         await verifyRecovery(email.trim(), code.trim());
         // Verifying the OTP created a session, which flips the root gate and unmounts this
         // screen — so a failure here can't surface through setError (it would land on an
@@ -171,14 +206,29 @@ export default function SignInScreen() {
           await signOut().catch(() => undefined);
           return;
         }
-        setNotice('Password updated. Sign in with your new password.');
-        setCode('');
-        setPassword('');
-        setMode('sign-in');
+        // The recovery session has already replaced this screen with Today, so the
+        // confirmation has to be said above it.
+        show('Password updated', 'success');
       }
     } catch (e) {
       trackAuthFailed('email', mode, errorCode(e));
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(authMessage(e));
+      if (errorCode(e) === 'email_not_confirmed') setUnconfirmed(email.trim());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onResend() {
+    if (busy || !unconfirmed) return;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      await resendConfirmation(unconfirmed);
+      setNotice('Confirmation email sent.');
+    } catch (e) {
+      setError(authMessage(e));
     } finally {
       setBusy(false);
     }
@@ -204,7 +254,7 @@ export default function SignInScreen() {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       {/* The night-street photo, dissolving into the ordinary theme.background toward the
           bottom — the auth screen's one full-bleed hero moment. */}
-      <AuthBackdrop />
+      <AuthBackdrop form={showForm} />
 
       {/* Pinned to the photo's clear sky, independent of the keyboard-avoiding form below so it
           never shifts when the keyboard opens. The real moon in the photo carries the brand's
@@ -325,6 +375,12 @@ export default function SignInScreen() {
                 <AppButton variant="primary" busy={busy} onPress={onSubmit}>
                   {SUBMIT_LABELS[mode]}
                 </AppButton>
+
+                {unconfirmed && mode === 'sign-in' ? (
+                  <View style={styles.links}>
+                    <TextLink onPress={() => void onResend()}>Resend confirmation email</TextLink>
+                  </View>
+                ) : null}
               </>
             ) : null}
 
