@@ -1,5 +1,6 @@
 import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-router'
 
+import { AuthLandingNotice } from '#/components/auth-landing-notice'
 import { SiteFooter, SiteHeader } from '#/components/site-chrome'
 import { Starfield } from '#/components/starfield'
 import interFont from '#/fonts/inter-4.1.1.woff2?url'
@@ -122,6 +123,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         <Starfield />
         <div className="horizon" aria-hidden />
+        <AuthLandingNotice />
         {children}
         <Scripts />
       </body>

@@ -185,6 +185,21 @@ a:hover {
 /* ── Chrome: header and footer, shared by every page ───────────────────── */
 
 .site-header,
+/* What became of a confirmation link from the app's email (`components/auth-landing-notice`). */
+.auth-notice {
+  position: fixed;
+  z-index: 10;
+  inset-inline: var(--gutter);
+  bottom: max(20px, env(safe-area-inset-bottom));
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--night-raised);
+  text-align: center;
+}
+
 .site-footer {
   width: 100%;
   max-width: calc(var(--measure) + 2 * var(--gutter));
