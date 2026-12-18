@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "type": "module",
   "imports": {
     "#/*": "./src/*"
@@ -24,15 +24,15 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.3",
+    "@cloudflare/vite-plugin": "^2.2.0",
     "@tanstack/router-cli": "^1.168.2",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "cf": "^1.1.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }

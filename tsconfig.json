@@ -12,6 +12,7 @@
     "allowUnusedLabels": false,
     "noUncheckedSideEffectImports": true,
     "erasableSyntaxOnly": true,
+    "types": ["node"],
     "verbatimModuleSyntax": true,
     "paths": {
       "@/*": [
