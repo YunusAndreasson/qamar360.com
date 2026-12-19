@@ -212,7 +212,8 @@ export function HabitEditorForm({
   };
 
   return (
-    <FormScreen>
+    // The count target is typed on a number pad, which on iOS has no key to put itself away.
+    <FormScreen toolbar={goalMode === 'count'}>
       <Stack.Screen
         options={{
           // "Act" inside a stack — one deed of a sequence, the word every other surface uses for it

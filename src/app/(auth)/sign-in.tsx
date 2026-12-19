@@ -8,6 +8,7 @@ import { AppleSignInButton } from '@/components/auth/apple-sign-in-button';
 import { AuthBackdrop } from '@/components/auth/auth-backdrop';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { FormField } from '@/components/form-field';
+import { FORM_TOOLBAR_HEIGHT, FormKeyboardToolbar } from '@/components/form-keyboard-toolbar';
 import { ThemedText } from '@/components/themed-text';
 import { useToast } from '@/components/toast';
 import { ANALYTICS_EVENTS, type AuthMethod } from '@/constants/analytics';
@@ -267,7 +268,7 @@ export default function SignInScreen() {
 
       <View style={styles.flex}>
         <KeyboardAwareScrollView
-          bottomOffset={24}
+          bottomOffset={24 + (mode === 'reset' ? FORM_TOOLBAR_HEIGHT : 0)}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -413,6 +414,9 @@ export default function SignInScreen() {
           </View>
         </KeyboardAwareScrollView>
       </View>
+      {/* The reset code is typed on a number pad, which on iOS has no key to move on or put
+          itself away. */}
+      {mode === 'reset' ? <FormKeyboardToolbar /> : null}
     </View>
   );
 }
