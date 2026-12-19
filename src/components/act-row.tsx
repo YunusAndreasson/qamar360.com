@@ -6,7 +6,7 @@ import { AppIcon } from '@/components/app-icon';
 import { CompletionRing } from '@/components/completion-ring';
 import { RowOptionsButton, TRAILING_BOX } from '@/components/row-trailing-button';
 import { ThemedText } from '@/components/themed-text';
-import { Disabled, RowLeadingSlot, Spacing } from '@/constants/theme';
+import { Disabled, RowLeadingSlot, Spacing, TouchTarget } from '@/constants/theme';
 import type { Habit } from '@/hooks/use-habits';
 import { useTheme } from '@/hooks/use-theme';
 import { countGoalLabel, toggleHint } from '@/lib/count-goal';
@@ -82,7 +82,7 @@ type Props = {
 function ActRowBase({ habit, ordinal, done, skipped, count = 0, onToggle, onOptions, settling = false, onMove }: Props) {
   const theme = useTheme();
   const target = habit.target_count;
-  const color = done ? theme.textDisabled : skipped ? theme.textSecondary : theme.text;
+  const color = done ? theme.textCompleted : skipped ? theme.textSecondary : theme.text;
   const goal = target != null ? countGoalLabel(target, habit.target_unit, count, done) : null;
   // A count partway to its target rests its ring part-drawn, as a stack header's does over its acts.
   const fraction = target != null && target > 0 && !done ? count / target : undefined;
@@ -153,23 +153,16 @@ function ActRowBase({ habit, ordinal, done, skipped, count = 0, onToggle, onOpti
             />
           )}
         </View>
-        {/* Clamped like every other row on the day. An act's name is free text, and this was the
-            one title in the list that could grow without limit — which matters more here than
-            elsewhere, because the drag engine measures a card's height at lift (`ghostH`/`slotSize`)
-            and the floating ghost has to be the same size as the hole it left. Two lines, matching
-            the day's other free-text rows (a task, a stackless habit); one-line clamps are for rows
-            whose text is a fixed label. */}
-        <ThemedText type="rowTitle" numberOfLines={2} style={[styles.name, { color }]}>
-          {habit.name}
-        </ThemedText>
-        {/* A count goal's target, read as part of the deed ("Drank water · 8 cups"), and how far
-            through it the day is ("3 of 8 cups"): each tap counts one. flexShrink 0 — Android clips trailing
-            flex-row text otherwise (the "Undo"→"Und" gotcha). */}
-        {goal ? (
-          <ThemedText type="small" themeColor="textDisabled" style={styles.target}>
-            {`· ${goal}`}
+        <View style={styles.name}>
+          <ThemedText type="rowTitle" numberOfLines={2} style={{ color }}>
+            {habit.name}
           </ThemedText>
-        ) : null}
+          {goal ? (
+            <ThemedText type="small" themeColor={done ? 'textCompleted' : 'textSecondary'} style={styles.target}>
+              {goal}
+            </ThemedText>
+          ) : null}
+        </View>
       </Touchable>
 
       {/* Always enabled, even on an excused row: this is how you reach the sheet, and un-excusing is
@@ -185,13 +178,11 @@ function ActRowBase({ habit, ordinal, done, skipped, count = 0, onToggle, onOpti
 
 const styles = StyleSheet.create({
   bar: { position: 'relative' },
-  // Shorter than the 56pt the day's top-level rows keep: an act is a line inside a card, and the
-  // tighter rhythm is what lets a five-act sequence be taken in as one shape. 44 is the floor a
-  // tap target may not go under, which is exactly what this row became.
+  // Keep nested acts more compact than top-level rows. Count goals grow onto a second line.
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    minHeight: TouchTarget,
     paddingVertical: Spacing.one,
     paddingLeft: Spacing.three,
     // The floated `⋯` button's box, reserved so a long name stops where the button begins — the
@@ -203,8 +194,8 @@ const styles = StyleSheet.create({
   // See the row's `settling` comment: a plain dim, not an animation.
   settling: { opacity: Disabled },
   leading: RowLeadingSlot,
-  name: { flex: 1 },
-  target: { flexShrink: 0 },
+  name: { flex: 1, gap: Spacing.half },
+  target: { fontVariant: ['tabular-nums'] },
 });
 
 // Memoized on what the line paints. A reorder re-stamps every habit's `position` (and a move its

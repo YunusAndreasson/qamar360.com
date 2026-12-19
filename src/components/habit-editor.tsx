@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppButton } from '@/components/app-button';
 import { AppIcon } from '@/components/app-icon';
@@ -12,11 +12,12 @@ import { Segmented } from '@/components/segmented';
 import { SelectablePill } from '@/components/selectable-pill';
 import { ThemedText } from '@/components/themed-text';
 import { WeekdayPicker } from '@/components/weekday-picker';
-import { Pressed, Radius, Spacing } from '@/constants/theme';
+import { Pressed, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import type { Habit, HabitCreate, HabitPatch } from '@/hooks/use-habits';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructive } from '@/lib/alerts';
 import { DAILY_SCHEDULE, type HijriSchedule } from '@/lib/dates';
+import { monthDayWidth } from '@/lib/form-grid';
 import { haptics } from '@/lib/haptics';
 import { isDuplicateName } from '@/lib/names';
 
@@ -83,6 +84,9 @@ export function HabitEditorForm({
   onDelete,
 }: Props) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const [gridWidth, setGridWidth] = useState<number>();
+  const dayWidth = monthDayWidth(gridWidth ?? width - Spacing.four * 2);
   const isNew = !habit;
 
   const initialHijri = habit?.hijri_schedule ?? null;
@@ -313,7 +317,7 @@ export function HabitEditorForm({
             accessibilityLabel="White Days, 13 to 15"
             style={styles.occasionPill}
           />
-          <View style={styles.monthDayGrid}>
+          <View style={styles.monthDayGrid} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
             {Array.from({ length: 30 }, (_, i) => i + 1).map((d) => (
               <SelectablePill
                 key={d}
@@ -324,9 +328,7 @@ export function HabitEditorForm({
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: monthDays.has(d) }}
                 accessibilityLabel={`Day ${d}`}
-                // 40×36 cell → ≥44pt effective target; the grid's 8pt gaps absorb the ±2/±4.
-                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
-                style={styles.monthDay}
+                style={[styles.monthDay, { width: dayWidth }]}
               />
             ))}
           </View>
@@ -401,10 +403,10 @@ const styles = StyleSheet.create({
   targetInput: { textAlign: 'center' },
   unitBox: { flex: 1 },
   subLabel: { marginTop: Spacing.three },
-  monthDayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
-  monthDay: { width: 40, height: 36, paddingHorizontal: 0, paddingVertical: 0 },
+  monthDayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginTop: Spacing.two },
+  monthDay: { height: TouchTarget, paddingHorizontal: 0, paddingVertical: 0 },
   occasions: { marginTop: Spacing.one },
-  occasionPill: { alignSelf: 'flex-start', minHeight: 44, marginTop: Spacing.two },
+  occasionPill: { alignSelf: 'flex-start', minHeight: TouchTarget, marginTop: Spacing.two },
   stackRow: {
     flexDirection: 'row',
     alignItems: 'center',

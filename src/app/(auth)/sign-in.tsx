@@ -393,9 +393,6 @@ export default function SignInScreen() {
                 mode === 'sign-in' ? (
                   <View style={styles.linkRow}>
                     <TextLink onPress={() => goTo('sign-up')}>Create an account</TextLink>
-                    <ThemedText type="small" themeColor="textDisabled">
-                      ·
-                    </ThemedText>
                     <TextLink onPress={() => goTo('forgot')}>Forgot password?</TextLink>
                   </View>
                 ) : (
@@ -433,7 +430,7 @@ function TextLink({ children, onPress }: { children: ReactNode; onPress: () => v
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [styles.link, pressed && { opacity: Pressed.dim }]}>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
+      <ThemedText type="small" themeColor="accent" style={styles.centeredText}>
         {children}
       </ThemedText>
     </Pressable>
@@ -467,8 +464,8 @@ const styles = StyleSheet.create({
   centeredText: { textAlign: 'center' },
   social: { gap: Spacing.two },
   // No gap at all — tighter than the block gap above, because the small print is one group and
-  // not more sections. (Each `TextLink` carries its own 44pt box, so the rows still don't touch.)
+  // not more sections. (Each `TextLink` carries its own 48pt box, so the rows still don't touch.)
   links: { alignItems: 'center' },
-  linkRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Spacing.two },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: Spacing.medium },
   link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing.two },
 });

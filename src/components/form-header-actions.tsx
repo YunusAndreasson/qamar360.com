@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Face, Pressed, Spacing } from '@/constants/theme';
+import { Face, Pressed, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { NATIVE_TOOLBAR } from '@/lib/header-options';
 
@@ -103,7 +103,7 @@ export function closeToolbar(onClose: () => void) {
 }
 
 const styles = StyleSheet.create({
-  action: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.half },
+  action: { minHeight: TouchTarget, justifyContent: 'center', paddingHorizontal: Spacing.medium },
   pressed: { opacity: Pressed.dim },
 });
 
@@ -113,7 +113,6 @@ function HeaderCancelButton({ onCancel, label }: { onCancel: () => void; label: 
     <Pressable
       onPress={onCancel}
       accessibilityRole="button"
-      hitSlop={8}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
       <ThemedText type="small" themeColor="textSecondary">
         {label}
@@ -131,7 +130,6 @@ function HeaderSaveButton({ onSave, canSave, label }: { onSave: () => void; canS
       disabled={!canSave}
       accessibilityRole="button"
       accessibilityState={{ disabled: !canSave }}
-      hitSlop={8}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
       <ThemedText type="smallBold" style={{ color: canSave ? theme.accent : theme.textDisabled }}>
         {label}

@@ -29,7 +29,7 @@ export function AppButton({ children, variant = 'primary', busy, busyLabel, disa
         ? theme.dangerSubtle
         : 'transparent';
   const color = isDisabled
-    ? theme.textDisabled
+    ? (busy ? theme.textSecondary : theme.textDisabled)
     : variant === 'primary'
       ? theme.accentText
       : variant === 'destructive'
@@ -45,9 +45,9 @@ export function AppButton({ children, variant = 'primary', busy, busyLabel, disa
       style={[styles.button, variant === 'secondary' && styles.secondary, { backgroundColor }, style]}
       {...props}>
       {busy ? <ActivityIndicator color={color} accessible={false} /> : null}
-        <ThemedText type={variant === 'secondary' ? 'default' : 'defaultSemiBold'} style={{ color, flexShrink: 1, textAlign: 'center' }}>
-          {busy && busyLabel ? busyLabel : children}
-        </ThemedText>
+      <ThemedText type={variant === 'secondary' ? 'default' : 'defaultSemiBold'} style={{ color, flexShrink: 1, textAlign: 'center' }}>
+        {busy && busyLabel ? busyLabel : children}
+      </ThemedText>
     </PressableScale>
   );
 }

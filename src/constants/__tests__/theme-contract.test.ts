@@ -1,7 +1,7 @@
 /**
  * The colour contract — what the palette PROMISES, enforced.
  *
- * The 27 semantic roles in theme.ts alias onto generated Radix-style scales (palette.ts).
+ * The semantic roles in theme.ts alias onto generated Radix-style scales (palette.ts).
  * Radix's scale guarantees are informal ("step 11/12 hold Lc 60/90 on step 2"); this suite makes
  * the ones this app relies on formal, against the roles components actually consume. Thresholds
  * are tight round numbers the current palette clears — when retuning curves in
@@ -83,17 +83,29 @@ describe('APCA text contracts (Radix step-11/12 semantics)', () => {
 });
 
 describe('WCAG 2.1 contracts (non-text UI and coloured text)', () => {
-  it('interactive control outline clears 3:1 on the card (SC 1.4.11 — the Radix step-8 promise)', () => {
-    expectWcag([['controlTrack', 'backgroundElement']], 3);
+  it('completed labels and secondary readings remain readable on resting and pressed rows', () => {
+    for (const role of ['textCompleted', 'textSecondary'] as const) {
+      expectWcag([[role, 'backgroundElement'], [role, 'backgroundSelected'], [role, 'background']], 4.5);
+    }
+    expectWcag([['complete', 'backgroundSelected']], 3);
   });
 
-  it('accent clears 4.5:1 as link text and 3:1 as a ring', () => {
+  it('interactive control outlines clear 3:1 on cards and recessed controls', () => {
+    expectWcag([['controlTrack', 'backgroundElement'], ['controlTrack', 'backgroundSelected']], 3);
+  });
+
+  it('the empty orbit stays visible and both progress strokes separate from its groove', () => {
+    expectWcag([['orbitTrack', 'backgroundElement']], 1.5);
+    expectWcag([['accent', 'orbitTrack'], ['complete', 'orbitTrack']], 3);
+  });
+
+  it('accent clears 4.5:1 on interactive surfaces', () => {
     expectWcag([['accent', 'backgroundElement']], 4.5);
-    expectWcag([['accent', 'background']], 3);
+    expectWcag([['accent', 'background'], ['accent', 'accentSubtle'], ['accent', 'backgroundSelected']], 4.5);
   });
 
   it('danger clears 4.5:1 as a destructive text label', () => {
-    expectWcag([['danger', 'backgroundElement']], 4.5);
+    expectWcag([['danger', 'backgroundElement'], ['danger', 'background'], ['danger', 'dangerSubtle']], 4.5);
   });
 
   it('completion light clears 3:1 everywhere it shines (page, card, celebration panel)', () => {

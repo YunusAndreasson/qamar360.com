@@ -4,7 +4,7 @@ import { Touchable } from 'react-native-gesture-handler';
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
-import { RowLeadingSlot, Spacing } from '@/constants/theme';
+import { RowLeadingSlot, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -54,7 +54,7 @@ export function ManageRow({
       <View style={styles.leading}>
         <AppIcon name={icon} size={18} color={theme.textSecondary} />
       </View>
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" themeColor="textSecondary" style={styles.label}>
         {label}
       </ThemedText>
     </Touchable>
@@ -62,15 +62,14 @@ export function ManageRow({
 }
 
 const styles = StyleSheet.create({
-  // Shorter than a content row (44) — it is chrome at the foot, not part of the thing — but still
-  // clears the 44pt target with its padding.
   manage: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    minHeight: 44,
+    minHeight: TouchTarget,
     paddingLeft: Spacing.three,
     paddingRight: Spacing.three,
   },
+  label: { flexShrink: 1 },
   leading: RowLeadingSlot,
 });

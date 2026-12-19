@@ -7,7 +7,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
 import { Spring } from '@/constants/motion';
-import { DenseLabelScale, Elevation, Radius, Spacing } from '@/constants/theme';
+import { DenseLabelScale, Elevation, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { haptics } from '@/lib/haptics';
 
@@ -59,7 +59,7 @@ export function Segmented<T extends string>({
 
   const [trackWidth, setTrackWidth] = useState(0);
   const count = options.length;
-  const segmentWidth = trackWidth > 0 && count > 0 ? (trackWidth - PAD * 2 - GAP * (count - 1)) / count : 0;
+  const segmentWidth = trackWidth > 0 && count > 0 ? (trackWidth - (PAD + StyleSheet.hairlineWidth) * 2 - GAP * (count - 1)) / count : 0;
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
@@ -119,7 +119,7 @@ export function Segmented<T extends string>({
               type="smallBold"
               numberOfLines={1}
               maxFontSizeMultiplier={DenseLabelScale}
-              style={{ color: selected ? theme.accent : theme.textSecondary }}>
+              style={{ flexShrink: 1, color: selected ? theme.accent : theme.textSecondary }}>
               {option.label}
             </ThemedText>
           </PressableScale>
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,
-    minHeight: 44,
+    minHeight: TouchTarget,
     paddingVertical: Spacing.two + Spacing.half,
     // Concentric with the track: its radius minus the inset the thumb sits in, so the thumb's
     // corners run parallel to the track's rather than bowing a touch tighter inside them.
@@ -154,6 +154,7 @@ const styles = StyleSheet.create({
   thumb: {
     ...Elevation.thumb,
     position: 'absolute',
+    left: 0,
     top: PAD,
     bottom: PAD,
     // Concentric with the track: its radius minus the inset the thumb sits in, so the thumb's

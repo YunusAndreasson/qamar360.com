@@ -4,7 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { FadeInView } from '@/components/fade-in-view';
 import { ThemedText } from '@/components/themed-text';
-import { Pressed, Spacing } from '@/constants/theme';
+import { Pressed, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { ReactNode } from 'react';
@@ -42,7 +42,7 @@ export function DisclosureRow({
   /** Opens on its first render — for content the user already filled in, which a closed row would
    *  hide from the very person who wrote it. Read once; after that the row owns its state. */
   initiallyExpanded?: boolean;
-  /** Keep the 44pt target but let it overlap its neighbours' air rather than add to it — for the
+  /** Keep the full target but let it overlap its neighbours' air rather than add to it — for the
    *  last line of a card, where the row's own 10pt above and below its label otherwise doubled the
    *  gap under the line before it and left the card a deep empty foot. */
   dense?: boolean;
@@ -64,7 +64,7 @@ export function DisclosureRow({
         {/* `textSecondary`, not the `textDisabled` this row used to wear on an exchange card: it
             is a tappable control, and `textDisabled` is the app's Lc-15 legibility floor. It still
             sits level with the plan line above it rather than above it. */}
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText type="small" themeColor="textSecondary" style={styles.label}>
           {label}
         </ThemedText>
         <AppIcon name={expanded ? 'expandLess' : 'expandMore'} size={16} color={theme.textSecondary} />
@@ -78,7 +78,8 @@ export function DisclosureRow({
 }
 
 const styles = StyleSheet.create({
-  // A real 44pt target, with the glyph bound to its label rather than pushed to the far edge.
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, minHeight: 44 },
+  // A full touch target, with the glyph bound to its label rather than pushed to the far edge.
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, minHeight: TouchTarget },
+  label: { flexShrink: 1 },
   dense: { marginVertical: -Spacing.two },
 });

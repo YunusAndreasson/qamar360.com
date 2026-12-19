@@ -4,7 +4,7 @@ import { AppIcon } from '@/components/app-icon';
 import { AppSwitch } from '@/components/app-switch';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
-import { Disabled, Spacing } from '@/constants/theme';
+import { Disabled, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -61,11 +61,11 @@ export function SettingsRow({
     <>
       {icon ? <AppIcon name={icon} color={iconColor} /> : null}
       <View style={styles.labels}>
-        <ThemedText type="rowTitle" style={{ color: labelColor }} numberOfLines={switchValue !== undefined ? 2 : 1}>
+        <ThemedText type="rowTitle" style={{ color: labelColor }}>
           {label}
         </ThemedText>
         {sublabel ? (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          <ThemedText type="small" themeColor="textSecondary">
             {sublabel}
           </ThemedText>
         ) : null}
@@ -83,7 +83,7 @@ export function SettingsRow({
         // never shrinks, so the label beside it is what gives way.
         <View style={styles.trailing}>
           {value ? (
-            <ThemedText type="small" themeColor="textSecondary">
+            <ThemedText type="small" themeColor="textSecondary" style={styles.value}>
               {value}
             </ThemedText>
           ) : null}
@@ -114,18 +114,17 @@ export function SettingsRow({
 }
 
 const styles = StyleSheet.create({
-  // The iOS-standard grouped-list row: 44pt (the platform's row height + minimum tap target), with
-  // tight vertical padding so a single-line row sits at 44 and a two-line (sublabel) row grows just
-  // enough — closer to a native Settings list than the app's old roomier 48/62 rows.
+  // Single-line rows use the platform minimum. Longer labels and values grow in place.
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
-    paddingVertical: Spacing.one,
+    minHeight: TouchTarget,
+    paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    gap: Spacing.three,
+    gap: Spacing.medium,
   },
   labels: { flex: 1, gap: Spacing.half },
-  trailing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexShrink: 0 },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, maxWidth: '50%' },
+  value: { flexShrink: 1, textAlign: 'right' },
   faded: { opacity: Disabled },
 });

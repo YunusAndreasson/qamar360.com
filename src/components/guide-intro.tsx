@@ -41,7 +41,7 @@ export function GuideIntro({ guide }: { guide: Guide }) {
 }
 
 const styles = StyleSheet.create({
-  // The disclosure hangs off the lede it expands, so the two are bound tight: the row's own 44pt
+  // The disclosure hangs off the lede it expands, so the two are bound tight: the row's own touch
   // box already puts ~10pt of air above its label. No margin below — both libraries space their
   // blocks 24 apart, and an extra 8 here made the head the one 32pt gap on the page.
   intro: { gap: Spacing.one },

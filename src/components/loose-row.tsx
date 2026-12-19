@@ -50,7 +50,7 @@ type Props = {
 export function LooseRow({ contract, settling, onToggle, options }: Props) {
   const theme = useTheme();
   const color =
-    contract.mode === 'excused' ? theme.textSecondary : contract.mode === 'held' ? theme.textDisabled : theme.text;
+    contract.mode === 'excused' ? theme.textSecondary : contract.mode === 'held' ? theme.textCompleted : theme.text;
 
   return (
     // The commit region runs the row's full width and the `⋯` floats over its reserved right edge —

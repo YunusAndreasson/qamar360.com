@@ -181,8 +181,8 @@ function WeekPage({
 }
 
 /**
- * The day you are on: a tile of card material under its column, the stuff the cards below are made
- * of, so the bar says which day those cards are. It slides to a newly picked day on the same spring
+ * The day you are on: a tonal tile under the selected column. The date itself keeps
+ * its own ink so today stays visible while browsing. It slides to a newly picked day on the same spring
  * as the segmented control's thumb, and lands without motion under Reduce Motion.
  */
 function SelectionTile({ index, column }: { index: number; column: number }) {
@@ -201,9 +201,8 @@ function SelectionTile({ index, column }: { index: number; column: number }) {
         styles.tile,
         {
           width: column - TILE_INSET * 2,
-          backgroundColor: theme.backgroundElement,
-          borderColor: theme.border,
-          borderTopColor: theme.topHighlight,
+          backgroundColor: theme.accentSubtle,
+          borderColor: theme.accent,
         },
         slide,
       ]}
@@ -223,13 +222,14 @@ const styles = StyleSheet.create({
     paddingVertical: DAY_PAD,
   },
   tile: {
+    borderCurve: 'continuous',
     ...Elevation.thumb,
     position: 'absolute',
     top: 0,
     bottom: 0,
     left: 0,
     borderRadius: Radius.button,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
   },
   pressed: { opacity: Pressed.dim },
   disabled: { opacity: Disabled },

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
-import { Pressed, Spacing } from '@/constants/theme';
+import { Pressed, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { Href } from 'expo-router';
@@ -33,7 +33,7 @@ export function GuideLink({ label, href }: { label: string; href: Href }) {
       accessibilityHint="Opens the guide."
       style={({ pressed }) => [styles.link, pressed && { opacity: Pressed.dim }]}>
       <AppIcon name="help" size={16} color={theme.textSecondary} />
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" themeColor="textSecondary" style={styles.label}>
         {label}
       </ThemedText>
     </Pressable>
@@ -41,12 +41,13 @@ export function GuideLink({ label, href }: { label: string; href: Href }) {
 }
 
 const styles = StyleSheet.create({
-  // A real 44pt target, set off from the last field by the form's own gap plus a little more.
+  label: { flexShrink: 1 },
+  // A full touch target, set off from the last field by the form's own gap plus a little more.
   link: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    minHeight: 44,
+    minHeight: TouchTarget,
     marginTop: Spacing.three,
   },
 });

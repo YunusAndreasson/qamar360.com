@@ -6,13 +6,13 @@ import { XLogo } from '@/components/brand/x-logo';
 import { PressableScale } from '@/components/pressable-scale';
 import { Links } from '@/constants/links';
 import { Scale } from '@/constants/motion';
-import { Spacing } from '@/constants/theme';
+import { Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { openBrowser } from '@/lib/browser';
 
 import type { ReactNode } from 'react';
 
-/** Point size of each glyph; the tap target is padded out to 44pt around it. */
+/** Point size of each glyph; the tap target is padded to the platform minimum around it. */
 const GLYPH = 22;
 
 /**
@@ -58,6 +58,5 @@ function LinkButton({ label, url, children }: { label: string; url: string; chil
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
-  // A comfortable 44pt tap target around each glyph.
-  button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  button: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },
 });

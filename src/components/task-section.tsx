@@ -11,7 +11,7 @@ import { SeparatedRows } from '@/components/separated-rows';
 import { TaskComposer } from '@/components/task-composer';
 import { TaskRow } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { RowLeadingSlot, Spacing } from '@/constants/theme';
+import { RowLeadingSlot, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructive } from '@/lib/alerts';
 import { splitTasks, type Task, type TaskPlace } from '@/lib/tasks';
@@ -224,7 +224,7 @@ export function TaskSection({
 /**
  * The bar the finished to-dos fold behind. Built from the day's own parts so it lands on the day's
  * two columns: the leading slot puts its count under the to-do titles, and the chevron sits on the
- * same line as every other trailing mark. Chrome at the foot — 44pt and in the reading tone, like
+ * same line as every other trailing mark. Chrome at the foot — compact and in the reading tone, like
  * a stack's "Manage stack" — because it is the record of the day, not something left to do.
  */
 function DoneBar({ count, open, onPress }: { count: number; open: boolean; onPress: () => void }) {
@@ -252,7 +252,7 @@ function DoneBar({ count, open, onPress }: { count: number; open: boolean; onPre
 }
 
 const styles = StyleSheet.create({
-  doneBar: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: Spacing.three },
+  doneBar: { flexDirection: 'row', alignItems: 'center', minHeight: TouchTarget, paddingLeft: Spacing.three },
   leading: RowLeadingSlot,
   // The leading slot's 16pt gap, as on the rows above, so "N done" starts in their title column.
   doneLabel: { flex: 1, marginLeft: Spacing.three },

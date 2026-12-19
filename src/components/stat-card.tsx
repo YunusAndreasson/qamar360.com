@@ -49,7 +49,7 @@ export function StatCardHeader({
 }) {
   return (
     <View style={styles.header}>
-      <ThemedText type="heading" style={styles.title}>
+      <ThemedText type="heading" accessibilityRole="header" style={styles.title}>
         {title}
       </ThemedText>
       {trailing || accessory ? (

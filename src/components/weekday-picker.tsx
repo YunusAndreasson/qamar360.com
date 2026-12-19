@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { SelectablePill } from '@/components/selectable-pill';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { WEEK_ORDER, WEEKDAY_LABELS, WEEKDAY_NAMES } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 
@@ -36,9 +36,6 @@ export function WeekdayPicker({ days, onChange }: { days: Set<number>; onChange:
             accessibilityRole="checkbox"
             accessibilityState={{ checked: days.has(d) }}
             accessibilityLabel={WEEKDAY_NAMES[d]}
-            // Pads the 40pt pill to a ≥44pt effective target; ±2 horizontal stays inside
-            // the row's inter-pill gap, so neighbours' slop never overlaps.
-            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             style={styles.day}
           />
         ))}
@@ -53,7 +50,7 @@ export function WeekdayPicker({ days, onChange }: { days: Set<number>; onChange:
 }
 
 const styles = StyleSheet.create({
-  days: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.one },
-  day: { width: 40, height: 40, borderRadius: Radius.full, paddingHorizontal: 0, paddingVertical: 0 },
+  days: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -Spacing.medium, gap: Spacing.one, marginTop: Spacing.one },
+  day: { flex: 1, maxWidth: TouchTarget, minHeight: TouchTarget, borderRadius: Radius.full, paddingHorizontal: 0, paddingVertical: 0 },
   hint: { marginTop: Spacing.one },
 });

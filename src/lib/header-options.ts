@@ -1,7 +1,7 @@
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Platform } from 'react-native';
 
-import { Face } from '@/constants/theme';
+import { Typography } from '@/constants/theme';
 
 /** Whether this build runs the Liquid Glass design — iOS 26 and up. A native constant, read once. */
 const LIQUID_GLASS = isLiquidGlassAvailable();
@@ -49,12 +49,9 @@ export function stackHeaderOptions(theme: { background: string; text: string }) 
     // Theme the screen background so push/modal transitions never flash the
     // navigator's default (white) behind the app.
     contentStyle: { backgroundColor: theme.background },
-    // Screen titles join the app face — compact and large at the native default sizes
-    // (17 semibold / 34 bold), so the bars read native, just in Inter. The back-button
-    // label is deliberately left alone: styling `headerBackTitleStyle` disables iOS's
-    // space-aware back title.
-    headerTitleStyle: { fontFamily: Face.displaySemiBold, fontSize: 17, color: theme.text },
-    headerLargeTitleStyle: { fontFamily: Face.displayBold, fontSize: 34 },
+    // Keep native title metrics on iOS, including space-aware back labels.
+    headerTitleStyle: { ...Typography.navigation, color: theme.text },
+    headerLargeTitleStyle: Typography.navigationLarge,
     ...(Platform.OS === 'android'
       ? {
           headerStyle: { backgroundColor: theme.background },
@@ -78,7 +75,7 @@ export function modalHeaderOptions(theme: { background: string; text: string }) 
     headerStyle: { backgroundColor: theme.background },
     headerTintColor: theme.text,
     // Same title voice as stackHeaderOptions' compact bar.
-    headerTitleStyle: { fontFamily: Face.displaySemiBold, fontSize: 17, color: theme.text },
+    headerTitleStyle: { ...Typography.navigation, color: theme.text },
   };
 }
 

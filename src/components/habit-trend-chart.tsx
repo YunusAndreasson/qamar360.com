@@ -13,7 +13,7 @@ import { StatCard, StatCardHeader } from '@/components/stat-card';
 import { StatReadout } from '@/components/stat-readout';
 import { ThemedText } from '@/components/themed-text';
 import { Duration, Ease, PageEnter } from '@/constants/motion';
-import { Spacing } from '@/constants/theme';
+import { ChartStroke, Spacing } from '@/constants/theme';
 import type { TrendPoint } from '@/hooks/use-habit-stats';
 import { useTheme } from '@/hooks/use-theme';
 import { buildPaths, columnBounds, pointAt, polylineLength, spanFor, type PlotBox } from '@/lib/chart';
@@ -118,12 +118,12 @@ export function HabitTrendChart({ trend }: { trend: TrendPoint[] }) {
             <Svg width={width} height={H} viewBox={`0 0 ${width} ${H}`}>
               <Defs>
                 <LinearGradient id={areaFillId} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={theme.accent} stopOpacity={0.22} />
+                  <Stop offset="0" stopColor={theme.accent} stopOpacity={0.20} />
                   <Stop offset="1" stopColor={theme.accent} stopOpacity={0} />
                 </LinearGradient>
               </Defs>
 
-              <Line x1={BOX.padX} y1={baselineY} x2={width - BOX.padX} y2={baselineY} stroke={theme.accentTrack} strokeWidth={1} />
+              <Line x1={BOX.padX} y1={baselineY} x2={width - BOX.padX} y2={baselineY} stroke={theme.accentTrack} strokeWidth={ChartStroke.baseline} />
 
               {hasData && areaPath ? <Path d={areaPath} fill={`url(#${areaFillId})`} /> : null}
 
@@ -131,7 +131,7 @@ export function HabitTrendChart({ trend }: { trend: TrendPoint[] }) {
                 <AnimatedPath
                   d={linePath}
                   stroke={theme.accent}
-                  strokeWidth={2.5}
+                  strokeWidth={ChartStroke.trend}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"

@@ -34,7 +34,7 @@ export function EmptyState({ icon, art, title, body, children }: Props) {
   return (
     <View style={styles.root}>
       {art ?? (icon ? <AppIcon name={icon} size={40} color={theme.textSecondary} /> : null)}
-      <ThemedText type="defaultSemiBold" style={styles.text}>
+      <ThemedText type="heading" accessibilityRole="header" style={styles.text}>
         {title}
       </ThemedText>
       {body ? (

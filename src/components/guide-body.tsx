@@ -48,7 +48,7 @@ export function GuidePhoto({ guide }: { guide: Guide }) {
  * A guide's sections, in three levels of the app's existing type ramp — no new tiers, no rules,
  * chips or accent tints.
  *
- *   heading   `defaultSemiBold` 16, `text`         — on its OWN line
+ *   heading   `heading` 18, `text`         — on its OWN line
  *   body      `default` 16/24, `textSecondary`
  *   evidence  `small` 14 italic, `textSecondary`
  *
@@ -68,7 +68,7 @@ export function GuideBody({ sections }: { sections: readonly GuideSection[] }) {
     <View style={styles.body}>
       {sections.map((section) => (
         <View key={section.heading} style={styles.section}>
-          <ThemedText type="defaultSemiBold">{section.heading}</ThemedText>
+          <ThemedText type="heading" accessibilityRole="header">{section.heading}</ThemedText>
           <ThemedText type="default" themeColor="textSecondary">
             {section.body}
           </ThemedText>

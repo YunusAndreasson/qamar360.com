@@ -14,7 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { StatCard, StatCardHeader } from '@/components/stat-card';
 import { ThemedText } from '@/components/themed-text';
 import { Duration, Ease, PageEnter } from '@/constants/motion';
-import { Radius, Spacing } from '@/constants/theme';
+import { ChartStroke, Radius, Spacing } from '@/constants/theme';
 import { useLatestRef } from '@/hooks/use-latest-ref';
 import type { RecordSeries, SeriesPoint } from '@/hooks/use-progress';
 import { useTheme } from '@/hooks/use-theme';
@@ -462,7 +462,7 @@ export function LifetimeCard({ series }: { series: RecordSeries }) {
                 x2={width - BOX.padX}
                 y2={BASELINE_Y}
                 stroke={theme.accentTrack}
-                strokeWidth={1}
+                strokeWidth={ChartStroke.baseline}
               />
 
               {settledPaths.area ? <Path d={settledPaths.area} fill={`url(#${areaFillId})`} /> : null}
@@ -486,7 +486,7 @@ export function LifetimeCard({ series }: { series: RecordSeries }) {
                 <AnimatedPath
                   d={settledPaths.line}
                   stroke={theme.accent}
-                  strokeWidth={2.5}
+                  strokeWidth={ChartStroke.trend}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"

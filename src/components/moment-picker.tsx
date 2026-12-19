@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { FieldLabel } from '@/components/field-label';
@@ -6,6 +7,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { DenseLabelScale, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { momentCellWidth } from '@/lib/form-grid';
 import { MOMENT_GROUPS, MOMENTS, type MomentKey } from '@/lib/moments';
 
 /**
@@ -27,15 +29,19 @@ export function MomentPicker({
   onChange: (value: MomentKey | null) => void;
 }) {
   const theme = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  // Native sheets can be narrower than the window. Measure one grid for all groups.
+  const [gridWidth, setGridWidth] = useState<number>();
+  const cellWidth = momentCellWidth(gridWidth ?? width - Spacing.four * 2, fontScale);
   return (
     <>
       <ThemedText type="small" themeColor="textSecondary" style={styles.lede}>
         What comes right before this stack? (Optional)
       </ThemedText>
-      {MOMENT_GROUPS.map((group) => (
+      {MOMENT_GROUPS.map((group, index) => (
         <View key={group.key}>
           <FieldLabel style={styles.label}>{group.title}</FieldLabel>
-          <View style={styles.grid}>
+          <View style={styles.grid} onLayout={index === 0 ? (e) => setGridWidth(e.nativeEvent.layout.width) : undefined}>
             {group.moments.map((key) => {
               const selected = value === key;
               const tint = selected ? theme.accent : theme.textSecondary;
@@ -50,18 +56,14 @@ export function MomentPicker({
                   style={[
                     styles.cell,
                     {
+                      width: cellWidth,
                       backgroundColor: selected ? theme.accentSubtle : theme.backgroundElement,
                       borderColor: selected ? theme.accent : theme.border,
                     },
                   ]}>
                   <AppIcon name={MOMENTS[key].icon} size={22} color={tint} />
-                  {/* Two lines, not one: every cell names a completed deed ("Prayed Maghrib",
-                      "Woke in the night") and a name that says what it means is worth more than
-                      one that fits a box — truncating these back to "Prayed Mag…" would undo
-                      exactly what the label is for. */}
                   <ThemedText
                     type="smallCompact"
-                    numberOfLines={2}
                     maxFontSizeMultiplier={DenseLabelScale}
                     style={[styles.cellLabel, { color: tint }]}>
                     {MOMENTS[key].label}
@@ -83,18 +85,13 @@ const styles = StyleSheet.create({
   // Sits above the first group's own marginTop, so the lede belongs to the picker as a whole
   // rather than to the prayers block under it.
   lede: { marginTop: Spacing.four },
-  label: { marginTop: Spacing.four },
+  label: { marginTop: Spacing.medium },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
-  // Four uniform columns: fixed basis + a capped grow, so a short last row (3 life moments,
-  // 2 trailing prayers) keeps the same cell width as a full one instead of stretching ragged.
   cell: {
-    flexBasis: '22%',
-    flexGrow: 1,
-    maxWidth: '23.5%',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,
-    paddingVertical: Spacing.three,
+    paddingVertical: Spacing.medium,
     paddingHorizontal: Spacing.one,
     borderRadius: Radius.control,
     borderWidth: StyleSheet.hairlineWidth,

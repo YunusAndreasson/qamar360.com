@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: Spacing.medium,
     minHeight: 48, // Android's Material minimum tap target (also clears iOS's 44pt)
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,

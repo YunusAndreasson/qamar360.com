@@ -47,7 +47,7 @@ export function SelectablePill({ selected, label, textType = 'smallBold', style,
     { backgroundColor: selected ? theme.accentSubtle : theme.backgroundElement, borderColor: selected ? theme.accent : theme.border },
     style,
   ];
-  // Every call site gives the pill a fixed shape — a 40pt weekday circle, a grid cell, a flex
+  // Every call site gives the pill a fixed shape — a weekday circle, a grid cell, a flex
   // segment — so the label has a box it must stay inside. Capped at `DenseLabelScale` and clamped
   // to one line for the same reason `Segmented`'s is: a three-letter weekday at 200% text would
   // otherwise wrap out of a circle it can't grow.

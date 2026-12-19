@@ -74,9 +74,9 @@ function TaskRowBase({ task, disabled, today, onToggle, onEdit, onDelete }: Prop
           <CompletionRing complete={done} size={24} strokeWidth={2} />
         </View>
         <View style={styles.text}>
-          {/* Done wears `textDisabled`, the day's one "done" tone, as the acts and the stackless
+          {/* Done wears `textCompleted`, the day's one "done" tone, as the acts and the stackless
               habits already do. Clamped at two lines like every other free-text row. */}
-          <ThemedText type="rowTitle" numberOfLines={2} style={{ color: done ? theme.textDisabled : theme.text }}>
+          <ThemedText type="rowTitle" numberOfLines={2} style={{ color: done ? theme.textCompleted : theme.text }}>
             {task.title}
           </ThemedText>
           {/* Only when it has come forward from an earlier day. A note of where it came from —

@@ -13,7 +13,7 @@ import { ORBIT_GLYPH, ORBIT_GLYPH_STROKE, ORBIT_GLYPH_TEXT_SCALE, OrbitMark } fr
 import { StatCard, StatCardHeader } from '@/components/stat-card';
 import { ThemedText } from '@/components/themed-text';
 import { Duration, Spring } from '@/constants/motion';
-import { Disabled, FontWeight, Pressed, Spacing } from '@/constants/theme';
+import { FontWeight, Pressed, Spacing, TouchTarget } from '@/constants/theme';
 import type { RecordSeries } from '@/hooks/use-progress';
 import { useTheme } from '@/hooks/use-theme';
 import { hijriParts } from '@/lib/dates';
@@ -23,9 +23,6 @@ import { formatDegrees } from '@/lib/progress-format';
 
 /** Six months to a row: Muḥarram to Jumādā al-Thānī, then Rajab to Dhū al-Ḥijjah. */
 const PER_ROW = 6;
-/** Above and below a month's orbit, inside its cell: the week bar's day padding. */
-const CELL_PAD = Spacing.one + Spacing.half;
-const CELL_HEIGHT = ORBIT_GLYPH + CELL_PAD * 2;
 const ROW_GAP = Spacing.one;
 /** The light inside a picked month's orbit: the ring's interior, standing a hair in from the stroke. */
 const DISC = ORBIT_GLYPH - ORBIT_GLYPH_STROKE * 2 - Spacing.half;
@@ -145,8 +142,7 @@ function MonthCell({
   const theme = useTheme();
   const running = month.phase === 'running';
   const ramadan = index === RAMADAN;
-  // A month that asked nothing, or has not come yet, rests dimmed, as the days ahead do in the week
-  // bar; picked, it comes up to full so the name in the caption has a month to belong to.
+  // Months without data are still selectable. Keep the numeral readable and the disc neutral.
   const quiet = month.rate === null;
   const light = month.kept ? theme.complete : quiet ? theme.text : theme.accent;
   return (
@@ -155,7 +151,7 @@ function MonthCell({
       accessibilityRole="button"
       accessibilityLabel={monthAccessibilityLabel(month, year)}
       accessibilityState={{ selected }}
-      style={({ pressed }) => [styles.cell, pressed && styles.pressed, quiet && !selected && styles.dim]}>
+      style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
       <View style={styles.orbit}>
         <MonthLight on={selected} color={light} tint={quiet ? DISC_TINT_NEUTRAL : DISC_TINT} />
         <View style={StyleSheet.absoluteFill}>
@@ -215,10 +211,9 @@ const styles = StyleSheet.create({
   captionValue: { fontVariant: ['tabular-nums'] },
   grid: { gap: ROW_GAP },
   row: { flexDirection: 'row' },
-  cell: { flex: 1, height: CELL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  cell: { flex: 1, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },
   orbit: { width: ORBIT_GLYPH, height: ORBIT_GLYPH, alignItems: 'center', justifyContent: 'center' },
   disc: { position: 'absolute', width: DISC, height: DISC, borderRadius: DISC / 2 },
   strong: { fontWeight: FontWeight.semibold },
   pressed: { opacity: Pressed.dim },
-  dim: { opacity: Disabled },
 });

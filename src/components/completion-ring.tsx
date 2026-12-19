@@ -41,9 +41,8 @@ const checkLengthFor = (size: number) =>
  * clock, so a tick and a seal are visibly the same motion at different lengths.
  *
  * Open is a hollow ring in `text` — the same tone as the title it sits beside, so an unfinished unit
- * reads as one bright thing (the row's press highlight shows through it). At rest, done does NOT
- * stay lit: the ring closes around a small check, both in `textDisabled` — the exact muted tone of
- * the receded label beside it — so a finished unit recedes as one quiet thing. A check, not a
+ * reads as one bright thing. At rest the outline recedes, leaving a small gold check.
+ * A check, not a
  * filled dot: ring-with-dot reads as a radio button's "selected", and a solid disc reads as a moon
  * (which belongs to Progress).
  *
@@ -247,14 +246,14 @@ export function CompletionRing({
         cx={radius}
         cy={radius}
         r={ringRadius}
-        stroke={theme.textDisabled}
+        stroke={theme.controlTrack}
         strokeWidth={strokeWidth}
         animatedProps={quietProps}
         fill="none"
       />
       <AnimatedPath
         d={checkPath}
-        stroke={theme.textDisabled}
+        stroke={theme.complete}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
