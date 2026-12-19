@@ -16,7 +16,7 @@ export const RING_STROKE = 16;
 // The moon fills the orbit's interior exactly as a day-grid cell fills its ring
 // (disc = box − 3×stroke, leaving a stroke/2 gap to the ring). 232 − 3×16 = 184. The size is
 // DERIVED, so raising RING_STROKE to give the band enough ink to read as a gauge is what shrank it.
-const MOON_SIZE = ORBIT_SIZE - RING_STROKE * 3;
+export const MOON_SIZE = ORBIT_SIZE - RING_STROKE * 3;
 // The halo's star radiates past the orbit into the card, and fixes the canvas: everything else is
 // drawn inside it. The orbit card's bottom inset makes room for its lowest rays.
 const HALO_SIZE = 330;
@@ -84,8 +84,6 @@ type OrbitDrawingProps = {
   glintStart: AnimatedProp<number>;
   glintEnd: AnimatedProp<number>;
   glintOpacity: AnimatedProp<number>;
-  /** The moon's slow breath. */
-  moonGlow: AnimatedProp<number>;
 };
 
 /**
@@ -126,7 +124,6 @@ export function OrbitDrawing({
   glintStart,
   glintEnd,
   glintOpacity,
-  moonGlow,
 }: OrbitDrawingProps) {
   const tail = mixHex(colors.track, colors.head, TAIL_SHARE);
   return (
@@ -210,7 +207,6 @@ export function OrbitDrawing({
         light={colors.moonlight}
         night={colors.moonNight}
         aura
-        glow={moonGlow}
       />
     </Group>
   );

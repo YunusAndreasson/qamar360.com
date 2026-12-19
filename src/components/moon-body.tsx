@@ -10,7 +10,6 @@ import {
   useImage,
   type SkImage,
   vec,
-  type AnimatedProp,
 } from '@shopify/react-native-skia';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -147,9 +146,6 @@ type MoonBodyProps = {
   night: string;
   /** Glow into the sky round the lit limb. Needs room past the disc, so not on a moon-sized canvas. */
   aura?: boolean;
-  /** A slow luminance dip for a moon that breathes. It dims the sunlight, never the backing, so
-   *  the moon stays an opaque object while it does. */
-  glow?: AnimatedProp<number>;
 };
 
 /**
@@ -181,7 +177,6 @@ export function MoonSurface({
   light,
   night,
   aura = false,
-  glow = 1,
 }: MoonBodyProps & { surface: SkImage | null }) {
   const r = size / 2;
   const uniforms = {
@@ -214,7 +209,7 @@ export function MoonSurface({
       ) : null}
       <Circle cx={cx} cy={cy} r={r} color={night} />
       {surface ? (
-        <Circle cx={cx} cy={cy} r={r} opacity={glow}>
+        <Circle cx={cx} cy={cy} r={r}>
           <Shader source={MOON_SHADER} uniforms={uniforms}>
             {texture}
           </Shader>
