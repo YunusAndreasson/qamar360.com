@@ -30,7 +30,7 @@ export function MomentPicker({
   return (
     <>
       <ThemedText type="small" themeColor="textSecondary" style={styles.lede}>
-        The stack runs right after this.
+        What comes right before this stack? (Optional)
       </ThemedText>
       {MOMENT_GROUPS.map((group) => (
         <View key={group.key}>
@@ -73,8 +73,7 @@ export function MomentPicker({
         </View>
       ))}
       <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
-        Pick one, or none. The stack wears its icon. A time
-        can’t remind you of anything: anchor to something you already do, and the acts come with it.
+        {value === null ? 'The stack uses the selected icon.' : 'Tap the selected moment again to clear it.'}
       </ThemedText>
     </>
   );

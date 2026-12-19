@@ -154,7 +154,6 @@ export default function StackLibraryScreen() {
         <SettingsRow
           icon="add"
           label="Your own stack"
-          sublabel="Choose a moment, then add your acts"
           onPress={goCreateStack}
           showChevron
         />

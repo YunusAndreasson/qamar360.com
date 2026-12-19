@@ -98,7 +98,6 @@ export default function ExchangeLibraryScreen() {
         <SettingsRow
           icon="add"
           label="Your own exchange"
-          sublabel="The moment, and what you do instead"
           onPress={goCreateExchange}
           showChevron
         />

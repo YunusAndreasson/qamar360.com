@@ -245,9 +245,7 @@ export default function SettingsScreen() {
         <ThemeSegmented />
       </View>
 
-      {/* The calendar — the setting that changes what a date *means*. It defaults to the app's own
-          reckoning, and says plainly what else it moves. */}
-      <SettingsSection title="The day" footer="The Hijri date also moves habits scheduled on Hijri days.">
+      <SettingsSection title="The day">
         <SettingsRow
           icon="calendar"
           label="Hijri date"
@@ -265,13 +263,7 @@ export default function SettingsScreen() {
         // "Notifications", not "Lunar updates": the section's first row already says that, and a
         // caption that repeats its only row's label names nothing.
         title="Notifications"
-        footer={
-          notificationsAvailable
-            ? nextUpdate
-              ? `Next · ${nextUpdate}`
-              : 'New moon, first quarter, full moon, last quarter.'
-            : undefined
-        }>
+        footer={nextUpdate ? `Next · ${nextUpdate}` : undefined}>
         {notificationsAvailable ? (
           <SettingsRow
             icon="moon"

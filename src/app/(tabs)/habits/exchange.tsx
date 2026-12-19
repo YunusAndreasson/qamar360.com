@@ -116,7 +116,7 @@ export default function ExchangeFormScreen() {
           "instead of soft drinks · sitting down to eat". The WHEN placeholder is the bare moment,
           not "when I sit down to eat" — the label already says when, and the day's row is read
           tired, where a leading "when I" on every exchange is a third of the line spent on
-          grammar. The hint asks for the same brevity in words. */}
+          grammar. */}
       <FormField
         label="When"
         value={cue}
@@ -128,7 +128,6 @@ export default function ExchangeFormScreen() {
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => insteadOfRef.current?.focus()}
-        hint="A moment you would notice arriving, in a few words."
       />
 
       <FormField
@@ -142,7 +141,6 @@ export default function ExchangeFormScreen() {
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => nameRef.current?.focus()}
-        hint="Named so you recognise the moment. This is not what gets tracked."
       />
 
       {/* Past tense, like every habit name in the app: it is read at the moment of ticking, and
@@ -160,7 +158,7 @@ export default function ExchangeFormScreen() {
         // Exchanges and loose habits sit side by side on Today, so "habit" is the word that covers
         // whichever one already holds this name.
         error={isDuplicate ? 'You already have a habit by that name.' : undefined}
-        hint={isDuplicate ? undefined : 'Something actually to hand in that moment.'}
+        hint="Only the replacement habit is tracked."
       />
 
       <FieldLabel>Repeat</FieldLabel>

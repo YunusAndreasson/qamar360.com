@@ -15,13 +15,6 @@ import { ensurePermission, markLunarUpdatesOffered, permissionGranted, setLunarU
 /** A representative month, purely so the four moons are drawn at the shapes they'll arrive at. */
 const SAMPLE_MONTH_LENGTH = 30;
 
-const WHAT_ARRIVES: Record<number, string> = {
-  1: 'A new month begins',
-  8: 'A quarter of the way',
-  15: 'Halfway: the White Days',
-  22: 'The final stretch',
-};
-
 /**
  * What the four lunar updates are, shown before the OS ever asks.
  *
@@ -69,26 +62,23 @@ export function LunarUpdatesSheet({ source }: { source: PermissionSource }) {
   };
 
   return (
-    <FormSheet title="Four nights a lunar month" subtitle="At each quarter of the moon, and nothing else">
+    <FormSheet title="Lunar updates" subtitle="Four notifications per lunar month">
       <View style={styles.rows}>
         {MILESTONE_DAYS.map((day) => {
           const { label, illumination, waxing } = phaseOf(day, SAMPLE_MONTH_LENGTH);
           return (
             <View key={day} style={styles.row}>
               <MoonPhase illumination={illumination} waxing={waxing} size={28} />
-              <View style={styles.rowText}>
-                <ThemedText type="rowTitle">{label}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {WHAT_ARRIVES[day]}
-                </ThemedText>
-              </View>
+              <ThemedText type="rowTitle" style={styles.rowText}>
+                {label} · Day {day}
+              </ThemedText>
             </View>
           );
         })}
       </View>
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        Each one says where the month stands, in degrees, and opens Progress. No daily reminders.
+        Notifications may show your progress in degrees. Tap to open Progress.
       </ThemedText>
 
       <AppButton onPress={() => void allow()} busy={asking}>
@@ -106,6 +96,6 @@ export function LunarUpdatesSheet({ source }: { source: PermissionSource }) {
 const styles = StyleSheet.create({
   rows: { gap: Spacing.three, paddingHorizontal: Spacing.one },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  rowText: { flex: 1, gap: Spacing.half },
+  rowText: { flex: 1 },
   note: { paddingHorizontal: Spacing.one },
 });

@@ -17,14 +17,14 @@ export default function AddMenuScreen() {
         <SectionLabel>Repeating</SectionLabel>
         <SheetActions actions={[
           { icon: 'stack', label: 'Stack', sublabel: 'A routine with several habits', onPress: () => router.replace('/habits/stack-library') },
-          { icon: 'repeat', label: 'Habit', sublabel: 'One activity to repeat', onPress: () => router.replace('/habits/discover') },
+          { icon: 'repeat', label: 'Habit', onPress: () => router.replace('/habits/discover') },
           { icon: 'exchange', label: 'Exchange', sublabel: 'Replace an unwanted habit', onPress: () => router.replace('/habits/exchange-library') },
         ]} />
       </View>
       <View style={styles.group}>
         <SectionLabel>One-off</SectionLabel>
         <SheetActions actions={[
-          { icon: 'task', label: 'To-do', sublabel: 'Something to do today', onPress: () => router.dismissTo({ pathname: '/habits', params: { compose: 'task' } }) },
+          { icon: 'task', label: 'To-do for today', onPress: () => router.dismissTo({ pathname: '/habits', params: { compose: 'task' } }) },
         ]} />
       </View>
     </FormSheet>
