@@ -102,5 +102,10 @@
     "release:android": "./scripts/release.sh android",
     "release:all": "./scripts/release.sh all"
   },
-  "private": true
+  "private": true,
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
+  }
 }
