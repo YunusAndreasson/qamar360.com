@@ -9,6 +9,7 @@ export type Card = {
   detail: string;
   date: string;
   image?: string;
+  sky?: { background: string; compact?: string; wide?: string };
   wide?: boolean;
   colors?: { dark: Ink; light: Ink };
 };

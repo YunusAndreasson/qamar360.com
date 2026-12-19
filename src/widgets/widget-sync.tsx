@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useDayRecord } from '@/hooks/use-day-record';
@@ -12,7 +12,7 @@ import { computeMonthSummary } from '@/lib/progress';
 import { sunsetOn } from '@/lib/sun';
 
 import { dailyReading, orbitReading } from './model';
-import { bindWidgets, publishMoon, publishProgress, scheduleWidgets } from './publisher';
+import { publishProgress, refreshWidgets, scheduleWidgets } from './publisher';
 
 function failed(error: unknown) {
   if (__DEV__) console.warn('Widget refresh failed', error);
@@ -32,10 +32,11 @@ export function useWidgetCalendar() {
       const { lat, lon } = deviceLocation();
       const sunset = sunsetOn(day, lat, lon);
       const next = sunset && sunset > now ? sunset : localDate(addDaysISO(day, 1));
-      timer = setTimeout(refresh, next.getTime() - now.getTime() + 100);
+      const delay = next.getTime() - now.getTime() + 100;
+      // Android has snapshots only. Keep an open app in step with the hourly worker.
+      timer = setTimeout(refresh, Platform.OS === 'android' ? Math.min(delay, 3600000) : delay);
       try {
-        bindWidgets(id);
-        void publishMoon().catch(failed);
+        void refreshWidgets(id).catch(failed);
       } catch (error) {
         failed(error);
       }

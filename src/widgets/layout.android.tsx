@@ -1,20 +1,26 @@
-import { Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
+import { Box, Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
 import { background, cornerRadius, fillMaxSize, height, openURL, paddingAll, size, width } from '@expo/ui/jetpack-compose/modifiers';
-import { createWidget, type WidgetEnvironment } from 'expo-widgets';
+import { createWidget } from 'expo-widgets';
 
 import { samples, type Card } from './card';
 
-const layout = (p: Card, env: WidgetEnvironment) => {
+const layout = (p: Card) => {
   'widget';
-  const ink = p.colors?.[env.colorScheme ?? 'dark'] ?? {
-    background: '#060910', text: '#F5F6F8', secondary: '#B1BBC9', accent: '#89C2E3',
+  const ink = p.colors?.dark ?? {
+    background: '#060910', text: '#ECEEF2', secondary: '#AEB3BD', accent: '#89C2E3',
   };
-  const root = [fillMaxSize(), cornerRadius(24), background(ink.background), paddingAll(8), openURL(p.url)];
-  const side = p.wide ? 92 : 56;
+  const root = [fillMaxSize(), cornerRadius(24), background(p.sky?.background ?? ink.background), openURL(p.url)];
+  const sky = p.wide ? p.sky?.wide : p.sky?.compact;
+  const moon = p.kind === 'moon';
+  const solo = moon && !p.wide && !!p.image;
+  const content = [fillMaxSize(), paddingAll(8)];
+  const side = moon ? 100 : p.wide ? 92 : 56;
   const art = p.image ? (
-    <Image source={{ uri: p.image }} contentDescription={null} modifiers={[size(side, side)]} />
+    <Image source={{ uri: p.image }} contentScale="fit"
+      contentDescription={solo ? p.title + ', ' + p.value : moon ? p.title : null}
+      modifiers={solo ? [fillMaxSize(), paddingAll(16)] : [size(side, side)]} />
   ) : null;
-  const title = (
+  const title = moon ? null : (
     <Text maxLines={1} color={ink.secondary} style={{ fontSize: p.wide ? 14 : 12 }}>{p.title}</Text>
   );
   const value = (
@@ -24,27 +30,29 @@ const layout = (p: Card, env: WidgetEnvironment) => {
     </Text>
   );
   const stamp = <Text maxLines={1} color={ink.secondary} style={{ fontSize: 12 }}>{p.date}</Text>;
-  if (p.wide) {
-    return (
-      <Row modifiers={root} verticalAlignment="center" horizontalArrangement="center">
-        {art}
-        {art ? <Spacer modifiers={[width(16)]} /> : null}
-        <Column horizontalAlignment="start">
-          {title}
-          {value}
-          {p.detail ? <Text color={ink.accent} maxLines={2} style={{ fontSize: 13 }}>{p.detail}</Text> : null}
-          {p.date ? stamp : null}
-        </Column>
-      </Row>
-    );
-  }
   return (
-    <Column modifiers={root} horizontalAlignment="center" verticalArrangement="center">
-      {art}
-      {art ? <Spacer modifiers={[height(3)]} /> : null}
-      {value}
-      {p.date ? stamp : title}
-    </Column>
+    <Box modifiers={root} contentAlignment="center">
+      {sky ? <Image source={{ uri: sky }} contentDescription={null} contentScale="fillBounds" modifiers={[fillMaxSize()]} /> : null}
+      {solo ? art : p.wide ? (
+        <Row modifiers={content} verticalAlignment="center" horizontalArrangement="center">
+          {art}
+          {art ? <Spacer modifiers={[width(16)]} /> : null}
+          <Column horizontalAlignment="start">
+            {title}
+            {value}
+            {p.detail ? <Text color={ink.accent} maxLines={2} style={{ fontSize: 13 }}>{p.detail}</Text> : null}
+            {p.date ? stamp : null}
+          </Column>
+        </Row>
+      ) : (
+        <Column modifiers={content} horizontalAlignment="center" verticalArrangement="center">
+          {art}
+          {art ? <Spacer modifiers={[height(3)]} /> : null}
+          {value}
+          {p.date ? stamp : title}
+        </Column>
+      )}
+    </Box>
   );
 };
 

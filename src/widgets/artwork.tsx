@@ -1,10 +1,15 @@
-import { BlurMask, Circle, drawAsImage, Group, loadData, Path, Skia, SweepGradient, vec, type SkImage } from '@shopify/react-native-skia';
+import {
+  BlurMask, Circle, drawAsImage, Group, LinearGradient, loadData, Path, RadialGradient, Rect, Skia,
+  SweepGradient, vec, type SkImage,
+} from '@shopify/react-native-skia';
 import { Directory, File } from 'expo-file-system';
 import { widgetsDirectory } from 'expo-widgets';
 
 import { MoonSurface, NEAR_SIDE } from '@/components/moon-body';
 import { Colors } from '@/constants/theme';
 import { mixHex } from '@/lib/color';
+
+import { skies, skyStars, type Sky } from './sky';
 
 import type { Reading } from './model';
 
@@ -20,7 +25,7 @@ export async function artwork({ card, phase, fraction }: Reading): Promise<strin
   const arc = fraction === undefined ? -1 : Math.round(fraction * 10000);
   // Reuse Orbit's artwork and its account-change cleanup for personal Moon rings.
   const kind = card.kind === 'moon' && fraction !== undefined ? 'orbit' : card.kind;
-  const name = `qamar-2-${kind}-${light}-${phase?.waxing ? 'w' : 'e'}-${arc}.png`;
+  const name = `qamar-3-${kind}-${light}-${phase?.waxing ? 'w' : 'e'}-${arc}.png`;
   const file = new File(widgetsDirectory, name);
   if (file.exists && file.size) return file.uri;
   const colors = Colors.dark;
@@ -68,6 +73,12 @@ export async function artwork({ card, phase, fraction }: Reading): Promise<strin
         <Path path="M 99 161 L 142 204 L 222 117" style="stroke" strokeWidth={17}
           strokeCap="round" strokeJoin="round" color={accent} />
       ) : <Circle cx={C} cy={C} r={13} color={accent} />}
+      {/* Fade the unringed moon's halo from the lunar limb to the image edge. */}
+      {phase && fraction === undefined ? (
+        <Rect x={0} y={0} width={SIZE} height={SIZE} blendMode="dstIn">
+          <RadialGradient c={center} r={C} colors={['#FFFFFFFF', '#FFFFFF00']} positions={[142 / C, 1]} />
+        </Rect>
+      ) : null}
     </Group>,
     { width: SIZE, height: SIZE },
   );
@@ -89,4 +100,42 @@ export function pruneArtwork(clearPersonal = false) {
     const age = Date.now() - (file.lastModified ?? Date.now());
     if ((personal && clearPersonal) || age > (personal ? 2 : 10) * 86400000) file.delete();
   }
+}
+
+// These fourteen small backgrounds contain no user data. Keep them separate from
+// qamar-* so account changes and progress cleanup never invalidate a timeline.
+async function drawSky(sky: Sky, wide: boolean) {
+  if (!widgetsDirectory) return;
+  const width = wide ? 640 : 320;
+  const file = new File(widgetsDirectory, `sky-${wide ? 1 : 2}-${sky}-${width}.png`);
+  if (file.exists && file.size) return file.uri;
+  const image = await drawAsImage(
+    <Group>
+      <Rect x={0} y={0} width={width} height={SIZE}>
+        <LinearGradient start={vec(0, 0)} end={vec(0, SIZE)} colors={skies[sky].colors} />
+      </Rect>
+      {skyStars(sky, wide).map(({ x, y, r, opacity }) => (
+        <Circle key={x} cx={x} cy={y} r={r} opacity={opacity} color="#E4F2FC" />
+      ))}
+    </Group>,
+    { width, height: SIZE },
+  );
+  if (!image) return;
+  try {
+    await file.write(image.encodeToBytes());
+    return file.uri;
+  } finally {
+    image.dispose();
+  }
+}
+
+const pending = new Map<Sky, Promise<{ compact?: string; wide?: string }>>();
+export function skyArtwork(sky: Sky) {
+  const drawing = pending.get(sky);
+  if (drawing) return drawing;
+  const result = Promise.all([drawSky(sky, false), drawSky(sky, true)])
+    .then(([compact, wide]) => ({ compact, wide }))
+    .finally(() => pending.delete(sky));
+  pending.set(sky, result);
+  return result;
 }
