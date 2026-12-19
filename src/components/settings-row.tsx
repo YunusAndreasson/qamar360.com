@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { AppSwitch } from '@/components/app-switch';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
 import { Disabled, Spacing } from '@/constants/theme';
@@ -70,15 +71,9 @@ export function SettingsRow({
         ) : null}
       </View>
       {switchValue !== undefined ? (
-        // No app haptic here: a `Switch` is a native control and the OS already vibrates for it
+        // No app haptic here: a switch is a native control and the OS already vibrates for it
         // (see the haptics vocabulary).
-        <Switch
-          value={switchValue}
-          onValueChange={onSwitchChange}
-          trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
-          ios_backgroundColor={theme.backgroundSelected}
-          accessibilityLabel={label}
-        />
+        <AppSwitch value={switchValue} onValueChange={(next) => onSwitchChange?.(next)} label={label} />
       ) : busy ? (
         <ActivityIndicator color={iconColor} />
       ) : value || showChevron ? (
