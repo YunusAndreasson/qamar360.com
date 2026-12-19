@@ -7,6 +7,13 @@ import { Face } from '@/constants/theme';
 const LIQUID_GLASS = isLiquidGlassAvailable();
 
 /**
+ * Whether a header's buttons are the navigation bar's own items (`Stack.Toolbar`) rather than
+ * views placed in it. iOS only: there the system draws them, in Liquid Glass from iOS 26. An
+ * Android toolbar item takes an image and no label, and the app's glyphs are a font.
+ */
+export const NATIVE_TOOLBAR = Platform.OS === 'ios';
+
+/**
  * Options for a tab's root screen so the stack's fixed sky (painted by `TabStack`) shows
  * through it: a transparent content background. The screen's scroll view must also be
  * transparent (AppScreen `transparent`, or a transparent list) — and stays the screen's first

@@ -6,7 +6,7 @@ import { AppButton } from '@/components/app-button';
 import { AppIcon } from '@/components/app-icon';
 import { FieldLabel } from '@/components/field-label';
 import { FormField } from '@/components/form-field';
-import { formHeaderActions } from '@/components/form-header-actions';
+import { FormHeaderActions } from '@/components/form-header-actions';
 import { FormScreen } from '@/components/form-screen';
 import { Segmented } from '@/components/segmented';
 import { SelectablePill } from '@/components/selectable-pill';
@@ -220,10 +220,10 @@ export function HabitEditorForm({
           // (the card rows, the options sheet, Discover) — and "habit" when it stands on its own,
           // matching the "+" menu's card. Sentence case, like every other title in this stack.
           title: `${isNew ? 'New' : 'Edit'} ${noun}`,
-          // A new one is created, an existing one saved — the verb every editor uses for each.
-          ...formHeaderActions({ onCancel: onClose, onSave: save, canSave, saveLabel: isNew ? 'Create' : 'Save' }),
         }}
       />
+      {/* A new one is created, an existing one saved — the verb every editor uses for each. */}
+      <FormHeaderActions onCancel={onClose} onSave={save} canSave={canSave} saveLabel={isNew ? 'Create' : 'Save'} />
 
       {/* Name */}
       <FormField

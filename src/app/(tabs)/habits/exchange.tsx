@@ -5,7 +5,7 @@ import { StyleSheet, type TextInputInstance } from 'react-native';
 import { AppButton } from '@/components/app-button';
 import { FieldLabel } from '@/components/field-label';
 import { FormField } from '@/components/form-field';
-import { formHeaderActions } from '@/components/form-header-actions';
+import { FormHeaderActions } from '@/components/form-header-actions';
 import { FormScreen } from '@/components/form-screen';
 import { GuideLink } from '@/components/guide-link';
 import { WeekdayPicker } from '@/components/weekday-picker';
@@ -108,9 +108,9 @@ export default function ExchangeFormScreen() {
         options={{
           // Sentence case, like every other title in this stack ("New act", "New stack").
           title: isNew ? 'New exchange' : 'Edit exchange',
-          ...formHeaderActions({ onCancel: () => router.back(), onSave: save, canSave, saveLabel: isNew ? 'Create' : 'Save' }),
         }}
       />
+      <FormHeaderActions onCancel={() => router.back()} onSave={save} canSave={canSave} saveLabel={isNew ? 'Create' : 'Save'} />
 
       {/* Lowercase placeholders throughout: the row renders these mid-sentence, inside
           "instead of soft drinks · sitting down to eat". The WHEN placeholder is the bare moment,

@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { FormField } from '@/components/form-field';
-import { formHeaderActions } from '@/components/form-header-actions';
+import { FormHeaderActions } from '@/components/form-header-actions';
 import { FormScreen } from '@/components/form-screen';
 import { MomentPicker } from '@/components/moment-picker';
 import { useBackIfStale } from '@/hooks/use-back-if-stale';
@@ -51,12 +51,8 @@ export default function StackRenameScreen() {
 
   return (
     <FormScreen>
-      <Stack.Screen
-        options={{
-          title: 'Edit stack',
-          ...formHeaderActions({ onCancel: () => router.back(), onSave: save, canSave }),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Edit stack' }} />
+      <FormHeaderActions onCancel={() => router.back()} onSave={save} canSave={canSave} />
 
       <FormField
         label="Name"

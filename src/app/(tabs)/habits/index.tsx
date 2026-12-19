@@ -49,6 +49,7 @@ import {
 } from '@/lib/drag-order';
 import { isExchange } from '@/lib/exchange';
 import { haptics } from '@/lib/haptics';
+import { NATIVE_TOOLBAR } from '@/lib/header-options';
 import { phaseOn } from '@/lib/lunar-phase';
 import { momentBand, momentOf } from '@/lib/moments';
 import { refusedStacks } from '@/lib/names';
@@ -595,44 +596,73 @@ export default function HabitsScreen() {
     [moveEntryForA11y],
   );
 
+  // Days are picked from the week bar at the top of the list, which swipes back as far as a day
+  // can be reached; there is no calendar (2026-10-17). What the header keeps is the way home: off
+  // today, one tap back to it, where it can't be scrolled away — the job the calendar sheet's
+  // "Back to today" line did.
+  const backToTodayLabel = `Back to today, showing ${viewDateTitle(viewDate, today)}`;
+  const backToToday = () => {
+    haptics.selection();
+    setViewDate(today);
+  };
+  // One door to add: the sheet forks to four things you can start, repeating or one-off — hence
+  // the bare "Add", which is all this button can honestly promise. Nothing can be added over a day
+  // that never loaded: the write would fail unseen.
+  const canAdd = loading || !structureUnavailable;
+  const openAdd = () => router.push('/habits/add-menu');
+
   return (
     <>
       <Stack.Screen
         options={{
           title: viewDateTitle(viewDate, today),
           headerLargeTitleEnabled: true,
-          // Days are picked from the week bar at the top of the list, which swipes back as far as
-          // a day can be reached; there is no calendar (2026-10-17). What the header keeps is the
-          // way home: off today, one tap back to it, where it can't be scrolled away — the job the
-          // calendar sheet's "Back to today" line did.
-          headerLeft: isToday
-            ? undefined
-            : () => (
-                <HeaderTextButton
-                  label="Today"
-                  accessibilityLabel={`Back to today, showing ${viewDateTitle(viewDate, today)}`}
-                  onPress={() => {
-                    haptics.selection();
-                    setViewDate(today);
-                  }}
-                />
-              ),
-          headerRight: () =>
-            // Nothing can be added over a day that never loaded: the write would fail unseen.
-            !loading && structureUnavailable ? null : (
-            <HeaderActions>
-              {/* One door to add: the sheet forks to four things you can start, repeating or
-                  one-off — hence the bare "Add", which is all this button can honestly promise. */}
-              <HeaderIconButton
-                icon={Icons.add}
-                color={theme.accent}
-                accessibilityLabel="Add"
-                onPress={() => router.push('/habits/add-menu')}
-              />
-            </HeaderActions>
-          ),
+          ...(NATIVE_TOOLBAR
+            ? null
+            : {
+                headerLeft: isToday
+                  ? undefined
+                  : () => (
+                      <HeaderTextButton
+                        label="Today"
+                        accessibilityLabel={backToTodayLabel}
+                        onPress={backToToday}
+                      />
+                    ),
+                headerRight: () =>
+                  canAdd ? (
+                    <HeaderActions>
+                      <HeaderIconButton icon={Icons.add} color={theme.accent} accessibilityLabel="Add" onPress={openAdd} />
+                    </HeaderActions>
+                  ) : null,
+              }),
         }}
       />
+      {/* The same two actions as the bar's own items on iOS, where the system draws them (Liquid
+          Glass from iOS 26). Android keeps the views above: a toolbar item there takes an image
+          and no label, and "Today" is a word. */}
+      {NATIVE_TOOLBAR ? (
+        <>
+          <Stack.Toolbar placement="left">
+            <Stack.Toolbar.Button
+              hidden={isToday}
+              onPress={backToToday}
+              tintColor={theme.accent}
+              accessibilityLabel={backToTodayLabel}>
+              Today
+            </Stack.Toolbar.Button>
+          </Stack.Toolbar>
+          <Stack.Toolbar placement="right">
+            <Stack.Toolbar.Button
+              hidden={!canAdd}
+              icon={Icons.add.sf}
+              onPress={openAdd}
+              tintColor={theme.accent}
+              accessibilityLabel="Add"
+            />
+          </Stack.Toolbar>
+        </>
+      ) : null}
 
       {loading ? (
         // The week is up before the day has loaded: it needs only the date, and its orbits fill in

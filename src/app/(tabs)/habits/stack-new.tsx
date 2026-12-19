@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { FormField } from '@/components/form-field';
-import { formHeaderActions } from '@/components/form-header-actions';
+import { FormHeaderActions } from '@/components/form-header-actions';
 import { FormScreen } from '@/components/form-screen';
 import { GuideLink } from '@/components/guide-link';
 import { MomentPicker } from '@/components/moment-picker';
@@ -80,12 +80,8 @@ export default function StackNewScreen() {
 
   return (
     <FormScreen>
-      <Stack.Screen
-        options={{
-          title: 'New stack',
-          ...formHeaderActions({ onCancel: () => router.back(), onSave: save, canSave, saveLabel: 'Create' }),
-        }}
-      />
+      <Stack.Screen options={{ title: 'New stack' }} />
+      <FormHeaderActions onCancel={() => router.back()} onSave={save} canSave={canSave} saveLabel="Create" />
 
       <FormField
         label="Name"

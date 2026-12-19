@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 
-import { headerCloseAction } from '@/components/form-header-actions';
+import { closeOptions, closeToolbar } from '@/components/form-header-actions';
 import { TabStack } from '@/components/tab-stack';
 import { useTheme } from '@/hooks/use-theme';
 import { formSheetOptions, modalHeaderOptions, transparentScreen } from '@/lib/header-options';
@@ -21,6 +21,7 @@ export const unstable_settings = { anchor: 'index' };
 export default function HabitsStackLayout() {
   const theme = useTheme();
   const router = useRouter();
+  const close = () => router.back();
   return (
     <TabStack>
       {/* Transparent so the fixed sky behind the stack shows through the (transparent) list. */}
@@ -32,16 +33,18 @@ export default function HabitsStackLayout() {
           native modal sheet with a left-aligned Close, like Discover ("Add a habit") beside it. */}
       <Stack.Screen
         name="stack-library"
-        options={{ ...modalHeaderOptions(theme), title: 'Add a stack', headerLeft: headerCloseAction(() => router.back()) }}
-      />
+        options={{ ...modalHeaderOptions(theme), title: 'Add a stack', ...closeOptions(close) }}>
+        {closeToolbar(close)}
+      </Stack.Screen>
       {/* Add an act: search/filter the curated Sunnah library or create your own — a native
           modal sheet, with a native search bar and a left-aligned Close; the chips lead the list.
           The screen titles itself ("Add a habit", or "Add an act" with a `stackId`); this is
           the same words as the fallback, so the bar never flashes the route's name first. */}
       <Stack.Screen
         name="discover"
-        options={{ ...modalHeaderOptions(theme), title: 'Add a habit', headerLeft: headerCloseAction(() => router.back()) }}
-      />
+        options={{ ...modalHeaderOptions(theme), title: 'Add a habit', ...closeOptions(close) }}>
+        {closeToolbar(close)}
+      </Stack.Screen>
       {/* New / edit habit — a native modal sheet; Cancel/Save live in its nav bar. */}
       <Stack.Screen name="editor" options={modalHeaderOptions(theme)} />
       {/* A single act's or exchange's Stats (figures + graphs) — a pushed transparent screen so
@@ -74,9 +77,10 @@ export default function HabitsStackLayout() {
         options={{
           ...modalHeaderOptions(theme),
           title: 'Add an exchange',
-          headerLeft: headerCloseAction(() => router.back()),
-        }}
-      />
+          ...closeOptions(close),
+        }}>
+        {closeToolbar(close)}
+      </Stack.Screen>
       {/* New / edit exchange — a native modal sheet; Cancel/Save live in its nav bar. */}
       <Stack.Screen name="exchange" options={modalHeaderOptions(theme)} />
       {/* The exchange guide — the sibling of `stacking-info`, opened from the "New exchange" form. */}

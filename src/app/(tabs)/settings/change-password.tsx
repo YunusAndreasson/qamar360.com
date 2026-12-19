@@ -1,10 +1,10 @@
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, type TextInputInstance } from 'react-native';
 
 import { AppScreen } from '@/components/app-screen';
 import { FormField } from '@/components/form-field';
-import { headerSaveAction } from '@/components/form-header-actions';
+import { FormHeaderActions } from '@/components/form-header-actions';
 import { formContentStyle } from '@/components/form-screen';
 import { useToast } from '@/components/toast';
 import { useAuth } from '@/hooks/use-auth';
@@ -65,7 +65,7 @@ export default function ChangePasswordScreen() {
       automaticallyAdjustKeyboardInsets
       bottomInset={false}>
       {/* Title comes from the settings layout registration; only the live Save action is local. */}
-      <Stack.Screen options={{ headerRight: headerSaveAction(() => void save(), canSave) }} />
+      <FormHeaderActions onSave={() => void save()} canSave={canSave} />
 
       <FormField
         label="New password"
