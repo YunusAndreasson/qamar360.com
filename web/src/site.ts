@@ -11,6 +11,13 @@ export const Site = {
   github: 'https://github.com/YunusAndreasson',
   // The maker credit: the person who makes Qamar360, and his own site.
   maker: { name: 'Yunus Andreasson', url: 'https://andreassonphoto.com' },
+  // Where the app is on sale, per store (docs/website-plan.md, section 7). A store stays null until
+  // its listing is live: a badge that leads to a missing listing is a broken promise. The App Store
+  // listing (app id 6797297008) is in review since 2026-12-20.
+  stores: {
+    appStore: null as string | null,
+    googlePlay: 'https://play.google.com/store/apps/details?id=com.qamar360.app' as string | null,
+  },
 } as const
 
 /** The date the privacy policy, terms and support page last changed. */

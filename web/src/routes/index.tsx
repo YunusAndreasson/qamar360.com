@@ -18,8 +18,8 @@ import { Site } from '#/site'
  * prayer is the cue and the moon is the measure. Habit apps keep time with the phone; the Sunnah
  * keeps it by the sky. After that turn the page has two halves: the sun, whose prayers cue what you
  * do each day (stacks), and the moon, an orbit of the real moon that your kept acts fill to 360°.
- * Plan and pace rules: docs/website-plan.md. The app is in neither store yet, so the call to action
- * says it is coming and links nowhere it can't keep.
+ * Plan and pace rules: docs/website-plan.md. The call to action links only to the stores where the
+ * app is on sale (`Site.stores`) and says it is coming to the others.
  */
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -28,6 +28,28 @@ export const Route = createFileRoute('/')({
   }),
   component: Home,
 })
+
+/** The call to action: the official badge of each store the app is on sale in, and one quiet line
+ *  for the stores it is still coming to. */
+function GetTheApp() {
+  const { appStore, googlePlay } = Site.stores
+  const comingTo = [appStore ? null : 'iPhone', googlePlay ? null : 'Android'].filter(Boolean).join(' and ')
+  return (
+    <div className="coming get-app">
+      {appStore && (
+        <a className="store-badge" href={appStore}>
+          <img src="/images/app-store-badge.svg" width={144} height={48} alt="Download on the App Store" />
+        </a>
+      )}
+      {googlePlay && (
+        <a className="store-badge" href={googlePlay}>
+          <img src="/images/google-play-badge.png" width={646} height={250} alt="Get it on Google Play" />
+        </a>
+      )}
+      {comingTo && <span className="get-app-note">Coming to {comingTo}</span>}
+    </div>
+  )
+}
 
 /** Tonight's Hijri date, read in the browser after hydration so server and client never disagree. */
 function useTonight() {
@@ -209,7 +231,7 @@ function Home() {
                 Tie a few small acts to the prayers you already keep, and see each Hijri month fill an orbit around the moon.
                 Qamar360 sets no&nbsp;reminders.
               </p>
-              <p className="coming">Coming to iPhone and Android</p>
+              <GetTheApp />
             </div>
           </section>
           {/* The app itself, at once: a real screen from the third night of a month, so the crescent
@@ -341,7 +363,7 @@ function Home() {
           <div className="scene-words close-words reveal">
             <h2>Begin with the next crescent.</h2>
             <NextCrescent />
-            <p className="coming">Coming to iPhone and Android</p>
+            <GetTheApp />
             {/* As the terms and the privacy policy say. */}
             <p className="close-note">Free, with no&nbsp;ads.</p>
           </div>

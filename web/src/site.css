@@ -501,6 +501,34 @@ a:hover {
   opacity: 0.6;
 }
 
+/* Once a store is live, the call holds its official badge (black, per the store's guidelines) and the
+   quiet line moves beside it, for the stores still to come. The badge image carries its own margin. */
+.get-app {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.get-app:has(.store-badge)::before,
+.close-words .get-app:has(.store-badge)::after {
+  content: none;
+}
+
+.store-badge {
+  display: block;
+  margin: calc(-8 * var(--u)) 0 calc(-8 * var(--u)) calc(-10 * var(--u));
+}
+
+.store-badge img {
+  display: block;
+  width: auto;
+  height: calc(62 * var(--u));
+}
+
+.get-app:has(.store-badge) .get-app-note {
+  color: var(--text-faint);
+  font-size: calc(14 * var(--u));
+}
+
 /* ── Motion: the two ways a thing comes onto the page ──────────────────── */
 
 /* Everything hidden until seen sits under `.reveals`, the class `useReveal` (routes/index.tsx)
