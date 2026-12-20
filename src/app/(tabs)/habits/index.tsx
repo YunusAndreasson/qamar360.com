@@ -241,6 +241,8 @@ export default function HabitsScreen() {
 
   // The scroll container ref hands auto-scroll-while-dragging to the drag layer.
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const [widgetOpen, setWidgetOpen] = useState(0);
+  const composerOpenRef = useRef<boolean>(null);
 
   // A widget can reopen a mounted list on a past day or far down the page.
   // Consume the request once Today is focused so another tap can bring us back again.
@@ -251,7 +253,14 @@ export default function HabitsScreen() {
         setViewDate(today);
         return;
       }
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      // Let the native list start at its adjusted top. On iOS, y=0 already
+      // scrolls past the inset for the large title. A loading list starts fresh.
+      if (composerOpenRef.current) {
+        // Keep the live editor and its draft mounted, as when opening the composer below.
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+      } else if (scrollRef.current) {
+        setWidgetOpen(count => count + 1);
+      }
       router.setParams({ source: undefined });
     }, [isToday, router, scrollRef, setViewDate, source, today]),
   );
@@ -691,6 +700,7 @@ export default function HabitsScreen() {
         // the whole stack (in the habits layout) and shows through this transparent scroll.
         // (Animated.ScrollView so the drag layer's auto-scroll can drive it via the ref.)
         <Animated.ScrollView
+          key={widgetOpen}
           ref={scrollRef}
           style={[styles.list, styles.transparent]}
           contentContainerStyle={styles.listContent}
@@ -727,6 +737,7 @@ export default function HabitsScreen() {
               tomorrow, and a prescription not collected simply doesn't. Renders nothing at all
               until there is a list — the way in is the header "+". */}
           <TaskSection
+            composerOpenRef={composerOpenRef}
             tasks={tasks}
             loading={tasksLoading}
             today={today}

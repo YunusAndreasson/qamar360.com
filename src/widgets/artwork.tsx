@@ -25,7 +25,7 @@ export async function artwork({ card, phase, fraction }: Reading): Promise<strin
   const arc = fraction === undefined ? -1 : Math.round(fraction * 10000);
   // Reuse Orbit's artwork and its account-change cleanup for personal Moon rings.
   const kind = card.kind === 'moon' && fraction !== undefined ? 'orbit' : card.kind;
-  const name = `qamar-4-${kind}-${light}-${phase?.waxing ? 'w' : 'e'}-${arc}.png`;
+  const name = `qamar-5-${kind}-${light}-${phase?.waxing ? 'w' : 'e'}-${arc}.png`;
   const file = new File(widgetsDirectory, name);
   if (file.exists && file.size) return file.uri;
   const colors = Colors.dark;
@@ -38,6 +38,7 @@ export async function artwork({ card, phase, fraction }: Reading): Promise<strin
   }
   const done = fraction === 1;
   const accent = done ? colors.complete : colors.accent;
+  const tail = done ? accent : mixHex(colors.orbitTrack, accent, 0.62);
   const angle = (fraction ?? 0) * Math.PI * 2;
   const x = C + 148 * Math.sin(angle);
   const y = C - 148 * Math.cos(angle);
@@ -49,10 +50,12 @@ export async function artwork({ card, phase, fraction }: Reading): Promise<strin
           <Path path={ring} style="stroke" strokeWidth={18} color={colors.orbitTrack} />
           {fraction > 0 ? (
             <Group>
-              <Path path={ring} style="stroke" strokeWidth={18} strokeCap="round" color={accent} end={fraction}>
+              {/* A round stroke would sample the bright end of the gradient just before 12 o'clock. */}
+              <Circle cx={C} cy={C - 148} r={9} color={tail} />
+              <Path path={ring} style="stroke" strokeWidth={18} color={accent} end={fraction}>
                 {!done ? (
                   <SweepGradient c={center} origin={center} transform={[{ rotate: -Math.PI / 2 }]}
-                    colors={[mixHex(colors.orbitTrack, accent, 0.62), accent]} end={360 * fraction} />
+                    colors={[tail, accent]} end={360 * fraction} />
                 ) : null}
               </Path>
               {!done ? (

@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useImperativeHandle, useState, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
@@ -17,6 +17,7 @@ import { confirmDestructive } from '@/lib/alerts';
 import { splitTasks, type Task, type TaskPlace } from '@/lib/tasks';
 
 type Props = {
+  composerOpenRef: Ref<boolean>;
   /** The viewed day's tasks, in position order (`lib/tasks.visibleTasks`). */
   tasks: Task[];
   loading: boolean;
@@ -58,6 +59,7 @@ const NO_HOLDS: ReadonlyMap<string, TaskPlace> = new Map();
  * {@link splitTasks}), and a lone one never folds at all.
  */
 export function TaskSection({
+  composerOpenRef,
   tasks,
   loading,
   today,
@@ -139,6 +141,7 @@ export function TaskSection({
   // The outside request opens the field directly rather than being copied into state — one source
   // of truth, and no effect chasing a prop. It is spent when the field closes.
   const composerOpen = isToday && (composing || editing !== null || composeRequested);
+  useImperativeHandle(composerOpenRef, () => composerOpen, [composerOpen]);
   if (tasks.length === 0 && !composerOpen) return null;
 
   const { open, done } = splitTasks(tasks, places);
