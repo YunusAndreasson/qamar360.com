@@ -202,7 +202,6 @@ function SelectionTile({ index, column }: { index: number; column: number }) {
         {
           width: column - TILE_INSET * 2,
           backgroundColor: theme.accentSubtle,
-          borderColor: theme.accent,
         },
         slide,
       ]}
@@ -229,7 +228,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: Radius.button,
-    borderWidth: 1,
   },
   pressed: { opacity: Pressed.dim },
   disabled: { opacity: Disabled },

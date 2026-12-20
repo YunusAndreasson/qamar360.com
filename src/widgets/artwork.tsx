@@ -25,7 +25,7 @@ export async function artwork({ card, phase, fraction }: Reading): Promise<strin
   const arc = fraction === undefined ? -1 : Math.round(fraction * 10000);
   // Reuse Orbit's artwork and its account-change cleanup for personal Moon rings.
   const kind = card.kind === 'moon' && fraction !== undefined ? 'orbit' : card.kind;
-  const name = `qamar-3-${kind}-${light}-${phase?.waxing ? 'w' : 'e'}-${arc}.png`;
+  const name = `qamar-4-${kind}-${light}-${phase?.waxing ? 'w' : 'e'}-${arc}.png`;
   const file = new File(widgetsDirectory, name);
   if (file.exists && file.size) return file.uri;
   const colors = Colors.dark;
@@ -66,7 +66,7 @@ export async function artwork({ card, phase, fraction }: Reading): Promise<strin
         </Group>
       ) : null}
       {phase ? (
-        <MoonSurface surface={surface} cx={C} cy={C} size={fraction === undefined ? 284 : 230}
+        <MoonSurface surface={surface} cx={C} cy={C} size={fraction === undefined ? 284 : 252}
           illumination={phase.illumination} waxing={phase.waxing} brightness={1}
           light={colors.moonlight} night={colors.moonNight} aura />
       ) : done ? (
