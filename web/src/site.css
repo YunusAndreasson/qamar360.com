@@ -184,7 +184,6 @@ a:hover {
 
 /* ── Chrome: header and footer, shared by every page ───────────────────── */
 
-.site-header,
 /* What became of a confirmation link from the app's email (`components/auth-landing-notice`). */
 .auth-notice {
   position: fixed;
@@ -200,6 +199,7 @@ a:hover {
   text-align: center;
 }
 
+.site-header,
 .site-footer {
   width: 100%;
   max-width: calc(var(--measure) + 2 * var(--gutter));
