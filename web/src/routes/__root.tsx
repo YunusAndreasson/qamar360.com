@@ -10,7 +10,7 @@ import siteCss from '#/site.css?url'
 /** What a search result or a shared link reads: the page's headline and its lede. */
 const TITLE = `${Site.name}: keep the Sunnah by the sun and the moon`
 const DESCRIPTION =
-  'Keep the Sunnah by the sun and the moon. Tie a few small acts to the prayers you already keep, and see each Hijri month fill an orbit around the moon. Qamar360 sets no reminders.'
+  'A habit tracker for the Sunnah. Add small acts to the prayers you already pray, and see how much of each Hijri month you have kept. Free, with no ads.'
 
 export const Route = createRootRoute({
   head: () => ({

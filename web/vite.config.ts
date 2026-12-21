@@ -22,8 +22,7 @@ const config = defineConfig({
   },
   plugins: [
     cloudflare(),
-    // Every page is the same for every visitor (tonight's moon and the scroll plays run in the
-    // browser), so each is rendered once at build time and served as a static file from the edge.
+    // Every page is the same for every visitor, so each is rendered once at build time and served as a static file from the edge.
     // The Worker still answers what is not a file: the retired web app's 301s and the 404.
     tanstackStart({ prerender: { enabled: true, crawlLinks: true, autoSubfolderIndex: false } }),
     viteReact(),

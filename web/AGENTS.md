@@ -29,60 +29,22 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
 - `src/routes/privacy.tsx`, `terms.tsx`, `support.tsx`: written from what the
   app does. The privacy page lists the repo source of each claim at its top;
   when the app changes what it stores, change the page and `DOCS_UPDATED`.
-- `src/routes/index.tsx`: the download page, told as one story in two halves,
-  each played by the scroll through one pinned stage (`lib/play.ts` holds the
-  shared hold-and-ease maths):
-  - each half opens on one real body with one live line: today's sun
-    (`today-sun.tsx`: a visible-light photograph from NASA's Solar Dynamics
-    Observatory, made into `public/sun/` by `scripts/sun-image.py`, and the next
-    prayer where the visitor is, the place taken from the time zone as the app's
-    sky does, via `lib/tz-coords.ts`, a copy of the app's generated table loaded
-    on demand; the solar maths in `lib/sun.ts`, tested against astronomy-engine)
-    and tonight's moon in its phase. Neither shows a clock time: the app gives
-    the prayers none. The line says "Tonight" from Maghrib until Fajr (`isNight`),
-    and names the place with `lib/zone.ts`: Chrome reports a renamed city by its
-    old zone name (`Asia/Calcutta`, `Europe/Kiev`, `Asia/Saigon`), and a few
-    zones are named for a country (`Indian/Maldives`). The solar day is the one
-    whose noon is nearest the instant, never the UTC date's: from Los Angeles
-    westward the UTC date turns in the afternoon;
-  - the sun: `DayPlay` (`day-play.tsx`), the real sun travelling its arc
-    (`sun-path.tsx`) and lighting its sky (`skyAt`) as it rests on each prayer,
-    while that prayer's curated stack ticks on a port of Today (`stack-card.tsx`:
-    stack card and the day-complete card);
-  - the moon: `MonthOrbit`, the app's Progress orbit (`orbit.tsx`) round the
-    real moon (`moon-canvas.tsx`, the app's Skia moon shader ported to WebGL2
-    over `public/moon/near-side.png`, the app's NASA texture), played through
-    one Shaʿbān.
-
-  A played stage must fit the screen a browser really leaves (390×664, 375×553):
-  its words and cards keep their size and its picture takes what is left, read as
-  `100cqh`. Never size the picture from the viewport alone, or the stage cuts off
-  at both ends on a real phone.
-
-  `components/story.tsx` holds the chapter cards, passages and verses; the
-  order and pace rules are in `docs/website-plan.md`. Keep what the page draws
-  in step with the app: the orbit's proportions, colours and notification
-  wording (`orbit-drawing.tsx`, `moon-body.tsx`, `lib/lunar-update.ts`); the
-  stack card's look (`stack-card.tsx`, `act-row.tsx`, `completion-ring.tsx`,
-  `day-complete.tsx`); and the act names, word for word from
-  `constants/sunnah-habits.ts`. Each act's source on the page is checked on
+- `src/routes/index.tsx`: the download page: the opening, three things the app does,
+  each beside the piece of the app that does it, and the call again. Plain on
+  purpose (user call, 2026-12-21): no story, no scroll-played or revealed
+  sections, no scene photographs. Rules in `docs/website-plan.md`. Keep what it
+  draws in step with the app: `orbit.tsx`, `stack-card.tsx` (it works: tap an act),
+  `notification-card.tsx` with the wording of the app's `src/lib/lunar-update.ts`, and
+  the act names from `constants/sunnah-habits.ts`. Each act's source is checked on
   sunnah.com.
-- `src/lib/moon.ts`: phase and Umm al-Qura maths ported from the app, tested.
 - `src/components/starfield.tsx` + `src/lib/stars.ts`: the stars behind every page, one WebGL2
   canvas fixed under `<body>` (mounted in `__root.tsx`). It sets the scene, so keep it dim and
   slow: a seeded blue-noise tile in three depths, moving with the scroll, a slow drift and a
   twinkle on the faint stars. It renders every frame only while easing, about 15 a second at rest,
   and one still frame under reduced motion. No second moon in it (the app's rule). Because it lies
-  under the content, no page or section may paint an opaque night background. Fade photographs
-  into the night with `mask-image`, not with a shade to `--night`.
-- Motion: the rules and the list of what moves are in `docs/website-plan.md` §Motion. The
-  tokens (`--ease`, `--rise`, the `--t-*` paces, `--follow`, `--stagger`) sit in `:root` and the
-  two patterns, *arrive* and *develop*, under "Motion" in `site.css`. Give an element a class
-  (`.reveal`, `.develop`) and at most a `--pace`/`--wait`; never a literal duration or curve.
-  Every hidden-until-seen state sits under `.reveals`, the class `useReveal` puts on the root
-  (`routes/index.tsx`), so without JS, or under reduced motion, everything simply shows. The
-  home page's dusk and dawn come from the starfield (`--dusk`/`--dawn` on `.horizon`, from
-  `nightLight` in `lib/play.ts`).
+  under the content, no page or section may paint an opaque night background. - Motion: the opening arrives once, in CSS; after that things move only when
+  touched. The tokens (`--ease`, `--rise`, the `--t-*` paces) sit in `:root`; never
+  write a literal duration or curve.
 - `src/fonts/inter-4.1.1.woff2`: the text font (fingerprinted by Vite, so cached for good), Inter 4.1 variable (optical size + weight) cut by
   `scripts/subset-font.sh` to Latin, the transliteration letters (ā ī ū ḍ ḥ ṣ ṭ ẓ ʾ ʿ) and the
   OpenType features the CSS uses; preloaded from `__root.tsx`. A copy character outside that set
@@ -102,12 +64,11 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   inside Android's 80% safe circle). `manifest.webmanifest` is `display:
   browser`: this is a site for a native app, not an app to install. When the app
   changes its icon, regenerate these with `rsvg-convert`.
-- `public/images`: photographs as `<name>-<width>.avif|webp`. The street (`hero-wide`,
-  `hero-tall`) and the close are full-bleed; every still between is a `Frame` exported as
-  `<name>-wide-*` (2.39:1) and `<name>-tall-*` (4:5, phones). All are one
-  night generated with Codex in one style. A still keeps an empty side only
-  when its words are set there (`side`); a caption or wordless still is
-  composed full. No churches anywhere: no spires, steeples, domes or crosses.
+- `public/images`: `moon-hero-*`, `hero-screen-*` and the store badge are what the page
+  uses. The scene photographs (`hero-wide`, `maghrib`, `rooftop`, `fajr` and the
+  rest), `public/moon/` and `public/sun/` left the page on 2026-12-21; the files are
+  kept, and the notes on them below apply only if one comes back. No churches
+  anywhere: no spires, steeples, domes or crosses.
 - Every photograph is graded into the app's palette by `scripts/grade-photo.py`
   (CIE Lab): shadows to the night `#060910` and its indigo, sodium orange
   calmed toward moonglow `#F4EACB`, skies off royal navy, the generated
@@ -160,12 +121,12 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   device reports it (a screencap leaves the cutout area as the app drew it). Status bar: demo mode,
   clock set to the scene's hour, Wi-Fi + battery only (`network -e mobile hide` AFTER `wifi show`,
   or the Wi-Fi icon drops). Restore the overlay, clock, theme and demo mode afterwards.
-- `moon-hero-*` is the opening's moon: a still, lit by `scripts/moon-still.py` with the live moon's
+- `moon-hero-*` is the opening's moon: a still, lit by `scripts/moon-still.py` with the app's moon
   formula from a 1400px bake (`node scripts/gen-moon-texture.mjs 1400 <out>` at the repo root; the
-  live moons' 576px texture is too soft at this size). It needs no script and no WebGL. `Orbit` takes it
-  as `still`. If the shader in `moon-canvas.tsx` changes, change the script and export it again.
+  app's 576px texture is too soft at this size). It needs no script and no WebGL. If the
+  shader in the app's `moon-body.tsx` changes, change the script and export it again.
 - `public/og.jpg` (1200×630) is a screenshot of the opening. Take it again when the opening changes.
-- `hero-screen-*` is a bare screenshot (no photo) shown in the street, the page's second screen:
+- `hero-screen-*` is a bare screenshot (no photo), the page's one app screen:
   Progress on 3 Jumādā al-Thānī 1448, so the crescent on the phone is the
   crescent in the hero's sky. The phone's clock cannot go back before the
   Supabase certificate's start date (TLS fails), so an earlier day means a
@@ -178,7 +139,7 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   without a trailing-slash redirect) and served by Cloudflare as a static file.
   The Worker (`src/server.ts`) only answers what is not a file: the retired web
   app's 301s and the 404. Nothing on a page may depend on the request; anything
-  live (tonight's moon, the scroll plays) runs in the browser.
+  live runs in the browser.
 - `public/_headers` caches `/assets/*` (content-hashed: JS, CSS, the font) for a
   year, `immutable`. It applies to static responses only, never the Worker's.
   Photographs and pages keep Cloudflare's default revalidation, because a
@@ -187,13 +148,6 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   111, Firefox 114, Safari 16.4). Lightning CSS adds and strips vendor prefixes
   for that target, so write CSS unprefixed (only the non-standard
   `-webkit-font-smoothing` / `-webkit-tap-highlight-color` stay by hand).
-- The moon texture is decoded once per page with `createImageBitmap`
-  (`colorSpaceConversion: 'none'`), shared by every moon canvas; verified
-  texel-exact against the PNG in Gecko and Chromium. It is 530 KB, more than the
-  rest of the first load together, so a moon takes its WebGL context and the
-  texture only when it first comes within a screen of view (`moon-canvas.tsx`);
-  the first is at the close of the played day. A lossless WebP was 9% smaller,
-  not worth a new decode path.
 - Headless Chromium logs "GPU stall due to ReadPixels" for any WebGL canvas: it
   is SwiftShader compositing, not the site's code.
 

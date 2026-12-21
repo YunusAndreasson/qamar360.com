@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-import { nightLight } from '#/lib/play'
+import { nightLight } from '#/lib/night'
 import { buildStars, TILE } from '#/lib/stars'
 
 /**

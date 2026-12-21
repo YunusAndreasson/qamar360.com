@@ -5,12 +5,12 @@ Usage, from the repo root:
   uv run --no-project --with numpy --with pillow python web/scripts/moon-still.py <bake.png> <out.png>
   web/scripts/export-photo.sh <out.png> moon-hero 480 800 1400
 
-The formula and its constants are `web/src/components/moon-canvas.tsx`'s, so this moon and the ones
-the page draws live are the same moon; change them together. It is a still because the opening is
-larger than the 576px texture the live moons share, and because it must not wait for WebGL. 1400px is
-about all the detail NASA's 4096px map holds across the near side.
+The formula and its constants are the app's own moon shader's (`src/components/moon-body.tsx` at the
+repo root), so the site and the app show the same moon; change them together. It is a still because the
+opening is larger than the app's 576px texture, and must not wait for WebGL. 1400px is about all the detail NASA's 4096px map holds across the near side.
 
-The phase is the evening of the 10th of a 30-day month (`eveningPhase` in `web/src/lib/moon.ts`).
+The phase is the evening of the 10th of a 30-day month as the app draws it, two days ahead of
+the calendar.
 Outside the disc the limb's colour runs on, so the page can cut the circle itself and stay sharp.
 """
 import sys
@@ -19,9 +19,9 @@ import numpy as np
 from PIL import Image
 
 DAY, LENGTH, CRESCENT_LEAD = 10, 30, 2
-BRIGHTNESS = 0.85  # the orbit at rest (`AT_REST` in orbit.tsx)
+BRIGHTNESS = 0.85  # the orbit at rest 
 RELIEF_RANGE = 0.5
-# The one departure from the live moon: the bake exaggerates slopes for a 576px disc, and at this size,
+# The one departure from the app: the bake exaggerates slopes for a 576px disc, and at this size,
 # where a pixel holds one slope and not the mean of several, that left hard black specks and a notched
 # limb. So the relief is eased, and let go in the last of the disc before the limb.
 RELIEF_EASE = 0.6
