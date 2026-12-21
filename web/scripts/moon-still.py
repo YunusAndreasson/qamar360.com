@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 DAY, LENGTH, CRESCENT_LEAD = 10, 30, 2
-BRIGHTNESS = 0.85  # the orbit at rest 
+BRIGHTNESS = 0.85  # the orbit at rest
 RELIEF_RANGE = 0.5
 # The one departure from the app: the bake exaggerates slopes for a 576px disc, and at this size,
 # where a pixel holds one slope and not the mean of several, that left hard black specks and a notched
