@@ -102,8 +102,8 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   inside Android's 80% safe circle). `manifest.webmanifest` is `display:
   browser`: this is a site for a native app, not an app to install. When the app
   changes its icon, regenerate these with `rsvg-convert`.
-- `public/images`: photographs as `<name>-<width>.avif|webp`. The hero and
-  the close are full-bleed; every still between is a `Frame` exported as
+- `public/images`: photographs as `<name>-<width>.avif|webp`. The street (`hero-wide`,
+  `hero-tall`) and the close are full-bleed; every still between is a `Frame` exported as
   `<name>-wide-*` (2.39:1) and `<name>-tall-*` (4:5, phones). All are one
   night generated with Codex in one style. A still keeps an empty side only
   when its words are set there (`side`); a caption or wordless still is
@@ -139,11 +139,11 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   breaks into blocks (measured), and 4:2:0 keeps it in AV1's Main profile, which
   every AVIF decoder reads.
 - The moon in a photograph must be the real moon of its scene: an evening
-  crescent (the hero) is lit on the side of the set sun, the last crescent
-  before dawn (the close) is lit toward the glow under it, and the portrait hero
+  crescent (the street) is lit on the side of the set sun, the last crescent
+  before dawn (the close) is lit toward the glow under it, and the portrait street
   shows a thin crescent, because its caption says the crescent on the app screen
-  (3 Jumādā al-Thānī) is the one in the sky. On desktop the hero's crescent sits
-  in the open sky between the headline and the app screen, never behind it.
+  (3 Jumādā al-Thānī) is the one in the sky. On desktop the street's crescent sits
+  in the open sky left of the app screen, never behind it.
 - The phones in `sill`, `bedside`, `rooftop` and `rug` show real screens:
   Codex draws each phone with its screen blank and black, and a screenshot
   from the emulator is warped onto the glass, so an image model never draws
@@ -160,7 +160,12 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   device reports it (a screencap leaves the cutout area as the app drew it). Status bar: demo mode,
   clock set to the scene's hour, Wi-Fi + battery only (`network -e mobile hide` AFTER `wifi show`,
   or the Wi-Fi icon drops). Restore the overlay, clock, theme and demo mode afterwards.
-- `hero-screen-*` is a bare screenshot (no photo) shown beside the headline:
+- `moon-hero-*` is the opening's moon: a still, lit by `scripts/moon-still.py` with the live moon's
+  formula from a 1400px bake (`node scripts/gen-moon-texture.mjs 1400 <out>` at the repo root; the
+  live moons' 576px texture is too soft at this size). It needs no script and no WebGL. `Orbit` takes it
+  as `still`. If the shader in `moon-canvas.tsx` changes, change the script and export it again.
+- `public/og.jpg` (1200×630) is a screenshot of the opening. Take it again when the opening changes.
+- `hero-screen-*` is a bare screenshot (no photo) shown in the street, the page's second screen:
   Progress on 3 Jumādā al-Thānī 1448, so the crescent on the phone is the
   crescent in the hero's sky. The phone's clock cannot go back before the
   Supabase certificate's start date (TLS fails), so an earlier day means a

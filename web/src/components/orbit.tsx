@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { MoonCanvas } from '#/components/moon-canvas'
 
@@ -45,12 +45,15 @@ export function Orbit({
   progress,
   illumination,
   waxing,
+  still,
   className,
 }: {
   /** How far round the stripe is, 0–1. */
   progress: number
   illumination: number
   waxing: boolean
+  /** A picture of the moon to show in place of the live one, for the opening (`moon-hero-*`). */
+  still?: ReactNode
   className?: string
 }) {
   const p = Math.min(1, Math.max(0, progress))
@@ -71,7 +74,11 @@ export function Orbit({
         <div className="orbit-cap" />
       </div>
       <div className="orbit-warm" />
-      <MoonCanvas className="orbit-moon" illumination={illumination} waxing={waxing} brightness={brightness} />
+      {still ? (
+        <div className="orbit-moon">{still}</div>
+      ) : (
+        <MoonCanvas className="orbit-moon" illumination={illumination} waxing={waxing} brightness={brightness} />
+      )}
     </div>
   )
 }

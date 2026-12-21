@@ -27,7 +27,7 @@ Third-party material keeps its own license:
   Noto Project Authors, under the SIL Open Font License 1.1.
 - The moon: NASA Scientific Visualization Studio's CGI Moon Kit, from the
   Lunar Reconnaissance Orbiter, public domain: assets/images/moon/,
-  assets/images/moons/ and web/public/moon/.
+  assets/images/moons/, web/public/moon/ and web/public/images/moon-hero-*.
 - The sun: a photograph from NASA's Solar Dynamics Observatory, public
   domain: web/public/sun/.
 - The app was scaffolded from Expo's create-expo-app template, MIT,

@@ -31,7 +31,7 @@ export const Route = createRootRoute({
       { property: 'og:image', content: `${Site.url}/og.jpg` },
       { property: 'og:image:width', content: '1200' },
       { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: 'A man walks alone down a wet cobbled street at dusk, under a thin crescent moon.' },
+      { property: 'og:image:alt', content: 'The moon inside Qamar360’s month orbit, filled to 108°, beside the words “Keep the Sunnah by the sun and the moon.”' },
       { property: 'og:site_name', content: Site.name },
       { property: 'og:title', content: TITLE },
       { property: 'og:description', content: DESCRIPTION },

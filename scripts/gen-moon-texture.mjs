@@ -29,14 +29,19 @@
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'assets/images/moon/near-side.png');
+/** `gen-moon-texture.mjs [size] [out.png]`: the app's texture unless told otherwise. The website bakes a
+ *  larger one for its opening moon (web/scripts/moon-still.py). */
+const [sizeArg, outArg] = process.argv.slice(2);
+const OUT = outArg ? resolve(outArg) : join(ROOT, 'assets/images/moon/near-side.png');
 const CACHE = join(ROOT, 'node_modules/.cache/gen-moon-texture');
 
-const KIT = 'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720';
+/** The kit's files. The old svs.gsfc.nasa.gov address now answers with a small JPEG preview under the
+ *  TIFF's name, so every map's size is checked before it is used. */
+const KIT = 'https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720';
 /** The 2025 colour map: 16-bit sRGB, 4096×2048, centred on 0° longitude. */
 const COLOR = { file: 'lroc_color_16bit_srgb_4k.tif', width: 4096, height: 2048 };
 /** Elevation at 16 px/degree: unsigned half-metres, offset +20 000, on a 1737.4 km sphere. */
@@ -44,7 +49,7 @@ const DEM = { file: 'ldem_16_uint.tif', width: 5760, height: 2880 };
 const MOON_RADIUS_M = 1737400;
 
 /** The baked disc, in pixels: 3× the Progress moon (184 pt), so a 3× screen samples it ~1:1. */
-const SIZE = 576;
+const SIZE = Number(sizeArg ?? 576);
 /** Samples per pixel along each axis. The limb packs many map texels into one pixel. */
 const SUPERSAMPLE = 3;
 /**
@@ -57,11 +62,16 @@ const RELIEF = 2.4;
 /** The relief channels hold ±this, centred on 128. */
 const RELIEF_RANGE = 0.5;
 
-function fetchOnce({ file }) {
+function fetchOnce({ file, width, height }) {
   const path = join(CACHE, file);
   if (!existsSync(path)) {
     console.log(`downloading ${file}…`);
     execFileSync('curl', ['-sSfL', '-o', path, `${KIT}/${file}`], { stdio: 'inherit' });
+  }
+  const got = execFileSync('magick', ['identify', '-format', '%m %wx%h', path], { encoding: 'utf8' });
+  if (got !== `TIFF ${width}x${height}`) {
+    rmSync(path);
+    throw new Error(`${file}: expected a TIFF of ${width}x${height}, got ${got}`);
   }
   return path;
 }

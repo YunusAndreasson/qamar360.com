@@ -606,7 +606,7 @@ a:hover {
 
 /* Develop: light comes up out of the night. A `.develop` picture (a still, today's sun) is lit by
    `useReveal` once it is on screen and decoded, so a fast scroll never flashes it in; tonight's moon
-   once it is drawn; the hero's street at first paint, through the `develop` keyframes, its opacity
+   once it is drawn; the hero's moon at first paint, through the `develop` keyframes, its opacity
    untouched because it is the page's first large paint. No zoom, no drift. */
 .develop,
 .tonight-moon .moon-canvas {
@@ -633,57 +633,108 @@ a:hover {
   font-size: calc(14 * var(--u));
 }
 
-/* ── Hero: the crescent over the street ────────────────────────────────── */
+/* ── Hero: the moon in its orbit ───────────────────────────────────────── */
 
-.hero-wrap {
-  position: relative;
-}
-
+/* The page's first picture is the app's own: one month, a third of it kept, round the real moon. It
+   is the one large thing on the screen; the words stand beside it on a wide screen and under it on
+   a phone. */
 .hero {
   position: relative;
-  height: 100svh;
-  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
 
-/* The photograph is drawn wider than the screen on a wide one; it is clipped here, so the phone
-   below may rise out of the hero. */
-.hero-photo {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  /* The photograph dissolves into the night at its foot, so the stars carry on through it. Over
-     plain night this is the same as a shade to the night colour. */
-  mask-image: linear-gradient(to top, transparent 0%, rgb(0 0 0 / 0.32) 24%, #000 56%);
+/* On a phone the orbit has the height above the words, and hangs from the top of it, larger than the
+   room it is given: on a short screen its foot goes into the night behind the headline. */
+.hero-sky {
+  --orbit-w: min(88vw, 52svh);
+  position: relative;
+  flex: 1 0 clamp(120px, 26svh, 240px);
+  margin: 0;
 }
 
-.hero-photo img,
-.scene-photo img {
+.hero .hero-orbit {
   position: absolute;
-  inset: 0;
+  top: max(20px, calc(50% - var(--orbit-w) / 2 + 20px));
+  left: calc(50% - var(--orbit-w) / 2);
+  width: var(--orbit-w);
+}
+
+/* There it starts below the wordmark's line, small enough that the ring's crown clears it. The mask is
+   wider than the ring, so it never cuts the light at the stripe's head. */
+@media (max-width: 899px) and (max-height: 780px) {
+  .hero-sky {
+    --orbit-w: min(82vw, 44svh);
+  }
+
+  .hero .hero-orbit {
+    top: max(44px, calc(50% - var(--orbit-w) / 2 + 20px));
+    mask: linear-gradient(to bottom, #000 58%, rgb(0 0 0 / 0.2) 86%, transparent 100%) center / 140% 100% no-repeat;
+    mask-clip: no-clip;
+  }
+}
+
+@media (max-width: 899px) and (max-height: 599px) {
+  .hero-sky {
+    --orbit-w: min(82vw, 39svh);
+  }
+
+  .hero .hero-orbit {
+    mask-image: linear-gradient(to bottom, #000 46%, rgb(0 0 0 / 0.22) 72%, transparent 94%);
+  }
+}
+
+.hero-orbit picture,
+.hero-orbit img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 
-.hero-photo img {
-  object-position: 50% 35%;
+.hero-orbit img {
+  border-radius: 50%;
+}
+
+.hero .hero-reading {
+  display: none;
+}
+
+/* The first screen: the moon develops as eyes adjust to the dark while the month fills its orbit
+   round it, and the headline arrives beside it a line at a time. The lines under it follow its last
+   line in reading order, a stagger apart, and the wordmark comes down from above with them. All of it is
+   CSS, so it runs from the first paint, before the page has hydrated. */
+.hero-orbit img {
   animation: develop var(--t-light) var(--ease) backwards;
 }
 
-/* The first screen: the street develops as eyes adjust to the dark, and the headline arrives over
-   it a line at a time. The lines under it and the app follow its last line in reading order, a
-   stagger apart, and the wordmark comes down from above with them. All of it is CSS, so it runs
-   from the first paint, before the page has hydrated. */
+/* The stripe is laid from 0° to its place; its head and its light go with it (`--angle`). */
+@property --angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes fill {
+  from {
+    --angle: 0deg;
+  }
+}
+
+.hero-orbit {
+  animation: fill var(--t-light) var(--ease) var(--follow) backwards;
+}
+
 .hero h1 span,
 .hero-lede,
 .hero .coming,
-.hero-phone,
+.hero-reading,
 .site-header-overlay {
   animation: arrive var(--t-arrive) var(--ease) var(--wait, 0s) both;
 }
 
-/* The headline starts a hair above nothing rather than at nothing: it is the page's largest paint,
-   and Chrome does not count a paint at opacity 0, so at 0 the page would report none at all. */
+/* The headline starts a hair above nothing rather than at nothing: Chrome does not count a paint at
+   opacity 0, and the headline is among the page's largest. */
 .hero h1 span {
   --faint: 0.01;
 }
@@ -700,67 +751,14 @@ a:hover {
   --wait: calc(2 * var(--stagger) + var(--follow));
 }
 
-.hero-phone {
-  --wait: calc(3 * var(--stagger) + var(--follow));
-}
-
 .hero .coming,
+.hero-reading,
 .site-header-overlay {
   --wait: calc(4 * var(--stagger) + var(--follow));
 }
 
 .site-header-overlay {
   --from: -1;
-}
-
-/* On a wide screen the words sit at the lower left, where the man walks. The photograph is drawn
-   a little wider than the screen, from its left edge, so he walks just clear of them. The crop
-   follows the screen's shape: the crescent always stays in the sky, a little below the top, and the
-   taller the screen, the more of the wet street it has room for. */
-@media (min-width: 900px) {
-  .hero-photo img {
-    width: 112%;
-    max-width: none;
-    object-position: 50% 58%;
-  }
-}
-
-@media (min-width: 900px) and (min-aspect-ratio: 17/10) {
-  .hero-photo img {
-    object-position: 50% 50%;
-  }
-}
-
-@media (min-width: 900px) and (min-aspect-ratio: 19/10) {
-  .hero-photo img {
-    object-position: 50% 44%;
-  }
-}
-
-@media (min-width: 900px) and (min-aspect-ratio: 11/5) {
-  .hero-photo img {
-    object-position: 50% 36%;
-  }
-}
-
-.hero-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgb(6 9 16 / 0.55) 0%, rgb(6 9 16 / 0) 22%);
-}
-
-/* The lit cobbles are the picture's best light and the man's only outline, so here it dissolves
-   only in the last of the screen. */
-@media (min-width: 900px) {
-  .hero-photo {
-    mask-image: linear-gradient(to top, transparent 0%, rgb(0 0 0 / 0.45) 7%, rgb(0 0 0 / 0.88) 14%, #000 22%);
-  }
-
-  .hero-shade {
-    background:
-      linear-gradient(to right, rgb(6 9 16 / 0.78) 0%, rgb(6 9 16 / 0.5) 30%, rgb(6 9 16 / 0) 52%),
-      linear-gradient(to bottom, rgb(6 9 16 / 0.5) 0%, rgb(6 9 16 / 0) 20%);
-  }
 }
 
 .site-header-overlay {
@@ -771,12 +769,12 @@ a:hover {
 }
 
 .hero-words {
-  position: absolute;
-  inset: auto 0 0;
+  position: relative;
   z-index: 1;
+  width: 100%;
   max-width: calc(var(--wide) + 2 * var(--gutter));
   margin-inline: auto;
-  padding: 0 var(--gutter) clamp(56px, 12vh, 128px);
+  padding: 0 var(--gutter) clamp(20px, 5svh, 56px);
 }
 
 /* The opening line is longer than the closing one, so it sets a size below the display tier and
@@ -787,12 +785,6 @@ a:hover {
   font-weight: 300;
   line-height: 0.96;
   letter-spacing: -0.045em;
-}
-
-@media (min-width: 900px) {
-  .hero h1 {
-    font-size: clamp(57px, 6.4vw, calc(96 * var(--u)));
-  }
 }
 
 .hero h1 span {
@@ -807,14 +799,97 @@ a:hover {
   line-height: 1.55;
 }
 
-/* The app at once. A real screen in a thin dark edge, not a rendered device: on a phone it rises
-   from the bottom of the first screen, under the words; on a wide one it stands beside them. */
-.hero-phone {
+@media (max-width: 899px) and (max-height: 719px) {
+  .hero-lede {
+    margin-top: 18px;
+    line-height: 1.45;
+  }
+
+  .hero .coming {
+    margin-top: 24px;
+  }
+}
+
+/* On a wide screen the orbit stands at the right, as tall as the screen lets it be and never so wide
+   that it reaches the headline, with its reading under it as the month's has. */
+@media (min-width: 900px) {
+  .hero {
+    justify-content: center;
+    min-height: clamp(560px, 100svh, 90vw);
+  }
+
+  .hero-sky {
+    --orbit-w: min(74svh, 42vw);
+    position: absolute;
+    top: 50%;
+    right: max(var(--gutter), calc((100vw - var(--wide)) / 2 - 96 * var(--u)));
+    display: grid;
+    justify-items: center;
+    gap: clamp(12px, 2.4svh, 28px);
+    transform: translateY(-50%);
+  }
+
+  .hero .hero-orbit {
+    position: relative;
+    inset: auto;
+  }
+
+  .hero .hero-reading {
+    display: grid;
+  }
+
+  .hero-words {
+    padding-block: 88px 56px;
+  }
+
+  .hero h1 {
+    font-size: clamp(57px, 6.4vw, calc(96 * var(--u)));
+  }
+}
+
+/* ── The street: the app under its own crescent ────────────────────────── */
+
+.street {
+  position: relative;
+}
+
+/* The photograph comes out of the night and goes back into it, as every still does. */
+.street-photo {
+  display: block;
+  position: relative;
+  height: 86svh;
+  min-height: 520px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 52%, rgb(0 0 0 / 0.3) 82%, transparent 100%);
+}
+
+.street-photo img,
+.scene-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.street-photo img {
+  object-position: 50% 20%;
+}
+
+/* A real screen in a thin dark edge, not a rendered device: on a phone it rises from the foot of the
+   street, on a wide screen it stands in it, clear of the crescent and the man. */
+.street-app {
   --phone-w: min(62vw, 320px);
   position: relative;
-  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 28px;
+  margin: -44svh auto 0;
+  padding-inline: var(--gutter);
+}
+
+.street-phone {
   width: var(--phone-w);
-  margin: -15svh auto 0;
   padding: calc(var(--phone-w) * 0.022);
   border-radius: calc(var(--phone-w) * 0.092);
   background: #05070b;
@@ -823,7 +898,7 @@ a:hover {
     0 40px 90px rgb(0 0 0 / 0.7);
 }
 
-.hero-screen img {
+.street-screen img {
   display: block;
   width: 100%;
   height: auto;
@@ -831,39 +906,62 @@ a:hover {
   border-radius: calc(var(--phone-w) * 0.07);
 }
 
-.hero-words {
-  padding-bottom: calc(15svh + 40px);
-}
-
-/* On a phone the screen stands alone on its own screen, so it says what it shows. Beside the
-   headline on a wide screen the hero says it already. */
-.hero-phone figcaption {
-  position: absolute;
-  top: calc(100% + 28px);
-  left: 50%;
-  width: min(80vw, 22rem);
+.street-app figcaption {
+  max-width: 22rem;
   color: var(--text-faint);
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
-  transform: translateX(-50%);
 }
 
 @media (min-width: 900px) {
-  .hero-phone {
-    --phone-w: min(36svh, calc(340 * var(--u)));
+  .street-photo {
+    height: max(100svh, 560px);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 80%, transparent 100%);
+  }
+
+  /* Drawn a little wider than the screen, from its left edge, so the man walks clear of the phone. */
+  .street-photo img {
+    width: 112%;
+    max-width: none;
+    object-position: 50% 0%;
+  }
+
+  /* The caption's own dark, in the corner where it stands. */
+  .street-photo::before {
+    content: '';
     position: absolute;
-    right: max(var(--gutter), calc((100vw - var(--wide)) / 2));
-    bottom: clamp(56px, 12vh, 128px);
-    margin: 0;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(60% 70% at 0% 85%, rgb(6 9 16 / 0.72), rgb(6 9 16 / 0));
   }
 
-  .hero-words {
-    padding-bottom: clamp(56px, 12vh, 128px);
+  .street-app {
+    --phone-w: min(35svh, calc(340 * var(--u)));
+    position: absolute;
+    inset: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: 100%;
+    max-width: calc(var(--wide) + 2 * var(--gutter));
+    margin: 0 auto;
   }
 
-  .hero-phone figcaption {
-    display: none;
+  .street-phone {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .street-app figcaption {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    justify-self: start;
+    max-width: calc(300 * var(--u));
+    margin-bottom: 16svh;
+    color: var(--text-faint-over);
+    font-size: calc(15 * var(--u));
+    text-align: left;
   }
 }
 
@@ -2591,6 +2689,49 @@ a:hover {
   --wait: calc(var(--follow) + var(--i, 0) * var(--t-arrive));
 }
 
+/* On a wide screen the turn is told in two columns: the words, and the two months beside them, large
+   enough to be the screen's picture. The verse and the line it grounds keep the words' left edge. */
+@media (min-width: 900px) {
+  .story-turn {
+    max-width: calc(var(--wide) + 2 * var(--gutter));
+  }
+
+  .passage-slip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: calc(96 * var(--u));
+    max-width: none;
+  }
+
+  .passage-slip > p {
+    grid-column: 1;
+  }
+
+  .passage-slip > p:last-child {
+    margin-top: 1.1em;
+  }
+
+  .passage-slip .slip {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin: 0;
+  }
+
+  .slip .month-ring {
+    width: min(17vw, calc(236 * var(--u)));
+  }
+
+  .slip-degrees {
+    font-size: calc(36 * var(--u));
+  }
+
+  .story-turn :is(.verse, .story-claim .passage) {
+    margin-inline: 0;
+    text-align: left;
+  }
+}
+
 /* ── Frames: stills from the night, letterboxed ────────────────────────── */
 
 /* The hero and the close fill the screen; everything between is a film frame, 2.39:1 with the
@@ -2621,7 +2762,7 @@ a:hover {
 
 /* A very fine grain over every still, so they read as one stock of film. */
 .frame-photo::after,
-.hero-photo::after,
+.street-photo::after,
 .scene-photo::after {
   content: '';
   position: absolute;
@@ -2930,27 +3071,42 @@ a:hover {
    wide screen, and the hero's words scale with the screen's height. */
 @media (min-width: 560px) and (max-width: 899px) and (max-height: 540px) and (orientation: landscape) {
   .hero {
-    min-height: 0;
+    justify-content: center;
+  }
+
+  .hero-sky {
+    --orbit-w: min(82svh, 42vw);
+    position: absolute;
+    inset: 0 var(--gutter) 0 auto;
+    width: var(--orbit-w);
+  }
+
+  .hero .hero-orbit {
+    top: calc(50% - var(--orbit-w) / 2);
+    left: 0;
+    mask: none;
   }
 
   .hero h1 {
-    font-size: min(clamp(38px, 6.4vw, 64px), 14svh);
+    font-size: min(clamp(38px, 6.4vw, 64px), 11svh);
   }
 
   .hero-lede {
+    max-width: 46vw;
     margin-top: 14px;
+    font-size: 15px;
   }
 
   .hero .coming {
-    margin-top: 18px;
+    margin-top: 14px;
   }
 
   .hero-words {
-    padding-bottom: 28px;
+    padding-block: 62px 8px;
   }
 
-  .hero-phone {
-    margin-top: 32px;
+  .street-app {
+    margin-top: -20svh;
   }
 
   .day-stage,

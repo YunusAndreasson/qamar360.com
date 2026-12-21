@@ -5,6 +5,7 @@ import { DayPlay } from '#/components/day-play'
 import { MonthOrbit } from '#/components/month-orbit'
 import { MonthRing } from '#/components/month-ring'
 import { MoonCanvas } from '#/components/moon-canvas'
+import { Orbit } from '#/components/orbit'
 import { Photo } from '#/components/photo'
 import { SiteFooter, SiteHeader } from '#/components/site-chrome'
 import { Chapter, Passage, Verse } from '#/components/story'
@@ -48,6 +49,46 @@ function GetTheApp() {
       )}
       {comingTo && <span className="get-app-note">Coming to {comingTo}</span>}
     </div>
+  )
+}
+
+/** The opening's month: every act kept up to the evening of the 10th, when most of the moon is lit and
+ *  craters still stand along its shadow. It is an example and not tonight's moon, which is all but dark
+ *  for some days of every month; tonight's opens the moon's own half. */
+const OPENING = { day: 10, month: 'Shaʿbān', degrees: 108 }
+
+/** The page's first picture, and the app's: a month's orbit filling round the real moon. The moon is a
+ *  still (`scripts/moon-still.py`), so it is sharp at this size and needs neither script nor WebGL. */
+function OpeningOrbit() {
+  const { illumination, waxing } = eveningPhase(OPENING.day, 30)
+  return (
+    <figure
+      className="hero-sky"
+      role="img"
+      aria-label={`The moon on the evening of ${OPENING.day} ${OPENING.month}, inside the month’s orbit, filled to ${OPENING.degrees}°.`}
+    >
+      <Orbit
+        className="hero-orbit"
+        progress={OPENING.degrees / 360}
+        illumination={illumination}
+        waxing={waxing}
+        still={
+          <Photo
+            name="moon-hero"
+            widths={[480, 800, 1400]}
+            sizes="(min-width: 900px) min(58vh, 35vw), min(70vw, 42vh)"
+            alt=""
+            priority
+          />
+        }
+      />
+      <p className="month-reading hero-reading" aria-hidden>
+        <span className="month-degrees">{OPENING.degrees}°</span>
+        <span className="month-day">
+          {OPENING.day} {OPENING.month}
+        </span>
+      </p>
+    </figure>
   )
 }
 
@@ -210,57 +251,58 @@ function Home() {
       />
       <SiteHeader overlay />
       <main>
-        <div className="hero-wrap">
-          <section className="hero">
-            <Photo
-              className="hero-photo"
-              name="hero-wide"
-              widths={[768, 1536]}
-              sizes="(min-width: 900px) 112vw, 100vw"
-              tall={{ name: 'hero-tall', widths: [600, 941] }}
-              alt="A man walks alone down a wet cobbled street at dusk, under a thin crescent moon."
-              priority
-            />
-            <div className="hero-shade" />
-            <div className="hero-words">
-              {/* Three lines, broken where the sense breaks: the Sunnah, then the sun, then the moon. */}
-              <h1>
-                <span>Keep the Sunnah</span> <span>by the sun</span> <span>and the&nbsp;moon.</span>
-              </h1>
-              <p className="hero-lede">
-                Tie a few small acts to the prayers you already keep, and see each Hijri month fill an orbit around the moon.
-                Qamar360 sets no&nbsp;reminders.
-              </p>
-              <GetTheApp />
+        <section className="hero">
+          <OpeningOrbit />
+          <div className="hero-words">
+            {/* Three lines, broken where the sense breaks: the Sunnah, then the sun, then the moon. */}
+            <h1>
+              <span>Keep the Sunnah</span> <span>by the sun</span> <span>and the&nbsp;moon.</span>
+            </h1>
+            <p className="hero-lede">
+              Tie a few small acts to the prayers you already keep, and see each Hijri month fill an orbit around the moon.
+              Qamar360 sets no&nbsp;reminders.
+            </p>
+            <GetTheApp />
+          </div>
+        </section>
+
+        {/* The app itself, at once: a real screen from the third night of a month, under the crescent
+            of that night, so the moon on the screen is the moon in the sky. */}
+        <section className="street" aria-label="The app under the crescent">
+          <Photo
+            className="street-photo develop"
+            name="hero-wide"
+            widths={[768, 1536]}
+            sizes="(min-width: 900px) 112vw, 100vw"
+            tall={{ name: 'hero-tall', widths: [600, 941] }}
+            alt="A man walks alone down a wet cobbled street at dusk, under a thin crescent moon."
+          />
+          <figure className="street-app reveal">
+            <div className="street-phone">
+              <Photo
+                className="street-screen"
+                name="hero-screen"
+                widths={[360, 600, 900]}
+                sizes="(min-width: 900px) 36vh, min(62vw, 320px)"
+                alt="Qamar360’s Progress on 3 Jumādā al-Thānī: the month’s orbit at 32° round a thin crescent moon, and the Hijri year as twelve orbits."
+              />
             </div>
-          </section>
-          {/* The app itself, at once: a real screen from the third night of a month, so the crescent
-              on it is the crescent in the sky. */}
-          <figure className="hero-phone">
-            <Photo
-              className="hero-screen"
-              name="hero-screen"
-              widths={[360, 600, 900]}
-              sizes="(min-width: 900px) 36vh, min(62vw, 320px)"
-              alt="Qamar360’s Progress on 3 Jumādā al-Thānī: the month’s orbit at 32° round a thin crescent moon, and the Hijri year as twelve orbits."
-              priority
-            />
             <figcaption>
               The app on 3 Jumādā al&#8209;Thānī, with 32° of the month kept so far. The crescent on the screen is the one
               in the&nbsp;sky.
             </figcaption>
           </figure>
-        </div>
+        </section>
 
         {/* The turn, from the visitor's own year: the acts Ramaḍān makes easy slip away after it, and
             reminders don't bring them back. The Sunnah's answer is the small act kept constant, given
             its time by the sky. Then the page's two halves: the sun, whose prayers cue what you do each
             day, and the moon, which counts the month and the year. */}
-        <section className="story" aria-label="The sky">
+        <section className="story story-turn" aria-label="The sky">
           {/* Three beats a step apart: what the visitor knows, the Sunnah's answer with the turn it
               grounds, and what the app does with it. The answer and the turn are one claim, so they
               stand close. */}
-          <Passage>
+          <div className="passage passage-slip">
             <p className="reveal">
               Every Ramaḍān the good acts come easily: the night prayer, a juzʾ a day, the adhkār after each prayer. By
               Shawwāl most of them have slipped&nbsp;away.
@@ -270,7 +312,7 @@ function Home() {
               Reminders don’t bring them back. A buzz at nine, another at ten, and within weeks you swipe them
               away&nbsp;unread.
             </p>
-          </Passage>
+          </div>
           <div className="story-claim">
             <Verse source="Bukhari 6464">
               The most beloved deed to Allah is the most regular and constant, even if it were&nbsp;little.

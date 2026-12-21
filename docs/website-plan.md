@@ -13,7 +13,11 @@ the app sends are the lunar updates, at the moon's quarters. Every section says
 one half of that message or leaves the page. As built (concision pass,
 2026-10-27, ~20 phone screens, was ~24):
 
-0. **Hero**: the crescent just after sunset, "Keep the Sunnah / by the sun /
+0. **Hero** (2026-12-21, user pick: the moon in its orbit opens the page, in
+   place of the street photo): the real moon, very large, inside a month's orbit
+   filled to 108°, the evening of 10 Shaʿbān. An example, not tonight's moon,
+   which is nearly dark for days each month; tonight's opens the moon's half.
+   Beside it on a wide screen, under it on a phone, "Keep the Sunnah / by the sun /
    and the moon." (user pick 2026-10-27, replacing "Small acts, / kept by the
    sun / and the moon.", which gave the keeping to the sky), and the lede "Tie a
    few small acts to the prayers you already keep, and see each Hijri month
@@ -21,13 +25,18 @@ one half of that message or leaves the page. As built (concision pass,
    notifications" or "no alerts": the lunar updates are notifications). The
    meta description is the title plus the lede. "Keep" twice on purpose: you
    already keep the prayers, so keep the Sunnah the same way.
+   **The street** follows as the second screen: the man under the crescent, with
+   the app's Progress on the third night, "The crescent on the screen is the one
+   in the sky." The phone never stands over the crescent.
 1. **The turn** (one section; story pass 2026-10-27): it starts from the
    visitor's own year, not from other apps. "Every Ramaḍān the good acts come
    easily… By Shawwāl most of them have slipped away.", told again in the
    app's own measure by two rings (`AfterRamadan`): Ramaḍān's closes at
    360°, then Shawwāl's starts and stops at 70°, each labelled with its degrees
    over its name (2026-11-06: twice the size, so the passage has one picture and
-   the year's "Shawwāl · 290°" answers a number already seen); and one line that
+   the year's "Shawwāl · 290°" answers a number already seen; from 900px wide
+   they stand beside the words, larger still, and the verse keeps the words' left
+   edge); and one line that
    reminders don't bring them back. Then **Bukhari 6464** as the verse (the most
    beloved deed is the most regular, even if little, which the lede's "a few
    small acts" echoes), and the turn: "The Sunnah sets its small acts at times that come
@@ -111,7 +120,7 @@ the page must still never claim the crescent is sighted: the app calculates it.
 - The turn (the sky) lands by the third screen on a phone.
 - About 20 phone screens in all (390×844); the month is the longest stretch,
   the day the next. The first legible app UI (the Fajr card) lands by the fifth
-  phone screen; don't let it slip later.
+  phone screen; don't let it slip later. The app itself is on the second.
 - Distance says what belongs together. Use four levels, and never the same
   distance for two different relations:
   - Inside a group (a label, its heading, its text, its source): 16–32 px.
@@ -472,10 +481,11 @@ As built (2026-10-27):
   - a drift of at most a pixel a second;
   - mid and faint stars twinkle over 5–11 s;
   - under reduced motion, one still frame that still takes the night's light.
-- **The first screen.** The photograph comes up out of the dark over 2.4 s. The
-  headline arrives over it a line at a time, 0.12 s apart; the lede, the app
-  screen, the call and the wordmark follow its last line, all within a second.
-  The headline is the largest paint, so it starts at 1% opacity, not 0: Chrome
+- **The first screen.** The moon comes up out of the dark over 2.4 s while the
+  stripe is laid from 0° to 108° (`--angle`, a registered property, so CSS can
+  animate it). The headline arrives a line at a time, 0.12 s apart; the lede, the
+  call, the reading and the wordmark follow its last line, all within a second.
+  The headline starts at 1% opacity, not 0: Chrome
   counts no paint at opacity 0, and at 0 the page reported no LCP at all
   (measured: LCP stays at first paint, ~0.5 s at 4× CPU). All CSS, so it runs
   before hydration. The footer arrives as the page's last reveal.
