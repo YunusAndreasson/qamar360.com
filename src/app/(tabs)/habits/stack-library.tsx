@@ -51,7 +51,7 @@ export default function StackLibraryScreen() {
   // its editor: Cancel on the blank form steps back here (the "+" sheet it once returned to was
   // already replaced away, so `replace` dropped you on Today), while Create closes the whole flow
   // onto the day.
-  const goCreateStack = () => router.push('/habits/stack-new');
+  const goCreateStack = () => router.navigate('/habits/stack-new');
 
   // The card being added, while its writes are in flight. A plan is read off the habits as they
   // stand, so a second tap before the first landed planned the same acts again and made them twice.

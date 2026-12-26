@@ -5,6 +5,7 @@ import { CompletionRing } from '@/components/completion-ring';
 import { RowMenu } from '@/components/native-menu';
 import { TRAILING_BOX } from '@/components/row-trailing-button';
 import { ThemedText } from '@/components/themed-text';
+import { ListPressDelay } from '@/constants/motion';
 import { Disabled, RowLeadingSlot, UnitRow, UnitRowText } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Task } from '@/lib/tasks';
@@ -56,6 +57,7 @@ function TaskRowBase({ task, disabled, today, onToggle, onEdit, onDelete }: Prop
         disabled={disabled}
         onPress={() => onToggle(task)}
         onLongPress={() => onEdit(task)}
+        unstable_pressDelay={ListPressDelay}
         android_ripple={{ color: theme.backgroundSelected }}
         accessibilityRole={row.role}
         accessibilityLabel={row.label}

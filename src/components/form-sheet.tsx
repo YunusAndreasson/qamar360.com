@@ -7,6 +7,7 @@ import { SeparatedRows } from '@/components/separated-rows';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
+import { ListPressDelay } from '@/constants/motion';
 import { Pressed, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -79,6 +80,7 @@ function SheetRow({
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={ListPressDelay}
       android_ripple={{ color: theme.backgroundSelected }}
       accessibilityRole="button"
       accessibilityLabel={label}

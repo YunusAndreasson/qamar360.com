@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { FadeInView } from '@/components/fade-in-view';
 import { ThemedText } from '@/components/themed-text';
+import { ListPressDelay } from '@/constants/motion';
 import { Pressed, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -55,6 +56,7 @@ export function DisclosureRow({
     <>
       <Pressable
         onPress={() => setExpanded((v) => !v)}
+        unstable_pressDelay={ListPressDelay}
         android_ripple={{ color: theme.backgroundSelected }}
         accessibilityRole="button"
         accessibilityState={{ expanded }}

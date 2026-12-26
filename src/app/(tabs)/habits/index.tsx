@@ -429,7 +429,7 @@ export default function HabitsScreen() {
   // the row is a checkbox, so the things you can do TO an act live behind the trailing door the
   // rest of the day already uses for exactly that.
   const openAct = useCallback(
-    (habit: Habit) => router.push({ pathname: '/habits/act-actions', params: { habitId: habit.id } }),
+    (habit: Habit) => router.navigate({ pathname: '/habits/act-actions', params: { habitId: habit.id } }),
     [router],
   );
 
@@ -456,7 +456,7 @@ export default function HabitsScreen() {
   // The empty stack card's "Add your first act" row → the Add screen scoped to that stack
   // (presets, "your habits", and "create your own" all land inside it).
   const openAddHabits = useCallback(
-    (stackId: string) => router.push({ pathname: '/habits/discover', params: { stackId } }),
+    (stackId: string) => router.navigate({ pathname: '/habits/discover', params: { stackId } }),
     [router],
   );
 
@@ -618,7 +618,7 @@ export default function HabitsScreen() {
   // the bare "Add", which is all this button can honestly promise. Nothing can be added over a day
   // that never loaded: the write would fail unseen.
   const canAdd = loading || !structureUnavailable;
-  const openAdd = () => router.push('/habits/add-menu');
+  const openAdd = () => router.navigate('/habits/add-menu');
 
   return (
     <>
@@ -758,7 +758,7 @@ export default function HabitsScreen() {
               <HabitsEmptyState
                 hasHabits={habits.length > 0}
                 isToday={isToday}
-                onBuild={() => router.push('/habits/stack-new')}
+                onBuild={() => router.navigate('/habits/stack-new')}
               />
             ) : null
           ) : (
@@ -954,7 +954,7 @@ function AnchorOffer() {
           label="Anchor your first stack"
           accessibilityLabel="Anchor your first stack"
           accessibilityHint="Opens the ready-made stacks to choose an anchor."
-          onPress={() => router.push('/habits/stack-library')}
+          onPress={() => router.navigate('/habits/stack-library')}
         />
       </Surface>
     </View>

@@ -71,7 +71,7 @@ export function useStackActions() {
   const router = useRouter();
 
   return useCallback(
-    (stackId: string) => router.push({ pathname: '/habits/stack-manage', params: { id: stackId } }),
+    (stackId: string) => router.navigate({ pathname: '/habits/stack-manage', params: { id: stackId } }),
     [router],
   );
 }

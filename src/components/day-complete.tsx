@@ -113,7 +113,7 @@ export function DayCompleteProvider({ children }: { children: ReactNode }) {
     setCelebration(null);
     if (!offerNext.current) return;
     offerNext.current = false;
-    if (pathname.current === OFFER_FROM) router.push('/habits/lunar-updates');
+    if (pathname.current === OFFER_FROM) router.navigate('/habits/lunar-updates');
   }, [router, pathname]);
 
   // Stable across the re-render every route change now brings (the pathname above), so the

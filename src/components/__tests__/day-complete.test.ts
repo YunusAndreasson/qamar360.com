@@ -10,12 +10,12 @@ import { View } from 'react-native';
 import { DayCompleteProvider, useDayComplete } from '@/components/day-complete';
 
 const mockTrack = jest.fn((..._args: unknown[]) => Promise.resolve());
-const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 const mockPrefs: Record<string, unknown> = { celebrateDay: true, appearance: 'system' };
 let mockPath = '/habits';
 let mockOffer = true;
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), usePathname: () => mockPath }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => mockPath }));
 jest.mock('@/lib/analytics', () => ({ analytics: { track: (...args: unknown[]) => mockTrack(...args) } }));
 jest.mock('@/lib/notifications', () => ({ shouldOfferLunarUpdates: async () => mockOffer }));
 jest.mock('@/lib/preferences', () => ({
@@ -59,7 +59,7 @@ const dayCompleted = () => mockTrack.mock.calls.filter(([name]) => name === 'Day
 
 beforeEach(() => {
   mockTrack.mockClear();
-  mockPush.mockClear();
+  mockNavigate.mockClear();
   mockPrefs.celebrateDay = true;
   mockPath = '/habits';
   mockOffer = true;
@@ -81,14 +81,14 @@ it('counts the day with the card switched off, and never offers anything then', 
   await act(async () => { celebrate('2026-11-21', ['a']); });
   expect(dayCompleted()).toEqual([{ acts: 1 }]);
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(mockPush).not.toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
 });
 
 it('offers the lunar updates as the card fades, over Today, when they cannot arrive yet', async () => {
   await mount();
   await act(async () => { celebrate('2026-11-21', ['a']); });
   await fireEvent.press(screen.getByRole('alert'));
-  expect(mockPush).toHaveBeenCalledWith('/habits/lunar-updates');
+  expect(mockNavigate).toHaveBeenCalledWith('/habits/lunar-updates');
 });
 
 it.each([
@@ -99,5 +99,5 @@ it.each([
   await mount();
   await act(async () => { celebrate('2026-11-21', ['a']); });
   await fireEvent.press(screen.getByRole('alert'));
-  expect(mockPush).not.toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
 });

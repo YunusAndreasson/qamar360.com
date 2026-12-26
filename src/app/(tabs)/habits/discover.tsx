@@ -283,7 +283,7 @@ export default function DiscoverScreen() {
   }
 
   const goCreateHabit = () =>
-    router.push({
+    router.navigate({
       pathname: '/habits/editor',
       params: stack ? { id: 'new', stackId: stack.id } : { id: 'new' },
     });

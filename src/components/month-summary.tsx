@@ -130,7 +130,7 @@ export function MonthSummary({
   // the progress hook a second time would fire a fetch to re-answer a question already on screen,
   // and a detail view that disagrees with the card it opened from is worse than a stale one.
   const openReading = () =>
-    router.push({
+    router.navigate({
       pathname: '/progress/orbit',
       params: {
         monthName,

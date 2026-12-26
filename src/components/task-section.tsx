@@ -11,6 +11,7 @@ import { SeparatedRows } from '@/components/separated-rows';
 import { TaskComposer } from '@/components/task-composer';
 import { TaskRow } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
+import { ListPressDelay } from '@/constants/motion';
 import { RowLeadingSlot, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructive } from '@/lib/alerts';
@@ -235,6 +236,7 @@ function DoneBar({ count, open, onPress }: { count: number; open: boolean; onPre
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={ListPressDelay}
       android_ripple={{ color: theme.backgroundSelected }}
       accessibilityRole="button"
       accessibilityLabel={`${count} done`}

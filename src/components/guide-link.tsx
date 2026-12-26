@@ -3,6 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
+import { ListPressDelay } from '@/constants/motion';
 import { Pressed, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -26,7 +27,8 @@ export function GuideLink({ label, href }: { label: string; href: Href }) {
 
   return (
     <Pressable
-      onPress={() => router.push(href)}
+      onPress={() => router.navigate(href)}
+      unstable_pressDelay={ListPressDelay}
       android_ripple={{ color: theme.backgroundSelected }}
       accessibilityRole="link"
       accessibilityLabel={label}

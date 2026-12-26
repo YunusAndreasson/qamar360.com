@@ -42,6 +42,13 @@ export const Ease = {
  *  infinite animations stay part of the vocabulary. */
 export const Duration = { fast: 140, base: 200, slow: 320, tally: 600, orbit: 900, pulse: 800, breath: 4200 } as const;
 
+/**
+ * How long a finger rests on a list row before it lights (ms): a scroll that starts on one has moved
+ * by then, so the list doesn't flash under it. A quicker tap still lights as it is let go. For the
+ * RN `Pressable` rows that highlight; buttons and glyphs answer at once.
+ */
+export const ListPressDelay = 80;
+
 /** Scale targets. `press`/`glyph` shrink on touch; `pop` is the check confirmation;
  *  `enter` is where an arriving surface starts before settling to 1 (a new stack card
  *  coalescing, the celebration card rising). */

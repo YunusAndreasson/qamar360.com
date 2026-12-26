@@ -46,7 +46,7 @@ export default function ExchangeLibraryScreen() {
 
   // The from-scratch door, offered once, ahead of the ready-made cards. `push`, like the stack
   // library's and Discover's: Cancel steps back here, Create closes the flow onto the day.
-  const goCreateExchange = () => router.push({ pathname: '/habits/exchange', params: { id: 'new' } });
+  const goCreateExchange = () => router.navigate({ pathname: '/habits/exchange', params: { id: 'new' } });
 
   // The card being added, while its write is in flight: "owned" is read off the habits, so a second
   // tap before the first landed would add the same exchange twice.
