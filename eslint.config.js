@@ -164,6 +164,13 @@ module.exports = defineConfig([
           property: 'try',
           message: `${HERMES_V1_MISSING} use new Promise(resolve => resolve(fn())).`,
         },
+        // Not Hermes: going forward is `navigate`. To the screen already in front it does nothing,
+        // so a double tap opens one page, where `push` stacks a copy for every tap.
+        {
+          object: 'router',
+          property: 'push',
+          message: 'Use router.navigate(): push stacks a second copy of the page on a double tap.',
+        },
       ],
       'no-restricted-globals': [
         'error',

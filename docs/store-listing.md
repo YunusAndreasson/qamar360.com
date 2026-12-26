@@ -81,7 +81,7 @@ There are no ads and no tracking across apps.
 - Notes:
 
 ```text
-Sign in with the email and password above (Sign in with Apple and Google also work). Today lists the stacks; tap a stack to open it and tick its acts. Progress shows the Hijri month as an orbit around the moon. Settings > Delete account deletes the account and all its data in the app.
+Sign in with the email and password above (Sign in with Apple and Google also work). Today lists the stacks; tap a stack to open it and tick its acts. Progress shows the Hijri month as an orbit around the moon. Settings > Account > Delete account deletes the account and all its data in the app.
 ```
 
 ## Privacy answers (Apple App Privacy, Play Data safety)
@@ -89,7 +89,7 @@ Sign in with the email and password above (Sign in with Apple and Google also wo
 No tracking, no ads. Mixpanel (anonymous usage events, EU) and Sentry (crash
 reports, US) are in the app; neither gets a user id or email, and there is no
 opt-out in the app. Data is encrypted in transit, and the user can delete
-account data in the app (Settings > Delete account). Mixpanel and Sentry act as
+account data in the app (Settings > Account > Delete account). Mixpanel and Sentry act as
 processors, so on Play their data is collected, not shared. Mixpanel events also
 carry a random installation ID, and on Android the app sends once which link or
 ad the Play Store says brought the install.

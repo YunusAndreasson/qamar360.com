@@ -33,7 +33,7 @@ function Support() {
 
       <h2>How do I delete my account?</h2>
       <p>
-        In the app, <Menu>Settings &rsaquo; Delete account</Menu>. Your account, everything you
+        In the app, <Menu>Settings &rsaquo; Account &rsaquo; Delete account</Menu>. Your account, everything you
         recorded and your profile photo are deleted at once, and this cannot be undone. If you no
         longer have the app, write to me from the address on your account and I will delete it for
         you.
@@ -68,7 +68,7 @@ function Support() {
 
       <h2>I want to start my progress again</h2>
       <p>
-        <Menu>Settings &rsaquo; Reset progress</Menu> clears the days you have kept. Your habits
+        <Menu>Settings &rsaquo; Account &rsaquo; Reset progress</Menu> clears the days you have kept. Your habits
         and stacks stay as they are.
       </p>
     </DocPage>

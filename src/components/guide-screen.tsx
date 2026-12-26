@@ -5,7 +5,7 @@ import { GuideBody, GuideOpening } from '@/components/guide-body';
 import type { Guide } from '@/constants/guides';
 
 /**
- * A guide on a screen of its own — reached from Settings → Guide, and from the two from-scratch
+ * A guide on a screen of its own — reached from Settings → Help, and from the two from-scratch
  * forms (`stack-new`, `exchange`), which can be arrived at without passing a library.
  *
  * It scrolls, which the old `fitToContents` sheet could not. That sheet is why both guides were

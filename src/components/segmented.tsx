@@ -26,9 +26,9 @@ const GAP = Spacing.half;
 
 /**
  * The app's one segmented control — an iOS-style recessed track with a raised "thumb" under the
- * selected segment, themed to the cards and accent. Every mutually-exclusive mode choice
- * (Settings' appearance, the editor's goal and repeat) uses this same shape, so a segmented
- * choice reads identically everywhere instead of two controls speaking two languages.
+ * selected segment, themed to the cards and accent. Every mode choice drawn in place (the editor's
+ * target and repeat) uses this same shape, so a segmented choice reads identically everywhere
+ * instead of two controls speaking two languages.
  *
  * The thumb is one shared surface that *slides* to the chosen segment (`Spring.settle`, the
  * app's landing spring) — the motion the `selection` haptic confirms, so touch and eye get the

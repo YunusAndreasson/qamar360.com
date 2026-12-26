@@ -32,6 +32,8 @@ export const Icons = {
   chevronRight: { sf: 'chevron.right', md: 'chevron_right' },
   expandMore: { sf: 'chevron.down', md: 'expand_more' },
   expandLess: { sf: 'chevron.up', md: 'expand_less' },
+  // A row that opens a menu of the values it can hold, where a chevron would promise a screen.
+  unfoldMore: { sf: 'chevron.up.chevron.down', md: 'unfold_more' },
   ellipsis: { sf: 'ellipsis', md: 'more_horiz' },
   // ── Stacks / links ─────────────────────────────────────────────────────
   link: { sf: 'link', md: 'link' },
@@ -95,6 +97,7 @@ export const Icons = {
   // "More about what you're looking at" — distinct from `help`, which offers assistance. The
   // Progress hero wears this to say the orbit can be read, and that a reading is available.
   info: { sf: 'info.circle', md: 'info' },
+  star: { sf: 'star', md: 'star' },
   reset: { sf: 'arrow.counterclockwise', md: 'restart_alt' },
   calendar: { sf: 'calendar', md: 'calendar_today' },
   // The account photo — a picture, not a camera: the app opens the library, it never takes a shot.

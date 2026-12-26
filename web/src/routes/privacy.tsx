@@ -156,13 +156,13 @@ function Privacy() {
 
       <h2>How long it is kept</h2>
       <p>
-        For as long as you have an account. In the app, <Menu>Settings &rsaquo; Delete account</Menu>{' '}
+        For as long as you have an account. In the app, <Menu>Settings &rsaquo; Account &rsaquo; Delete account</Menu>{' '}
         deletes your account, everything you recorded and your profile photo at once. It cannot be
         undone. Copies in the hosting provider&rsquo;s routine backups disappear as those backups are
         replaced. Security logs are kept for a short period and then deleted.
       </p>
       <p>
-        <Menu>Settings &rsaquo; Reset progress</Menu> clears the days you have kept but leaves
+        <Menu>Settings &rsaquo; Account &rsaquo; Reset progress</Menu> clears the days you have kept but leaves
         your account and your habits.
       </p>
 

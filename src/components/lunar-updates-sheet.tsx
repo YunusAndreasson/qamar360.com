@@ -53,10 +53,10 @@ export function LunarUpdatesSheet({ source }: { source: PermissionSource }) {
     answered.current = true;
     setAsking(true);
     await ensurePermission({ primed: true, source });
-    // Set regardless of the answer. The preference records what the *user* wants; whether the
-    // OS is currently allowing it is a separate fact, and the Settings row underneath spells it
-    // out ("System notifications · Blocked in system settings", tappable through to them).
-    // Reverting the switch on a denial instead would leave a toggle that silently sprang back.
+    // Set regardless of the answer. The preference records what the *user* wants; whether the OS
+    // allows it is a separate fact, and the Settings row underneath says so: its switch is on only
+    // when both are, and a refusal reads "Blocked in system settings". Allowed there later, the
+    // updates start without being asked for again.
     setLunarUpdates(true);
     router.back();
   };

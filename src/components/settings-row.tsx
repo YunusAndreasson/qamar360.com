@@ -4,12 +4,17 @@ import { AppIcon } from '@/components/app-icon';
 import { AppSwitch } from '@/components/app-switch';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
+import { ListPressDelay } from '@/constants/motion';
 import { Disabled, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import type { ReactNode } from 'react';
 
 type Props = {
   /** Leading glyph (semantic name from the icon registry). */
   icon?: IconName;
+  /** A leading mark drawn in the glyph's place: the account row's photo. */
+  leading?: ReactNode;
   label: string;
   /** Secondary line under the label. */
   sublabel?: string;
@@ -17,6 +22,11 @@ type Props = {
   value?: string;
   /** Show a chevron — for rows that navigate to another screen. */
   showChevron?: boolean;
+  /** The row opens a menu of the values it can hold ({@link SettingsMenuRow}): up-and-down arrows
+   *  in place of the chevron, which would promise a screen. */
+  menu?: boolean;
+  /** Spoken instead of the row's own words, when they don't say what the row is. */
+  accessibilityLabel?: string;
   onPress?: () => void;
   /** Tint the icon + label with the danger color (destructive actions). */
   destructive?: boolean;
@@ -43,10 +53,13 @@ type Props = {
  */
 export function SettingsRow({
   icon,
+  leading,
   label,
   sublabel,
   value,
   showChevron,
+  menu,
+  accessibilityLabel,
   onPress,
   destructive,
   busy,
@@ -57,8 +70,13 @@ export function SettingsRow({
   const labelColor = destructive ? theme.danger : theme.text;
   const iconColor = destructive ? theme.danger : theme.textSecondary;
 
+  // Everything the row says, spoken as one ("Hijri date, one day earlier") rather than left to be
+  // discovered as a second element.
+  const spoken = accessibilityLabel ?? [label, sublabel, value].filter(Boolean).join(', ');
+
   const content = (
     <>
+      {leading}
       {icon ? <AppIcon name={icon} color={iconColor} /> : null}
       <View style={styles.labels}>
         <ThemedText type="rowTitle" style={{ color: labelColor }}>
@@ -76,7 +94,7 @@ export function SettingsRow({
         <AppSwitch value={switchValue} onValueChange={(next) => onSwitchChange?.(next)} label={label} />
       ) : busy ? (
         <ActivityIndicator color={iconColor} />
-      ) : value || showChevron ? (
+      ) : value || showChevron || menu ? (
         // A row that opens something keeps its chevron even when it states a value — the iOS
         // Settings idiom ("Hijri date  As calculated  ›"). The value used to win outright, so the
         // two rows that both state and open looked like read-outs nobody could tap. One group that
@@ -88,22 +106,30 @@ export function SettingsRow({
             </ThemedText>
           ) : null}
           {showChevron ? <AppIcon name="chevronRight" size={16} color={theme.textSecondary} /> : null}
+          {menu ? <AppIcon name="unfoldMore" size={16} color={theme.textSecondary} /> : null}
         </View>
       ) : null}
     </>
   );
 
-  if (!onPress || switchValue !== undefined) return <View style={styles.row}>{content}</View>;
+  if (!onPress || switchValue !== undefined) {
+    // On iOS a menu row's press belongs to the menu around it, so the row has to say what it is.
+    const button = menu ? ({ accessible: true, accessibilityRole: 'button', accessibilityLabel: spoken } as const) : null;
+    return (
+      <View {...button} style={styles.row}>
+        {content}
+      </View>
+    );
+  }
 
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={ListPressDelay}
       disabled={busy}
       android_ripple={{ color: theme.backgroundSelected }}
       accessibilityRole="button"
-      // The trailing value is part of what the row says ("Hijri date, one day earlier"), so it is
-      // spoken with the label rather than left to be discovered as a second element.
-      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityLabel={spoken}
       accessibilityState={{ disabled: !!busy, busy: !!busy }}
       // A background highlight, not a dim: the press every other list row in the app gives
       // (`SheetRow`, the day's rows), and the one the platform's own grouped lists use.

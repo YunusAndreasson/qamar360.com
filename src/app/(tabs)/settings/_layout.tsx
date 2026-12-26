@@ -14,6 +14,10 @@ export default function SettingsStackLayout() {
   return (
     <TabStack>
       <Stack.Screen name="index" options={{ ...transparentScreen, title: 'Settings', headerLargeTitleEnabled: true }} />
+      {/* Who is signed in and everything done to the account, and what the app is: each one row down
+          from the root. Plain pushed screens over the themed background. */}
+      <Stack.Screen name="account" options={{ title: 'Account' }} />
+      <Stack.Screen name="about" options={{ title: 'About' }} />
       {/* Pushed sub-screen; title + Save live in the screen's own <Stack.Screen>. Stays opaque
           (no transparentScreen) — a plain form over the themed background. */}
       <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
@@ -30,8 +34,8 @@ export default function SettingsStackLayout() {
       {/* Explains the four lunar updates before the OS prompt — see the screen's own note on
           why the ask is primed rather than fired straight from the switch. */}
       <Stack.Screen name="lunar-updates" options={formSheetOptions(theme)} />
-      {/* The account photo's two verbs, behind the avatar at the head of the list — a sheet for
-          the same reason the pickers above are one: it is a short menu over one thing. */}
+      {/* The account photo's two verbs, behind Account's photo row — a sheet for the same reason the
+          pickers above are one: it is a short menu over one thing. */}
       <Stack.Screen name="photo" options={formSheetOptions(theme)} />
     </TabStack>
   );
