@@ -48,14 +48,15 @@ export default function HealthScreen() {
       : { when: 'Today', what: `Maghrib in ${formatWait(day.end - now)}` };
   })();
 
-  const heartNow = back === 0 ? heart?.months.at(-1)?.reading : null;
-  const heartLast = heart?.months.at(-2)?.reading ?? null;
+  const before = back === 0 ? 'last month' : 'the month before';
+  const heartNow = heart?.months.at(-1 - back)?.reading;
+  const heartLast = heart?.months.at(-2 - back)?.reading ?? null;
   const rows = [
     sleep.now ? (
       <HealthRow
         key="sleep"
         label="Sleep"
-        sublabel={sleepThanLast(sleep.now.average, sleep.last?.average ?? null)}
+        sublabel={sleepThanLast(sleep.now.average, sleep.last?.average ?? null, before)}
         value={formatHours(sleep.now.average)}
         unit="a night"
         spoken={`${spokenHours(sleep.now.average)} a night`}
@@ -66,7 +67,7 @@ export default function HealthScreen() {
       <HealthRow
         key="movement"
         label="Movement"
-        sublabel={stepsThanLast(movement.now.average, movement.last?.average ?? null)}
+        sublabel={stepsThanLast(movement.now.average, movement.last?.average ?? null, before)}
         value={formatCount(movement.now.average)}
         unit="steps a day"
         onPress={() => router.navigate('/health/movement')}
@@ -76,7 +77,7 @@ export default function HealthScreen() {
       <HealthRow
         key="heart"
         label="Heart"
-        sublabel={heartThanLast(heartNow.average, heartLast?.average ?? null)}
+        sublabel={heartThanLast(heartNow.average, heartLast?.average ?? null, before)}
         value={String(Math.round(heartNow.average))}
         unit="bpm at rest"
         onPress={() => router.navigate('/health/heart')}

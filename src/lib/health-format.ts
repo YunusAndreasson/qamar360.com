@@ -17,30 +17,31 @@ export function spokenHours(ms: number): string {
 
 export const formatCount = (value: number) => Math.round(value).toLocaleString(DATE_LOCALE);
 
-const SAME = 'About the same as last month';
+/** What a month is set beside: "last month" only means that from the running one. */
+export type Before = 'last month' | 'the month before';
 
-export function sleepThanLast(now: number, last: number | null): string | undefined {
+export function sleepThanLast(now: number, last: number | null, before: Before = 'last month'): string | undefined {
   if (last === null) return undefined;
   const minutes = Math.round((now - last) / MINUTE_MS / 5) * 5;
-  if (minutes === 0) return SAME;
+  if (minutes === 0) return `About the same as ${before}`;
   const size = Math.abs(minutes);
   const words = size < 60 ? `${size} min` : `${Math.floor(size / 60)} h ${String(size % 60).padStart(2, '0')}`;
-  return `${words} ${minutes > 0 ? 'more' : 'less'} than last month`;
+  return `${words} ${minutes > 0 ? 'more' : 'less'} than ${before}`;
 }
 
-export function stepsThanLast(now: number, last: number | null): string | undefined {
+export function stepsThanLast(now: number, last: number | null, before: Before = 'last month'): string | undefined {
   if (last === null) return undefined;
   const steps = Math.round((now - last) / 100) * 100;
-  if (steps === 0) return SAME;
-  return `${formatCount(Math.abs(steps))} ${steps > 0 ? 'more' : 'fewer'} than last month`;
+  if (steps === 0) return `About the same as ${before}`;
+  return `${formatCount(Math.abs(steps))} ${steps > 0 ? 'more' : 'fewer'} than ${before}`;
 }
 
-export function heartThanLast(now: number, last: number | null): string | undefined {
+export function heartThanLast(now: number, last: number | null, before: Before = 'last month'): string | undefined {
   if (last === null) return undefined;
   // From the rounded figures, so it can't disagree with the ones on screen.
   const beats = Math.round(now) - Math.round(last);
-  if (beats === 0) return 'Same as last month';
-  return `${Math.abs(beats)} ${beats > 0 ? 'higher' : 'lower'} than last month`;
+  if (beats === 0) return `Same as ${before}`;
+  return `${Math.abs(beats)} ${beats > 0 ? 'higher' : 'lower'} than ${before}`;
 }
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });

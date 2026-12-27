@@ -21,17 +21,18 @@ const NUMERAL = 28;
 /** Beats of room above the highest and below the lowest. */
 const AIR = 3;
 
-/** Resting heart rate over the twelve Hijri months up to this one. */
+/** Resting heart rate over the twelve Hijri months up to this one, led by the month the tab is on. */
 export default function HeartScreen() {
   const theme = useTheme();
-  const { heart, loading } = useHealth();
+  const { heart, back, loading } = useHealth();
   const [width, setWidth] = useState(0);
   const months = heart?.months ?? [];
   const column = Math.max(1, (width - LEFT) / Math.max(1, months.length));
   const { focused, step, gesture } = useColumnScrub({ count: months.length, left: LEFT, column });
-  const latest = months.at(-1)?.reading ?? null;
-  useBackIfStale(!latest && !loading);
-  if (!heart || !latest) return null;
+  const shown = months.at(-1 - back);
+  const current = shown?.reading;
+  useBackIfStale(!current && !loading);
+  if (!heart || !shown || !current) return null;
 
   const read = months.flatMap(({ reading }) => (reading ? [reading] : []));
   const low = Math.floor(Math.min(...read.map((r) => r.low)) - AIR);
@@ -48,8 +49,8 @@ export default function HeartScreen() {
 
   return (
     <HealthDetail
-      figure={String(Math.round(latest.average))}
-      unit="bpm at rest"
+      figure={String(Math.round(current.average))}
+      unit={back === 0 ? 'bpm at rest' : `bpm at rest in ${shown.name}`}
       caption={
         focused !== null ? (
           <ScrubCaption when={months[focused]!.name} what={say(focused)} />

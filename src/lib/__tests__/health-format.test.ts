@@ -18,6 +18,9 @@ it('says more or less, never better or worse', () => {
   expect(stepsThanLast(9_900, 10_524)).toBe('600 fewer than last month');
   expect(heartThanLast(57.6, 60.6)).toBe('3 lower than last month');
   expect(heartThanLast(57.6, 58.4)).toBe('Same as last month');
+  // Looking back at an earlier month, "last month" would be the wrong one.
+  expect(sleepThanLast(450 * MIN, 435 * MIN, 'the month before')).toBe('15 min more than the month before');
+  expect(stepsThanLast(9_900, 9_901, 'the month before')).toBe('About the same as the month before');
 });
 
 it('follows the phone’s region for distance', () => {
