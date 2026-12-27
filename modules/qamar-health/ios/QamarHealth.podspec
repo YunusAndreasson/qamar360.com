@@ -1,7 +1,7 @@
 Pod::Spec.new do |s|
   s.name           = 'QamarHealth'
   s.version        = '1.0.0'
-  s.summary        = 'Reads sleep, steps, heart and energy from Apple Health'
+  s.summary        = 'Reads heart, sleep and activity from Apple Health'
   s.description    = 'Read-only HealthKit queries for the Health tab. Nothing is written, stored or sent.'
   s.author         = ''
   s.homepage       = 'https://docs.expo.dev/modules/'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { islamicDay } from '@/lib/islamic-day';
-import { asleepIn, keptWakes, lengthOf, merge, qaylulah, type SleepSample, type Ticks } from '@/lib/sleep';
+import { keptWakes, lengthOf, merge, qaylulah, sleepIn, type SleepSample, type Ticks } from '@/lib/sleep';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -10,16 +10,16 @@ const none: Ticks = { tahajjud: false, fajr: false, fasted: false };
 
 const asleep = (start: number, end: number, source = 'watch'): SleepSample => ({ start, end, stage: 'asleep', source });
 
-describe('asleepIn', () => {
+describe('sleepIn', () => {
   it('reads a night from one source, never the sum of two', () => {
     const from = day.fajr - 7 * HOUR;
     const samples = [asleep(from, from + 6 * HOUR), asleep(from - 20 * MIN, from + 5 * HOUR, 'phone')];
-    expect(lengthOf(asleepIn(samples, day))).toBe(6 * HOUR);
+    expect(lengthOf(sleepIn(samples, day).asleep)).toBe(6 * HOUR);
   });
 
   it('counts a source’s own overlapping stages once', () => {
     const from = day.fajr - 6 * HOUR;
-    expect(lengthOf(asleepIn([asleep(from, from + 3 * HOUR), asleep(from + 2 * HOUR, from + 5 * HOUR)], day))).toBe(5 * HOUR);
+    expect(lengthOf(sleepIn([asleep(from, from + 3 * HOUR), asleep(from + 2 * HOUR, from + 5 * HOUR)], day).asleep)).toBe(5 * HOUR);
   });
 
   it('does not pass time in bed or awake off as sleep', () => {
@@ -28,11 +28,11 @@ describe('asleepIn', () => {
       { ...asleep(from, from + 5 * HOUR), stage: 'inBed' },
       { ...asleep(from, from + HOUR), stage: 'awake' },
     ];
-    expect(asleepIn(samples, day)).toEqual([]);
+    expect(sleepIn(samples, day).asleep).toEqual([]);
   });
 
   it('keeps to its own day', () => {
-    expect(lengthOf(asleepIn([asleep(day.start - HOUR, day.start + HOUR)], day))).toBe(HOUR);
+    expect(lengthOf(sleepIn([asleep(day.start - HOUR, day.start + HOUR)], day).asleep)).toBe(HOUR);
   });
 });
 

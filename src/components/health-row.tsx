@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 /**
  * One line of the Health tab: a measure, its figure, and what the figure counts. With `onPress` it
- * opens the measure's own page; without, it is a fact on one.
+ * is a way to another page, and may have no figure of its own.
  */
 export function HealthRow({
   label,
@@ -20,7 +20,7 @@ export function HealthRow({
 }: {
   label: string;
   sublabel?: string;
-  value: string;
+  value?: string;
   unit?: string;
   /** The figure in words, where its symbols don't read aloud. */
   spoken?: string;
@@ -37,16 +37,18 @@ export function HealthRow({
           </ThemedText>
         ) : null}
       </View>
-      <View style={styles.figure}>
-        <ThemedText type="rowHeading" style={styles.number}>
-          {value}
-        </ThemedText>
-        {unit ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {unit}
+      {value ? (
+        <View style={styles.figure}>
+          <ThemedText type="rowHeading" style={styles.number}>
+            {value}
+            {unit ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                {` ${unit}`}
+              </ThemedText>
+            ) : null}
           </ThemedText>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
       {onPress ? <AppIcon name="chevronRight" size={16} color={theme.textSecondary} /> : null}
     </>
   );

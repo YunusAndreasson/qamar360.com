@@ -2,8 +2,7 @@
  * From recorded samples to the figures and days the Health tab shows. Pure.
  *
  * Averages are over the days that have something to average: a night the watch was on the charger is
- * a night not recorded, not a night of no sleep. The running day is left out of a month's steps
- * until it has closed, or every morning would open on a fall.
+ * a night not recorded, not a night of no sleep.
  */
 import { addDaysISO, DATE_LOCALE, hijriMonthRange, hijriParts, localDate, todayLocalISO } from '@/lib/dates';
 import type { Place } from '@/lib/ephemeris';
@@ -11,9 +10,8 @@ import type { Reading } from '@/lib/health';
 import { STEP_SLOT_MS, type HealthDay, type Span } from '@/lib/health-month';
 import { NO_TICKS } from '@/lib/health-ticks';
 import { islamicDay, type FajrAngle, type IslamicDay } from '@/lib/islamic-day';
-import { asleepIn, keptWakes, lengthOf, merge, qaylulah, STIR_MS, type SleepSample, type Ticks } from '@/lib/sleep';
+import { keptWakes, lengthOf, merge, qaylulah, sleepIn, STIR_MS, type SleepSample, type Ticks } from '@/lib/sleep';
 
-const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 const RAMADAN = 9;
 
@@ -22,9 +20,6 @@ export type MonthSamples = {
   sleep: readonly SleepSample[];
   /** Quarter-hours. */
   steps: readonly Reading[];
-  distance: readonly Reading[];
-  burned: readonly Reading[];
-  eaten: readonly Reading[];
 };
 
 export type RecordedDay = HealthDay & {
@@ -33,8 +28,6 @@ export type RecordedDay = HealthDay & {
   /** The part of it that was a rest at midday. */
   nap: number;
   walked: number;
-  /** Steps from Fajr to midday. */
-  morning: number;
 };
 
 export type MonthDays = {
@@ -81,14 +74,10 @@ export function recordDays(
     slots[d]![slot]! += value;
   }
   return days.map((day, i) => {
-    const asleep = asleepIn(samples?.sleep ?? [], day);
+    const { asleep } = sleepIn(samples?.sleep ?? [], day);
     const sleep = merge(asleep, STIR_MS);
     const mine = ticks.get(day.date) ?? NO_TICKS;
     const steps = slots[i]!;
-    const morning = steps.reduce((sum, count, k) => {
-      const mid = day.start + (k + 0.5) * STEP_SLOT_MS;
-      return mid >= day.fajr && mid < day.midday ? sum + count : sum;
-    }, 0);
     return {
       ...day,
       sleep,
@@ -98,7 +87,6 @@ export function recordDays(
       asleep: lengthOf(asleep),
       nap: lengthOf(qaylulah(day, asleep)),
       walked: Math.round(steps.reduce((sum, count) => sum + count, 0)),
-      morning: Math.round(morning),
     };
   });
 }
@@ -144,38 +132,6 @@ export function summarizeSleep(days: readonly RecordedDay[], ticks: ReadonlyMap<
   };
 }
 
-export type MovementSummary = {
-  average: number;
-  morning: number;
-  /** Metres. */
-  distance: number | null;
-  /** Kilocalories. */
-  burned: number | null;
-  /** Over the days food was logged on, and only once there are enough of them to mean something. */
-  eaten: number | null;
-};
-
-const LOGGED_DAYS = 3;
-
-export function summarizeMovement(days: readonly RecordedDay[], samples: MonthSamples | undefined, now: number): MovementSummary | null {
-  const walked = days.filter((day) => day.walked > 0);
-  const closed = walked.filter((day) => day.end <= now);
-  // On the first day of a month there is only the running one.
-  const counted = closed.length ? closed : walked;
-  if (!counted.length || !samples) return null;
-  const perDay = (readings: readonly Reading[]) => {
-    const whole = readings.filter((reading) => reading.start + DAY_MS <= now);
-    return average((whole.length ? whole : readings).map((reading) => reading.value));
-  };
-  return {
-    average: average(counted.map((day) => day.walked))!,
-    morning: average(counted.map((day) => day.morning))!,
-    distance: perDay(samples.distance),
-    burned: perDay(samples.burned),
-    eaten: samples.eaten.length >= LOGGED_DAYS ? perDay(samples.eaten) : null,
-  };
-}
-
 type HeartMonth = {
   /** The month's number in its year, 1–12. */
   month: number;
@@ -190,8 +146,6 @@ export type HeartSummary = {
   months: HeartMonth[];
   fasting: number | null;
   otherwise: number | null;
-  /** The latest VO2 max, in ml/kg·min. */
-  fitness: number | null;
 };
 
 /** Fewer fasting days than this have no average worth setting beside the others. */
@@ -206,11 +160,10 @@ export function monthStart(iso: string, back: number): string {
 
 export function summarizeHeart(
   resting: readonly Reading[],
-  fitness: readonly Reading[],
   ticks: ReadonlyMap<string, Ticks>,
   today: string,
 ): HeartSummary | null {
-  if (!resting.length && !fitness.length) return null;
+  if (!resting.length) return null;
   const days = resting.map(({ start, value }) => ({ iso: todayLocalISO(new Date(start)), value }));
   const months: HeartMonth[] = [];
   for (let back = 11; back >= 0; back--) {
@@ -230,6 +183,5 @@ export function summarizeHeart(
     months,
     fasting: compare ? average(fasting) : null,
     otherwise: compare ? average(otherwise) : null,
-    fitness: fitness.at(-1)?.value ?? null,
   };
 }

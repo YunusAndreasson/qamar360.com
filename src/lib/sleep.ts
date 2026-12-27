@@ -24,7 +24,8 @@ const SUHUR_MS = 90 * MINUTE_MS;
 export type SleepSample = {
   start: number;
   end: number;
-  stage: 'asleep' | 'awake' | 'inBed';
+  /** `asleep` is light sleep too, and all of it from a source that doesn't tell the stages apart. */
+  stage: 'asleep' | 'deep' | 'rem' | 'awake' | 'inBed';
   /** The app or device that wrote it. */
   source: string;
 };
@@ -45,21 +46,24 @@ export function merge(spans: readonly Span[], gap = 0): Span[] {
 
 export const lengthOf = (spans: readonly Span[]) => spans.reduce((sum, span) => sum + span.end - span.start, 0);
 
-/** Time asleep inside `day`, to the minute it was recorded, from its fullest single source. */
-export function asleepIn(samples: readonly SleepSample[], day: Span): Span[] {
-  const bySource = new Map<string, Span[]>();
+/** Time asleep inside `day`, to the minute it was recorded, from its fullest single source, with
+ *  that source's own word on how much of it was deep or dreaming sleep. */
+export function sleepIn(samples: readonly SleepSample[], day: Span): { asleep: Span[]; deep: number; rem: number } {
+  const bySource = new Map<string, SleepSample[]>();
   for (const sample of samples) {
-    if (sample.stage !== 'asleep') continue;
+    if (sample.stage === 'awake' || sample.stage === 'inBed') continue;
     const span = clip(sample, day);
     if (!span) continue;
-    const spans = bySource.get(sample.source);
-    if (spans) spans.push(span);
-    else bySource.set(sample.source, [span]);
+    const held = bySource.get(sample.source);
+    if (held) held.push({ ...sample, ...span });
+    else bySource.set(sample.source, [{ ...sample, ...span }]);
   }
-  let fullest: Span[] = [];
+  let fullest: { asleep: Span[]; deep: number; rem: number } = { asleep: [], deep: 0, rem: 0 };
   for (const spans of bySource.values()) {
-    const merged = merge(spans);
-    if (lengthOf(merged) > lengthOf(fullest)) fullest = merged;
+    const asleep = merge(spans.map(({ start, end }) => ({ start, end })));
+    if (lengthOf(asleep) <= lengthOf(fullest.asleep)) continue;
+    const stage = (name: 'deep' | 'rem') => lengthOf(merge(spans.filter((span) => span.stage === name).map(({ start, end }) => ({ start, end }))));
+    fullest = { asleep, deep: stage('deep'), rem: stage('rem') };
   }
   return fullest;
 }

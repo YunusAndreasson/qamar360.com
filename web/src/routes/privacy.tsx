@@ -75,12 +75,19 @@ function Privacy() {
 
       <h2>Apple Health</h2>
       <p>
-        On iPhone, the Health tab can show your sleep, steps, distance, energy burned and eaten,
-        resting heart rate and cardio fitness beside the days you keep. It reads them from Apple
-        Health only after you connect it and choose what to share. They are read on your phone,
+        On iPhone, the Health tab can tell you in a few words how your heart, sleep and fitness are.
+        For that it reads, from Apple Health: heart rate, resting and walking heart rate, heart rate
+        variability, heart rate recovery and blood pressure; sleep, breathing rate, breathing
+        disturbances, wrist temperature and time in daylight; steps, distance, flights of stairs,
+        wheelchair pushes, workouts, exercise minutes and effort, energy burned and eaten, walking
+        speed and steadiness, cardio fitness and weight; the alerts Apple has sent you about your
+        heart, blood pressure, breathing in sleep, cardio fitness and walking; and your date of birth,
+        sex and wheelchair use, because some figures depend on them. It
+        reads them only after you connect it and choose what to share. They are read on your phone,
         kept only while the app is open, and never saved, uploaded or included in usage data or
-        crash reports. I never see them. The app writes nothing to Apple Health. You can change what
-        it can read at any time in the Health app: your picture, then Apps.
+        crash reports. I never see them. The app writes nothing to Apple Health. What it says is a
+        guide to your habits, not medical advice. You can change what it can read at any time in the
+        Health app: your picture, then Apps.
       </p>
 
       <h2>Usage data</h2>

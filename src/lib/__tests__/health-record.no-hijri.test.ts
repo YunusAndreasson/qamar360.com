@@ -17,7 +17,7 @@ it('falls back to the civil month, and says that it has', () => {
   expect(month).toMatchObject({ start: '2026-12-01', name: 'December', hijri: false });
   expect(month.days).toHaveLength(31);
   expect(monthStart('2026-12-27', 10)).toBe('2026-02-01');
-  const heart = summarizeHeart([{ start: Date.parse('2026-09-10T12:00:00Z'), value: 60 }], [], new Map(), '2026-12-27')!;
+  const heart = summarizeHeart([{ start: Date.parse('2026-09-10T12:00:00Z'), value: 60 }], new Map(), '2026-12-27')!;
   expect(heart.months).toHaveLength(12);
   expect(heart.months.some((m) => m.ramadan)).toBe(false);
 });

@@ -59,8 +59,9 @@ const HERO_CONFIG: FieldConfig = {
   fade: { cx: '50%', cy: '50%', r: '60%', solid: 0.2 },
 };
 
-export function GeometricBackdrop({ variant }: { variant: Variant }) {
-  return variant === 'screen' ? <ScreenSky /> : <RosetteField />;
+/** `stars` off leaves the sky its light and its pattern: for screens where a dot is a reading. */
+export function GeometricBackdrop({ variant, stars = true }: { variant: Variant; stars?: boolean }) {
+  return variant === 'screen' ? <ScreenSky starry={stars} /> : <RosetteField />;
 }
 
 /**
@@ -82,7 +83,7 @@ export function GeometricBackdrop({ variant }: { variant: Variant }) {
  * does the minute clock feeding them, which for a long time did not and re-rendered the whole
  * star field in every sky once a minute (see {@link useMinuteTick}).
  */
-function ScreenSky() {
+function ScreenSky({ starry }: { starry: boolean }) {
   const scheme = useEffectiveScheme();
   // Light mode dims the ornament (dark-steel `pattern` lines on a white page read stronger
   // than pale lines on deep space) — gently; a heavy cut fades it to invisible.
@@ -122,7 +123,7 @@ function ScreenSky() {
 
   // The bright tier is the last to disappear. In full daylight the light theme needs
   // neither a moon position nor a projected star field. Dark mode retains its daylight floor.
-  const showStars = scheme === 'dark' || starVisibility('bright', sun.alt, 'literal') > 0;
+  const showStars = starry && (scheme === 'dark' || starVisibility('bright', sun.alt, 'literal') > 0);
   const stars = useMemo(() => {
     if (!showStars) return null;
     try {
@@ -140,7 +141,7 @@ function ScreenSky() {
       <CornerBloom illumination={illumination} dim={dim} tilt={tilt} onStage={onStage} />
       {/* A meteor nobody can see is a timer and an animation for nothing — the streak only ever
           reads on the sky you are actually looking at. */}
-      {onStage ? <Meteors sunAlt={sun.alt} /> : null}
+      {onStage && starry ? <Meteors sunAlt={sun.alt} /> : null}
       <HorizonTint sunAlt={sun.alt} sunAz={sun.az} />
       <ScreenVignette />
       <HorizonGlow sunAlt={sun.alt} />

@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { addDaysISO, localDate } from '@/lib/dates';
 import { spread } from '@/lib/health-month';
-import { dayAt, monthDays, recordDays, summarizeHeart, summarizeMovement, summarizeSleep, type MonthSamples } from '@/lib/health-record';
+import { dayAt, monthDays, recordDays, summarizeHeart, summarizeSleep, type MonthSamples } from '@/lib/health-record';
 import { deedHabits, ticksByDay } from '@/lib/health-ticks';
 import { islamicToday } from '@/lib/islamic-day';
 import type { SleepSample } from '@/lib/sleep';
@@ -12,7 +12,7 @@ const QUARTER = HOUR / 4;
 const stockholm = { lat: 59.33, lon: 18.07 };
 const month = monthDays('2026-12-27', stockholm, 18);
 const none = new Map();
-const empty: MonthSamples = { sleep: [], steps: [], distance: [], burned: [], eaten: [] };
+const empty: MonthSamples = { sleep: [], steps: [] };
 const later = month.days.at(-1)!.end + 24 * HOUR;
 
 /** A steady walker: `count` steps in every quarter-hour of the whole month. */
@@ -38,7 +38,7 @@ describe('recordDays', () => {
     expect(Math.abs(total - steps.length * 10)).toBeLessThanOrEqual(days.length * 10);
   });
 
-  it('counts the morning from Fajr to midday', () => {
+  it('counts a day’s steps from its own opening', () => {
     const day = month.days[4]!;
     const steps = [
       { start: day.fajr - 2 * HOUR, value: 100 },
@@ -47,14 +47,12 @@ describe('recordDays', () => {
     ];
     const read = recordDays(month.days, { ...empty, steps }, none)[4]!;
     expect(read.walked).toBe(1600);
-    expect(read.morning).toBe(1000);
   });
 
   it('has nothing to say about a month never read', () => {
     const days = recordDays(month.days, undefined, none);
     expect(days.every((day) => day.asleep === 0 && day.walked === 0 && day.sleep.length === 0)).toBe(true);
     expect(summarizeSleep(days, none, later)).toBeNull();
-    expect(summarizeMovement(days, undefined, later)).toBeNull();
   });
 });
 
@@ -72,7 +70,6 @@ describe('summaries', () => {
     const steps = steady(10).filter((step) => step.start < now);
     const days = recordDays(month.days, { ...empty, sleep, steps }, none);
     expect(summarizeSleep(days, none, now)!.average).toBeCloseTo(8 * HOUR, -3);
-    expect(summarizeMovement(days, { ...empty, steps }, now)!.average).toBeGreaterThan(930);
     expect(dayAt(month.days, now)).toBe(10);
   });
 
@@ -86,13 +83,6 @@ describe('summaries', () => {
     expect(upAt).toBe(6 * 60);
   });
 
-  it('gives food an average only once enough days were logged', () => {
-    const steps = steady(10);
-    const days = recordDays(month.days, { ...empty, steps }, none);
-    const eaten = [0, 1, 2].map((i) => ({ start: month.days[i]!.start, value: 2000 }));
-    expect(summarizeMovement(days, { ...empty, steps, eaten: eaten.slice(0, 2) }, later)!.eaten).toBeNull();
-    expect(summarizeMovement(days, { ...empty, steps, eaten }, later)!.eaten).toBe(2000);
-  });
 });
 
 describe('summarizeHeart', () => {
@@ -100,7 +90,7 @@ describe('summarizeHeart', () => {
   const resting = Array.from({ length: 60 }, (_, i) => ({ start: localDate(addDaysISO(today, -i), 0).getTime(), value: i < 5 ? 55 : 60 })).reverse();
 
   it('is twelve months, empty ones included', () => {
-    const { months } = summarizeHeart(resting, [], none, today)!;
+    const { months } = summarizeHeart(resting, none, today)!;
     expect(months).toHaveLength(12);
     expect(months[0]!.reading).toBeNull();
     expect(months.at(-1)!.reading).toMatchObject({ low: 55, high: 60 });
@@ -109,8 +99,8 @@ describe('summarizeHeart', () => {
 
   it('sets fasting days beside the others only when there are enough of them', () => {
     const fasts = (n: number) => new Map(Array.from({ length: n }, (_, i) => [addDaysISO(today, -i), { tahajjud: false, fajr: false, fasted: true }]));
-    expect(summarizeHeart(resting, [], fasts(2), today)!.fasting).toBeNull();
-    expect(summarizeHeart(resting, [], fasts(5), today)).toMatchObject({ fasting: 55, otherwise: 60 });
+    expect(summarizeHeart(resting, fasts(2), today)!.fasting).toBeNull();
+    expect(summarizeHeart(resting, fasts(5), today)).toMatchObject({ fasting: 55, otherwise: 60 });
   });
 });
 

@@ -19,9 +19,10 @@ import type { ReactNode } from 'react';
  * transparent list) — so the fixed sky shows through and stays put while content scrolls, while
  * the scroll view stays the screen's first descendant and the title keeps collapsing.
  *
- * Pass the stack's `<Stack.Screen>`s as children.
+ * Pass the stack's `<Stack.Screen>`s as children, and `stars={false}` where a point of light could be
+ * taken for a point of data.
  */
-export function TabStack({ children }: { children: ReactNode }) {
+export function TabStack({ children, stars }: { children: ReactNode; stars?: boolean }) {
   const theme = useTheme();
   const navigation = useNavigationTheme();
   // The sky's one hard requirement: nothing opaque may sit between it and the screen. From
@@ -41,7 +42,7 @@ export function TabStack({ children }: { children: ReactNode }) {
   const skyBacked = { ...navigation, colors: { ...navigation.colors, background: 'transparent' } };
   return (
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
-      <GeometricBackdrop variant="screen" />
+      <GeometricBackdrop variant="screen" stars={stars} />
       <ThemeProvider value={skyBacked}>
         <Stack screenOptions={stackHeaderOptions(theme)}>{children}</Stack>
       </ThemeProvider>

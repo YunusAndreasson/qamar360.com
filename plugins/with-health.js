@@ -9,7 +9,7 @@
 const { withEntitlementsPlist, withInfoPlist } = require('expo/config-plugins');
 
 const WHY =
-  'Qamar360 reads your sleep, steps, distance, energy, resting heart rate and cardio fitness to show them in your Hijri month. They are read on this phone and never saved or uploaded.';
+  'Qamar360 reads your heart, sleep, activity and weight to tell you in plain words how you are doing, and your age, sex and wheelchair use because some figures depend on them. They are read on this phone and never saved or uploaded.';
 
 module.exports = function withHealth(config) {
   config = withEntitlementsPlist(config, (cfg) => {
