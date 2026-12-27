@@ -83,18 +83,17 @@ async function readMonth(days: readonly IslamicDay[]): Promise<MonthSamples> {
 }
 
 /** Everything the tab shows, or `null` while the system sheet has yet to be answered. */
-async function readHealth(running: string, month: MonthDays, before: MonthDays | null) {
+async function readHealth(running: string, month: MonthDays, before: MonthDays) {
   if (await health!.shouldRequest()) return null;
-  const from = localDate(monthStart(running, MONTHS_BACK - 1) ?? running).getTime();
+  const from = localDate(monthStart(running, MONTHS_BACK - 1)).getTime();
   const to = Date.now();
   const [current, previous, resting, fitness] = await Promise.all([
     readMonth(month.days),
-    before ? readMonth(before.days) : null,
+    readMonth(before.days),
     health!.daily('restingHeartRate', from, to),
     health!.daily('vo2Max', from, to),
   ]);
-  const months = new Map([[month.start, current]]);
-  if (before && previous) months.set(before.start, previous);
+  const months = new Map([[month.start, current], [before.start, previous]]);
   return { months, heart: { resting, fitness } };
 }
 
@@ -123,12 +122,8 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   const running = islamicToday(now, place, angle).date;
 
   const [back, setBack] = useState(0);
-  const start = monthStart(running, back) ?? running;
-  const lastStart = monthStart(running, back + 1);
-  // `running` is always a day of some Hijri month where the calendar exists; the layout doesn't
-  // mount this where it doesn't.
-  const month = monthDays(start, place, angle)!;
-  const lastMonth = lastStart ? monthDays(lastStart, place, angle) : null;
+  const month = monthDays(monthStart(running, back), place, angle);
+  const lastMonth = monthDays(monthStart(running, back + 1), place, angle);
 
   const [access, setAccess] = useState<Health['access']>(health ? 'checking' : 'none');
   const [connecting, setConnecting] = useState(false);
@@ -182,7 +177,7 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   // record the app already keeps current, the months before it read once.
   const deeds = deedHabits(habits);
   const deedIds = [...deeds.keys()].sort().join(',');
-  const since = monthStart(civilToday, MONTHS_BACK) ?? civilToday;
+  const since = monthStart(civilToday, MONTHS_BACK);
   useEffect(() => {
     if (!userId || !deedIds || !onStage) return;
     let current = true;
@@ -199,7 +194,7 @@ export function HealthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, deedIds, since, onStage]);
 
-  const recent = monthStart(civilToday, 0) ?? civilToday;
+  const recent = monthStart(civilToday, 0);
   const ticks = ticksByDay(
     byDay
       ? [...history.filter((row) => row.completed_at < recent), ...[...byDay.values()].flat().filter((row) => row.completed_at >= recent)]
@@ -208,9 +203,9 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   );
 
   const shownSamples = samples.get(month.start);
-  const lastSamples = lastMonth ? samples.get(lastMonth.start) : undefined;
+  const lastSamples = samples.get(lastMonth.start);
   const days = recordDays(month.days, shownSamples, ticks);
-  const lastDays = lastMonth ? recordDays(lastMonth.days, lastSamples, ticks) : [];
+  const lastDays = recordDays(lastMonth.days, lastSamples, ticks);
   const sky = [
     ...Array.from({ length: SKY_LEAD }, (_, i) => islamicDay(addDaysISO(month.start, i - SKY_LEAD), place, angle)),
     ...month.days,

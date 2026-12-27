@@ -5,7 +5,7 @@
  * a night not recorded, not a night of no sleep. The running day is left out of a month's steps
  * until it has closed, or every morning would open on a fall.
  */
-import { addDaysISO, hijriMonthRange, hijriParts, localDate, todayLocalISO } from '@/lib/dates';
+import { addDaysISO, DATE_LOCALE, hijriMonthRange, hijriParts, localDate, todayLocalISO } from '@/lib/dates';
 import type { Place } from '@/lib/ephemeris';
 import type { Reading } from '@/lib/health';
 import { STEP_SLOT_MS, type HealthDay, type Span } from '@/lib/health-month';
@@ -37,14 +37,31 @@ export type RecordedDay = HealthDay & {
   morning: number;
 };
 
-export type MonthDays = { start: string; name: string; year: number; days: IslamicDay[] };
+export type MonthDays = {
+  start: string;
+  name: string;
+  /** False only on a phone with no Hijri calendar, where the month is the civil one: its days are
+   *  still Maghrib to Maghrib, but their numbers aren't the moon's. */
+  hijri: boolean;
+  days: IslamicDay[];
+};
 
-/** The Hijri month holding `iso`, as Islamic days over `place`. */
-export function monthDays(iso: string, place: Place, angle: FajrAngle): MonthDays | null {
-  const range = hijriMonthRange(iso);
-  if (!range) return null;
+/** The month holding `iso`: the Hijri one, or the civil one where the phone has no other. */
+function monthRange(iso: string) {
+  const hijri = hijriMonthRange(iso);
+  if (hijri) return { ...hijri, hijri: true, month: hijriParts(hijri.start)!.month };
+  const date = localDate(iso);
+  const start = addDaysISO(iso, 1 - date.getDate());
+  const length = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  const monthName = date.toLocaleDateString(DATE_LOCALE, { month: 'long' });
+  return { start, end: addDaysISO(start, length - 1), length, monthName, hijri: false, month: date.getMonth() + 1 };
+}
+
+/** The month holding `iso`, as Islamic days over `place`. */
+export function monthDays(iso: string, place: Place, angle: FajrAngle): MonthDays {
+  const range = monthRange(iso);
   const days = Array.from({ length: range.length }, (_, i) => islamicDay(addDaysISO(range.start, i), place, angle));
-  return { start: range.start, name: range.monthName, year: range.year, days };
+  return { start: range.start, name: range.monthName, hijri: range.hijri, days };
 }
 
 export function recordDays(
@@ -181,10 +198,10 @@ export type HeartSummary = {
 const FASTS_TO_COMPARE = 3;
 
 /** The first day of the Hijri month `back` months before the one holding `iso`. */
-export function monthStart(iso: string, back: number): string | null {
-  let range = hijriMonthRange(iso);
-  for (let i = 0; i < back && range; i++) range = hijriMonthRange(addDaysISO(range.start, -1));
-  return range?.start ?? null;
+export function monthStart(iso: string, back: number): string {
+  let range = monthRange(iso);
+  for (let i = 0; i < back; i++) range = monthRange(addDaysISO(range.start, -1));
+  return range.start;
 }
 
 export function summarizeHeart(
@@ -197,15 +214,12 @@ export function summarizeHeart(
   const days = resting.map(({ start, value }) => ({ iso: todayLocalISO(new Date(start)), value }));
   const months: HeartMonth[] = [];
   for (let back = 11; back >= 0; back--) {
-    const start = monthStart(today, back);
-    const range = start && hijriMonthRange(start);
-    const parts = start && hijriParts(start);
-    if (!range || !parts) return null;
+    const range = monthRange(monthStart(today, back));
     const values = days.filter(({ iso }) => iso >= range.start && iso <= range.end).map(({ value }) => value);
     months.push({
-      month: parts.month,
+      month: range.month,
       name: range.monthName,
-      ramadan: parts.month === RAMADAN,
+      ramadan: range.hijri && range.month === RAMADAN,
       reading: values.length ? { average: average(values)!, low: Math.min(...values), high: Math.max(...values) } : null,
     });
   }

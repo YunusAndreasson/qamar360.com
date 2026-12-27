@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { MoonRow } from '@/components/month-horizon-drawing';
 import { ThemedText } from '@/components/themed-text';
 import { DenseLabelScale, Spacing } from '@/constants/theme';
+import { useHealth } from '@/hooks/use-health';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 
 const MOONS = 12;
@@ -31,12 +32,13 @@ export function DayAxis({
 }) {
   const theme = useTheme();
   const scheme = useEffectiveScheme();
+  const { hijri } = useHealth().month;
   const marked = [0, 7, 14, 21, 28].filter((index) => index < count && (today < 0 || Math.abs(index - today) > 2));
   if (today >= 0) marked.push(today);
   return (
     <View style={{ width, height: MOONS + Spacing.half + 20 }} pointerEvents="none">
       <Canvas style={{ width, height: MOONS }}>
-        <MoonRow count={count} length={count} x={x} y={MOONS / 2} r={Math.min(4.2, column * 0.38)} colors={theme} scheme={scheme} />
+        {hijri ? <MoonRow count={count} length={count} x={x} y={MOONS / 2} r={Math.min(4.2, column * 0.38)} colors={theme} scheme={scheme} /> : null}
       </Canvas>
       {marked.map((index) => (
         <ThemedText

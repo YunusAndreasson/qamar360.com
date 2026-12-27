@@ -10,7 +10,7 @@ import type { SleepSample } from '@/lib/sleep';
 const HOUR = 3_600_000;
 const QUARTER = HOUR / 4;
 const stockholm = { lat: 59.33, lon: 18.07 };
-const month = monthDays('2026-12-27', stockholm, 18)!;
+const month = monthDays('2026-12-27', stockholm, 18);
 const none = new Map();
 const empty: MonthSamples = { sleep: [], steps: [], distance: [], burned: [], eaten: [] };
 const later = month.days.at(-1)!.end + 24 * HOUR;
