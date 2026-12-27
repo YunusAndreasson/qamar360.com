@@ -1,4 +1,4 @@
-import { createFileRoute, useLocation } from '@tanstack/react-router'
+import { createFileRoute, useHydrated, useLocation } from '@tanstack/react-router'
 
 import { NotificationCard } from '#/components/notification-card'
 import { Orbit } from '#/components/orbit'
@@ -37,6 +37,8 @@ export const Route = createFileRoute('/')({
  *  for the stores it is still coming to. */
 function GetTheApp() {
   const search = useLocation({ select: (location) => location.searchStr })
+  // The page is prerendered without a query, and hydration never corrects an href that differs.
+  const hydrated = useHydrated()
   const { appStore, googlePlay } = Site.stores
   const comingTo = [appStore ? null : 'iPhone', googlePlay ? null : 'Android'].filter(Boolean).join(' and ')
   return (
@@ -47,7 +49,7 @@ function GetTheApp() {
         </a>
       )}
       {googlePlay && (
-        <a className="store-badge" href={campaignLink(googlePlay, search)}>
+        <a className="store-badge" href={campaignLink(googlePlay, hydrated ? search : '')}>
           <img src="/images/google-play-badge.png" width={646} height={250} alt="Get it on Google Play" />
         </a>
       )}
