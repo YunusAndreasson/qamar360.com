@@ -32,7 +32,7 @@ export default function TabsLayout() {
   // has to sit underneath to read them.
   //
   // `DayRecordProvider` sits right under the habits one: each reachable day's completion, for the
-  // week bar and the month row on Today, read once and then kept current from the viewed day's own sets.
+  // week bar and the month's orbit in its header, read once and then kept current from the viewed day's own sets.
   const { user } = useAuth();
   return (
     <HabitsProvider key={user?.id}>

@@ -8,7 +8,6 @@ import { AppButton } from '@/components/app-button';
 import { AppScreen } from '@/components/app-screen';
 import { BrowseHabitsButton } from '@/components/browse-habits-button';
 import { SECTION_BREAK } from '@/components/card-section';
-import { DAY_MOON } from '@/components/day-mark';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorBanner } from '@/components/error-banner';
 import { ExchangeSection } from '@/components/exchange-section';
@@ -17,7 +16,7 @@ import { HabitSection } from '@/components/habit-section';
 import { HabitsSkeleton } from '@/components/habits-skeleton';
 import { HeaderActions, HeaderIconButton, HeaderTextButton } from '@/components/header-icon-button';
 import { ManageRow } from '@/components/manage-row';
-import { MonthRow } from '@/components/month-row';
+import { MonthButton } from '@/components/month-button';
 import { MoonPhase } from '@/components/moon-phase';
 import { MoonEmblem } from '@/components/ornament/moon-emblem';
 import { SectionLabel } from '@/components/section-label';
@@ -630,21 +629,17 @@ export default function HabitsScreen() {
           ...(NATIVE_TOOLBAR
             ? null
             : {
-                headerLeft: isToday
-                  ? undefined
-                  : () => (
-                      <HeaderTextButton
-                        label="Today"
-                        accessibilityLabel={backToTodayLabel}
-                        onPress={backToToday}
-                      />
-                    ),
-                headerRight: () =>
-                  canAdd ? (
-                    <HeaderActions>
+                headerLeft: () => <MonthButton />,
+                headerRight: () => (
+                  <HeaderActions>
+                    {isToday ? null : (
+                      <HeaderTextButton label="Today" accessibilityLabel={backToTodayLabel} onPress={backToToday} />
+                    )}
+                    {canAdd ? (
                       <HeaderIconButton icon={Icons.add} color={theme.accent} accessibilityLabel="Add" onPress={openAdd} />
-                    </HeaderActions>
-                  ) : null,
+                    ) : null}
+                  </HeaderActions>
+                ),
               }),
         }}
       />
@@ -653,7 +648,14 @@ export default function HabitsScreen() {
           and no label, and "Today" is a word. */}
       {NATIVE_TOOLBAR ? (
         <>
+          {/* No glass behind it: the orbit is already a round edge, and a second one around it would
+              read as another ring to fill. */}
           <Stack.Toolbar placement="left">
+            <Stack.Toolbar.View hidesSharedBackground>
+              <MonthButton />
+            </Stack.Toolbar.View>
+          </Stack.Toolbar>
+          <Stack.Toolbar placement="right">
             <Stack.Toolbar.Button
               hidden={isToday}
               onPress={backToToday}
@@ -661,8 +663,6 @@ export default function HabitsScreen() {
               accessibilityLabel={backToTodayLabel}>
               Today
             </Stack.Toolbar.Button>
-          </Stack.Toolbar>
-          <Stack.Toolbar placement="right">
             <Stack.Toolbar.Button
               hidden={!canAdd}
               icon={Icons.add.sf}
@@ -678,10 +678,7 @@ export default function HabitsScreen() {
         // The week is up before the day has loaded: it needs only the date, and its orbits fill in
         // when the record lands, so the top of the screen holds still through the load.
         <AppScreen transparent>
-          <View style={styles.calendar}>
-            <MonthRow />
-            <WeekBar />
-          </View>
+          <WeekBar />
           <HabitsSkeleton />
         </AppScreen>
       ) : structureUnavailable ? (
@@ -717,13 +714,10 @@ export default function HabitsScreen() {
           // but this ref is the drag engine's `measure`/`scrollTo` target and wants a device run).
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled">
-          {/* The month, and the week in it, Saturday to Jumuʿah, each day with its orbit: where the
+          {/* The week, Saturday to Jumuʿah, each day with its orbit: where the
               day you are on sits among the days around it, and the way to any of them. Above the errors, because it is
               the header's own: it says which day everything under it belongs to. */}
-          <View style={[styles.calendar, styles.weekBar]}>
-            <MonthRow />
-            <WeekBar />
-          </View>
+          <WeekBar style={styles.weekBar} />
           {/* Errors first: they are about the day you are looking at, and a line about tomorrow
               is the one thing on the screen that can wait. */}
           <ErrorBanner message={error} onDismiss={dismissError} style={styles.banner} />
@@ -921,19 +915,21 @@ function HabitsDragGhost({
 
 const noop = () => {};
 
+/** Tomorrow's moon, beside a line of `small`. */
+const HINT_MOON = 12;
+
 /**
  * A quiet "the night before" line: the Hijri acts that begin tomorrow. Read-only, so it wears the almanac's reading tone (the Hijri line's family), not
  * the accent-pill costume — that dress is the checklist's "tappable" vocabulary, and a notice must
  * not promise a tap. What it says is resolved in {@link tomorrowLine}, where the rule has a test.
  *
- * Its moon is tomorrow's, drawn as the week bar above draws it, at the same size. A generic
- * crescent stood here, and the night it shows most, before the White Days, it sat under a moon in
- * the bar that is nearly full.
+ * Its moon is tomorrow's own. A generic crescent stood here, and the night it shows most, before the
+ * White Days, the real one is nearly full.
  */
 function UpcomingHint({ label, moon }: { label: string; moon: { illumination: number; waxing: boolean } }) {
   return (
     <View accessibilityRole="text" accessibilityLabel={`Tomorrow: ${label}`} style={styles.almanacLine}>
-      <MoonPhase illumination={moon.illumination} waxing={moon.waxing} size={DAY_MOON} rim />
+      <MoonPhase illumination={moon.illumination} waxing={moon.waxing} size={HINT_MOON} rim />
       <ThemedText type="small" numberOfLines={1} themeColor="textSecondary" style={styles.hintText}>
         Tomorrow · {label}
       </ThemedText>
@@ -1027,7 +1023,6 @@ const styles = StyleSheet.create({
   // the large title, the step AppScreen gives every screen's first content.
   weekBar: { marginHorizontal: Spacing.three, marginTop: Spacing.two },
   // One block: the month and the week in it.
-  calendar: { gap: Spacing.one },
   // A read-only almanac whisper under the title — the tone and left edge the section captions
   // share, so the strip and the list read on one meridian.
   //

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { DAY_MARK_HEIGHT, DayMark, WeekdayLabel, dayAccessibilityLabel } from '@/components/day-mark';
+import { DayMark, WeekdayLabel, dayAccessibilityLabel } from '@/components/day-mark';
+import { ORBIT_GLYPH } from '@/components/orbit-mark';
 import { Spring } from '@/constants/motion';
 import { Disabled, Elevation, Pressed, Radius, Spacing } from '@/constants/theme';
 import { useDayRecord } from '@/hooks/use-day-record';
@@ -17,21 +18,20 @@ const DAY_PAD = Spacing.one + Spacing.half;
 /** The weekday label's line (`smallCompact`). */
 const LABEL_HEIGHT = 16;
 /** The bar's height: one day, top to bottom. Fixed, so nothing below moves while it measures. */
-const BAR_HEIGHT = DAY_PAD * 2 + LABEL_HEIGHT + Spacing.one + DAY_MARK_HEIGHT;
+const BAR_HEIGHT = DAY_PAD * 2 + LABEL_HEIGHT + Spacing.one + ORBIT_GLYPH;
 /** How far the selection tile stands in from its column's edges, so neighbouring tiles never touch. */
 const TILE_INSET = Spacing.half;
 
 /**
  * The week on Today: seven days, Saturday to Jumuʿah, each with how much of it was kept.
  *
- * Each day ({@link DayMark}) is its day of the Hijri month inside its orbit, its moon beneath:
- * the orbits are Progress's month drawn at the size of a day, blue as far as a day went, warm when
+ * Each day ({@link DayMark}) is its day of the Hijri month inside its orbit: the orbits are Progress's month drawn at the size of a day, blue as far as a day went, warm when
  * it closed. The day you are on stands on a tile of the cards' own material, the day the cards below
  * belong to, and slides across when you pick another.
  *
  * It is the only way to another day (the calendar it once sat under is gone): tap a day to go to
  * it; swipe for the weeks before, as far back as a day can be backfilled. Days ahead are drawn (an
- * empty orbit and the moon they will have) but can't be picked. When the day moves from elsewhere
+ * empty orbit) but can't be picked. When the day moves from elsewhere
  * (the header's "Today", midnight turning the week), the bar follows it to its week.
  *
  * The orbits read from `useDayRecord`, which writes the viewed day's ticks straight into the
@@ -96,7 +96,7 @@ export function WeekBar({ style }: { style?: StyleProp<ViewStyle> }) {
           }}>
           {weeks.map((start, index) =>
             // Only the week in view and the two a swipe can reach are drawn; the rest hold their
-            // width. Every tick re-renders the bar, and six weeks of orbits and moons is a cost the
+            // width. Every tick re-renders the bar, and six weeks of orbits is a cost the
             // one week you can see doesn't need.
             Math.abs(index - shown) <= 1 || index === page ? (
               <WeekPage

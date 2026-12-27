@@ -81,7 +81,7 @@ There are no ads and no tracking across apps.
 - Notes:
 
 ```text
-Sign in with the email and password above (Sign in with Apple and Google also work). Habits lists the day's stacks; tap a stack to open it and tick its acts. The month at the top of Habits opens Progress, the Hijri month as an orbit around the moon. Health reads sleep, steps, distance, energy, resting heart rate and cardio fitness from Apple Health after Connect, and shows them by the Islamic day (Maghrib to Maghrib). It is read-only: nothing from Apple Health is saved, uploaded or used for ads or analytics. The tab also works without connecting. Settings > Account > Delete account deletes the account and all its data in the app.
+Sign in with the email and password above (Sign in with Apple and Google also work). Habits lists the day's stacks; tap a stack to open it and tick its acts. The moon at the top left of Habits opens Progress, the Hijri month as an orbit around the moon. Health reads sleep, steps, distance, energy, resting heart rate and cardio fitness from Apple Health after Connect, and shows them by the Islamic day (Maghrib to Maghrib). It is read-only: nothing from Apple Health is saved, uploaded or used for ads or analytics. The tab also works without connecting. Settings > Account > Delete account deletes the account and all its data in the app.
 ```
 
 ## Privacy answers (Apple App Privacy, Play Data safety)

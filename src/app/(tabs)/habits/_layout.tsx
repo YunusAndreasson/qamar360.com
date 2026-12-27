@@ -47,7 +47,7 @@ export default function HabitsStackLayout() {
       </Stack.Screen>
       {/* New / edit habit — a native modal sheet; Cancel/Save live in its nav bar. */}
       <Stack.Screen name="editor" options={modalHeaderOptions(theme)} />
-      {/* Progress: the month's orbit, then the record, one step in from the month row above the week.
+      {/* Progress: the month's orbit, then the record, one step in from the moon in the header.
           Its orbit opens the reading as a sheet. */}
       <Stack.Screen name="progress" options={{ ...transparentScreen, title: 'Progress' }} />
       <Stack.Screen name="orbit" options={formSheetOptions(theme)} />
