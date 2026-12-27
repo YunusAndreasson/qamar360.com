@@ -47,12 +47,16 @@ export default function HabitsStackLayout() {
       </Stack.Screen>
       {/* New / edit habit — a native modal sheet; Cancel/Save live in its nav bar. */}
       <Stack.Screen name="editor" options={modalHeaderOptions(theme)} />
-      {/* Progress: the month's orbit, then the record, one step in from the moon in the header.
-          Its orbit opens the reading as a sheet. */}
-      <Stack.Screen name="progress" options={{ ...transparentScreen, title: 'Progress' }} />
+      {/* Progress: the month's orbit, then the record. A look at the whole month from the moon in the
+          header, not a step deeper into the day, so it comes up over it and closes back to it; its
+          orbit opens the reading as a sheet of its own. A modal and not a form sheet, which on
+          Android has no bar to carry the title and the Close. */}
+      <Stack.Screen name="progress" options={{ ...modalHeaderOptions(theme), title: 'Progress', ...closeOptions(close) }}>
+        {closeToolbar(close)}
+      </Stack.Screen>
       <Stack.Screen name="orbit" options={formSheetOptions(theme)} />
       {/* A single act's or exchange's Stats (figures + graphs) — a pushed transparent screen so
-          the fixed sky shows behind its cards, like Progress. Reached from its options sheet. */}
+          the fixed sky shows behind its cards. Reached from its options sheet. */}
       <Stack.Screen name="stats" options={transparentScreen} />
       {/* A whole stack's Stats — the same four cards over the stack's seal history, reached
           from "Manage stack". Presented exactly like its per-act sibling above. */}

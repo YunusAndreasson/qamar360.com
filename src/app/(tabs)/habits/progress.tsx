@@ -11,10 +11,12 @@ import { MoonEmblem } from '@/components/ornament/moon-emblem';
 import { ProgressSkeleton } from '@/components/progress-skeleton';
 import { YearCard } from '@/components/year-card';
 import { useProgress } from '@/hooks/use-progress';
-import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 
 /**
  * Progress — where this month stands now, then the record over time.
+ *
+ * No pull to refresh: it reads the record afresh each time it opens, and on a sheet the pull down is
+ * the way out.
  */
 export default function ProgressScreen() {
   const { loading, error, dismissError, refresh, habitsCount, month, today, seriesByPeriod, seriesPeriods } = useProgress();
@@ -22,11 +24,9 @@ export default function ProgressScreen() {
   // running month reads it, so this month fills in both places on one sweep.
   const stripe = useSharedValue(0);
 
-  const { refreshControl } = usePullToRefresh(refresh);
-
   if (loading) {
     return (
-      <AppScreen transparent>
+      <AppScreen>
         <ProgressSkeleton />
       </AppScreen>
     );
@@ -34,15 +34,12 @@ export default function ProgressScreen() {
 
   if (habitsCount === 0) {
     // A FAILED first load also lands here with zero habits — that's a network problem, not a
-    // fresh account, and the invitation below would misread it. Worse, this branch mounts no
-    // refreshControl, so the error's "pull down to try again" would be impossible. Offer an
-    // explicit retry instead (mirrors the Habits screen's load-failed state).
+    // fresh account, and the invitation below would misread it. Offer a retry instead (mirrors the
+    // Habits screen's load-failed state).
     if (error) {
       return (
-        <AppScreen transparent centered>
-          {/* Not `body={error}`: the hook's one error string says "pull down to try again",
-              which is impossible here (no refreshControl on this branch) and would repeat the
-              title. Name the fix this branch actually offers. */}
+        <AppScreen centered>
+          {/* Not `body={error}`: the hook's one error string is for a record already on screen. */}
           <EmptyState icon="cloudOff" title="Could not load your progress" body="Check your connection, then try again.">
             <AppButton onPress={() => void refresh()} accessibilityLabel="Try loading again">
               Try again
@@ -52,7 +49,7 @@ export default function ProgressScreen() {
       );
     }
     return (
-      <AppScreen transparent>
+      <AppScreen>
         {/* Says what is missing, then what to DO. The line's "starts on the second day" used to
             be here too — a fact about a chart that isn't on screen yet, explained to someone with
             no record to draw one from. The chart says it itself, in the empty plot, on the day it
@@ -68,7 +65,7 @@ export default function ProgressScreen() {
   }
 
   return (
-    <AppScreen transparent refreshControl={refreshControl}>
+    <AppScreen>
       <ErrorBanner message={error} onDismiss={dismissError} />
 
       <MonthSummary month={month} today={today} stripe={stripe} />

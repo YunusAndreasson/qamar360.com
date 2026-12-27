@@ -4,7 +4,7 @@ import { RefreshControl } from 'react-native';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
- * Pull-to-refresh wiring shared by the Today and Progress lists: the `refreshing` state, an
+ * Pull-to-refresh wiring shared by the lists on Today, Health and Stats: the `refreshing` state, an
  * `onRefresh` that runs the passed (silent) refetch, and a themed `RefreshControl` ready to hand
  * to a ScrollView / FlatList. One definition so both screens spin the same indicator in the same
  * colours instead of re-declaring the handler and the control side by side.

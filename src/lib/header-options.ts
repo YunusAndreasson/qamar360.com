@@ -64,11 +64,14 @@ export function stackHeaderOptions(theme: { background: string; text: string }) 
 /**
  * Native-Stack options for a modal sheet. iOS modals don't get the glass large-title
  * treatment, so their nav bar renders white in dark mode unless explicitly tinted — so we
- * theme it here. Shared by every modal route (the habit editor, stack rename).
+ * theme it here. Shared by every modal route (the editors, the libraries, Progress).
  */
 export function modalHeaderOptions(theme: { background: string; text: string }) {
   return {
     presentation: 'modal' as const,
+    // iOS raises a modal by itself. Android draws it as a full screen with the stack's own sideways
+    // move, which reads as a step deeper; it comes up from the bottom there too, and goes back down.
+    ...(Platform.OS === 'android' ? { animation: 'slide_from_bottom' as const } : null),
     // Centred on Android too (iOS centres it already), so a modal's title never crowds the Close
     // or Cancel beside it — said once here rather than by each editor that remembered to.
     headerTitleAlign: 'center' as const,

@@ -21,7 +21,7 @@ import type { ScrollViewProps } from 'react-native';
  * differently — the drift that made a stack and an exchange feel like different products in the
  * first place.
  *
- * A pushed transparent screen, so the fixed sky shows behind the cards, exactly like Progress.
+ * A pushed transparent screen, so the fixed sky shows behind the cards, like the tab it is opened from.
  */
 export function StatsScreen({
   title,

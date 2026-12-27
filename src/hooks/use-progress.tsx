@@ -44,7 +44,7 @@ export function useProgress(): ProgressData {
     `${userId}`,
     fetchProgressWindow,
     { habits: [], completions: [] },
-    'Could not load your progress. Pull down to try again.',
+    'Could not update your progress. Check your connection.',
   );
   const { habits, completions } = data;
 
