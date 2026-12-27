@@ -232,7 +232,7 @@ function RootNavigator() {
   // before the tabs exist or land a signed-out user on a protected route.
   useEffect(() => {
     if (!ready || !session) return;
-    return subscribeToUpdateTaps(() => router.navigate('/progress'));
+    return subscribeToUpdateTaps(() => router.navigate('/habits/progress'));
   }, [ready, session, router]);
 
   if (!ready) return null;

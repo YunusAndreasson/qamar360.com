@@ -32,7 +32,7 @@ export default function TabsLayout() {
   // has to sit underneath to read them.
   //
   // `DayRecordProvider` sits right under the habits one: each reachable day's completion, for the
-  // week bar on Today, read once and then kept current from the viewed day's own sets.
+  // week bar and the month row on Today, read once and then kept current from the viewed day's own sets.
   const { user } = useAuth();
   return (
     <HabitsProvider key={user?.id}>
@@ -95,12 +95,10 @@ function Tabs() {
       <Trigger
         name="habits"
         listeners={{
-          // Pressing "Today" while Today is already what you are looking at means *today* — the
-          // tab is named for a day, and it was the one way back to it. The stepper only walks one
-          // day per tap, each of which remounts the whole list, so returning from a backfill three
-          // weeks back was twenty-one taps and no other route home. Guarded on being at the list
-          // itself: a press that is really "come back to this tab" from another tab should land you
-          // where you left off, and one arriving while a sheet is open is that sheet's to handle.
+          // Pressing the tab while its list is already what you are looking at means *today*, the
+          // way a second press scrolls a list home. Guarded on being at the list itself: a press
+          // that is really "come back to this tab" from another tab should land you where you left
+          // off, and one arriving on Progress or a sheet pops that first.
           tabPress: () => {
             if (pathname === '/habits') setViewDate(today);
           },
@@ -110,17 +108,16 @@ function Tabs() {
             and anything that isn't Badge/Label/Icon is dropped — a wrapper component around the
             badge never mounts, so the badge (and anything it did) silently disappears. */}
         {remaining > 0 ? <Trigger.Badge>{String(remaining)}</Trigger.Badge> : null}
-        {/* "Today", not "Habits": the screen holds stacks, exchanges and to-dos, and only one of
-            those is a habit in the ordinary sense. The route is still `habits` (renaming it would
-            churn every pathname for nothing) — this is the label the user reads, and it has always
-            matched that screen's own title. */}
-        <Trigger.Label>Today</Trigger.Label>
-        <Trigger.Icon sf="sun.max.fill" md="wb_sunny" />
-      </Trigger>
-      <Trigger name="progress">
-        <Trigger.Label>Progress</Trigger.Label>
-        {/* The moon beside Today's sun: Progress is the month, and the month here is lunar. */}
+        {/* One tab for what you do and how the month is going: it opens on the day (the screen's own
+            title is the day), and the month is the row above the week. Today and Progress were two
+            tabs until Health arrived beside them, and then neither name said it was about habits.
+            The moon, because the month here is lunar and the orbit is the app's own mark. */}
+        <Trigger.Label>Habits</Trigger.Label>
         <Trigger.Icon sf="moon.fill" md="dark_mode" />
+      </Trigger>
+      <Trigger name="health">
+        <Trigger.Label>Health</Trigger.Label>
+        <Trigger.Icon sf="heart.fill" md="favorite" />
       </Trigger>
       <Trigger name="settings">
         <Trigger.Label>Settings</Trigger.Label>

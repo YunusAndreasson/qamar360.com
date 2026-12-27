@@ -10,7 +10,7 @@ import { formSheetOptions, modalHeaderOptions, transparentScreen } from '@/lib/h
 export const unstable_settings = { anchor: 'index' };
 
 /**
- * The Today tab's native Stack, laid over the shared fixed sky (see {@link TabStack}).
+ * The Habits tab's native Stack, laid over the shared fixed sky (see {@link TabStack}).
  * `HabitsProvider` lives at the (tabs) root (so the tab bar's badge shares this state); the
  * editor modal and sheet routes here are its descendants, so they keep the same habit state
  * and the list survives a round-trip to the sheet.
@@ -47,6 +47,10 @@ export default function HabitsStackLayout() {
       </Stack.Screen>
       {/* New / edit habit — a native modal sheet; Cancel/Save live in its nav bar. */}
       <Stack.Screen name="editor" options={modalHeaderOptions(theme)} />
+      {/* Progress: the month's orbit, then the record, one step in from the month row above the week.
+          Its orbit opens the reading as a sheet. */}
+      <Stack.Screen name="progress" options={{ ...transparentScreen, title: 'Progress' }} />
+      <Stack.Screen name="orbit" options={formSheetOptions(theme)} />
       {/* A single act's or exchange's Stats (figures + graphs) — a pushed transparent screen so
           the fixed sky shows behind its cards, like Progress. Reached from its options sheet. */}
       <Stack.Screen name="stats" options={transparentScreen} />

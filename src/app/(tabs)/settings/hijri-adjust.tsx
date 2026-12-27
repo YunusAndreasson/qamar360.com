@@ -5,8 +5,8 @@ import { SelectablePill } from '@/components/selectable-pill';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useMinuteTick } from '@/hooks/use-minute-tick';
+import { usePlace } from '@/hooks/use-place';
 import { describeHijriOffset, hijriParts } from '@/lib/dates';
-import { deviceLocation } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
 import { setPreference, usePreference } from '@/lib/preferences';
 import { displayDateISO } from '@/lib/sun';
@@ -31,7 +31,7 @@ export default function HijriAdjustScreen() {
   // Preview the displayed Hijri date, which turns at Maghrib. Check-ins
   // remain keyed to the civil day even when the preview has moved on.
   const now = useMinuteTick();
-  const { lat, lon } = deviceLocation();
+  const { lat, lon } = usePlace();
   const parts = hijriParts(displayDateISO(now, lat, lon), offset);
 
   return (

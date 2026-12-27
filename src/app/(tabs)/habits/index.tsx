@@ -17,6 +17,7 @@ import { HabitSection } from '@/components/habit-section';
 import { HabitsSkeleton } from '@/components/habits-skeleton';
 import { HeaderActions, HeaderIconButton, HeaderTextButton } from '@/components/header-icon-button';
 import { ManageRow } from '@/components/manage-row';
+import { MonthRow } from '@/components/month-row';
 import { MoonPhase } from '@/components/moon-phase';
 import { MoonEmblem } from '@/components/ornament/moon-emblem';
 import { SectionLabel } from '@/components/section-label';
@@ -677,7 +678,10 @@ export default function HabitsScreen() {
         // The week is up before the day has loaded: it needs only the date, and its orbits fill in
         // when the record lands, so the top of the screen holds still through the load.
         <AppScreen transparent>
-          <WeekBar />
+          <View style={styles.calendar}>
+            <MonthRow />
+            <WeekBar />
+          </View>
           <HabitsSkeleton />
         </AppScreen>
       ) : structureUnavailable ? (
@@ -713,10 +717,13 @@ export default function HabitsScreen() {
           // but this ref is the drag engine's `measure`/`scrollTo` target and wants a device run).
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled">
-          {/* The week, Saturday to Jumuʿah, each day with its orbit: where the day you are on sits
-              among the days around it, and the way to any of them. Above the errors, because it is
+          {/* The month, and the week in it, Saturday to Jumuʿah, each day with its orbit: where the
+              day you are on sits among the days around it, and the way to any of them. Above the errors, because it is
               the header's own: it says which day everything under it belongs to. */}
-          <WeekBar style={styles.weekBar} />
+          <View style={[styles.calendar, styles.weekBar]}>
+            <MonthRow />
+            <WeekBar />
+          </View>
           {/* Errors first: they are about the day you are looking at, and a line about tomorrow
               is the one thing on the screen that can wait. */}
           <ErrorBanner message={error} onDismiss={dismissError} style={styles.banner} />
@@ -1019,6 +1026,8 @@ const styles = StyleSheet.create({
   // On the cards' edges, so its seven columns span exactly the width of the cards below; 8 under
   // the large title, the step AppScreen gives every screen's first content.
   weekBar: { marginHorizontal: Spacing.three, marginTop: Spacing.two },
+  // One block: the month and the week in it.
+  calendar: { gap: Spacing.one },
   // A read-only almanac whisper under the title — the tone and left edge the section captions
   // share, so the strip and the list read on one meridian.
   //

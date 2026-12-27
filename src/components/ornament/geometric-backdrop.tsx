@@ -8,10 +8,10 @@ import { StarField } from '@/components/ornament/star-field';
 import { Parallax } from '@/constants/motion';
 import { useMinuteTick } from '@/hooks/use-minute-tick';
 import { useOnStage } from '@/hooks/use-on-stage';
+import { usePlace } from '@/hooks/use-place';
 import { useSkyTilt, type SkyTilt } from '@/hooks/use-sky';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { hijriMonthRange, hijriParts, todayLocalISO } from '@/lib/dates';
-import { deviceLocation } from '@/lib/geo';
 import { flowerOfLife, type GCircle } from '@/lib/geometry';
 import { moonIllumination } from '@/lib/moon';
 import { moonHorizontal, sunHorizontal } from '@/lib/sky';
@@ -110,7 +110,7 @@ function ScreenSky() {
   // timezone self-corrects. Recomputed once a
   // minute as the sky turns; the designed field is the graceful fallback if location or the
   // astronomy ever throws, so the backdrop never breaks.
-  const { lat, lon } = deviceLocation();
+  const { lat, lon } = usePlace();
   // The real sun over the same observer, on the same minute clock. If the astronomy ever
   // throws, the sky fails into full night — the backdrop's familiar look, never a blank.
   let sun: { alt: number; az: number };

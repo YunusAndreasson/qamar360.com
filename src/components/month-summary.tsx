@@ -86,10 +86,10 @@ export function MonthSummary({
   // Tonight's moon breathes — a very slow, shallow luminance dip, like the calm of dhikr, so the
   // "you are here" moon reads as alive rather than merely lit. Reduce Motion holds it at full.
   //
-  // So does being off stage. This is one of the app's two never-ending animations, and the Progress
-  // tab is mounted from launch whether or not it has ever been opened — so without the gate the
-  // moon breathes, and holds the display link open at the device's full refresh rate, behind a tab
-  // the user may never visit. It resumes from rest on arrival, which is where the cycle starts.
+  // So does being off stage. This is one of the app's two never-ending animations, and the screen
+  // stays mounted under its sheet and behind another tab, so without the gate the moon breathes, and
+  // holds the display link open at the device's full refresh rate, where nobody can see it. It
+  // resumes from rest on arrival, which is where the cycle starts.
   const theme = useTheme();
   const router = useRouter();
   const { user } = useAuth();
@@ -131,7 +131,7 @@ export function MonthSummary({
   // and a detail view that disagrees with the card it opened from is worse than a stale one.
   const openReading = () =>
     router.navigate({
-      pathname: '/progress/orbit',
+      pathname: '/habits/orbit',
       params: {
         monthName,
         year: String(year),
@@ -244,9 +244,8 @@ function OrbitCanvas({
   const haloOpacity = HALO_OPACITY * (useEffectiveScheme() === 'light' ? 0.55 : 1);
   const currentRate = clamp01(current);
 
-  // The stripe moves when it is LOOKED AT, from where it was last seen (see lib/orbit-seen). The
-  // tab is mounted from launch, so a sweep keyed to the data alone played off screen and was all
-  // but never seen; and the thing worth watching is not the entrance but what the acts since did.
+  // The stripe moves when it is LOOKED AT, from where it was last seen (see lib/orbit-seen): the
+  // thing worth watching is not the entrance but what the acts since did.
   //
   // It starts where it was last seen, so arriving on a stripe that has not moved shows it standing
   // there, rather than empty for the frame before the effect below could place it.

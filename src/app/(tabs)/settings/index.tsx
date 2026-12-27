@@ -60,8 +60,8 @@ export default function SettingsScreen() {
   const lunarOn = lunarWanted && (permission === 'granted' || permission === null);
 
   // The next update, named by the same generator that will actually send it, so this line can't
-  // drift from what arrives. No figure is shown: that needs a progress fetch, and the Progress tab
-  // is one tap away for anyone who wants the number.
+  // drift from what arrives. No figure is shown: that needs a progress fetch, and Progress has
+  // it for anyone who wants the number.
   const nextUpdate = useMemo(() => {
     if (!lunarWanted || permission !== 'granted') return null;
     const { lat, lon } = deviceLocation();
