@@ -12,7 +12,7 @@
 import { TZ_COORDS } from '@/constants/tz-coords';
 import { getPreference } from '@/lib/preferences';
 
-type GeoLocation = { lat: number; lon: number };
+export type GeoLocation = { lat: number; lon: number };
 
 /** Fallback when the timezone is unknown or unmapped — Mecca: a fitting default for this app,
  *  and a mid-northern latitude that reads as a real night sky rather than the equator's. */
