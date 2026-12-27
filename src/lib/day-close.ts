@@ -70,7 +70,7 @@ export function moonLitFor(iso: string): number | undefined {
  * provider needs the viewed day, so it has to sit underneath), and a parent cannot read a child's
  * context. The count is only ever wanted imperatively, at the instant of a tick — never rendered —
  * so a probe registered on mount is enough, and it costs nothing at rest. The reactive direction
- * (the tab badge) reads both contexts side by side in the tabs layout instead.
+ * (the app icon's badge) reads both contexts side by side in `AppIconBadge` instead.
  *
  * Defaults to "no open tasks", so a tree without a tasks provider — a test, an early render —
  * behaves exactly as the app did before tasks existed.

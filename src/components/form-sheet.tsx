@@ -25,7 +25,7 @@ import type { ReactNode } from 'react';
  * has to be added by hand or the last row sits under the home indicator. Android's own
  * `BottomSheetDialog` already avoids the bottom inset itself (see react-native-screens'
  * `BottomSheetWindowInsetListenerChain`) — adding it again here double-counted it, leaving a
- * dead gap between the sheet and the tab bar below it.
+ * dead gap under the last row.
  */
 export function FormSheet({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();

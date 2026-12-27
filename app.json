@@ -215,8 +215,7 @@
           ]
         }
       ],
-      "expo-background-task",
-      "./plugins/with-health.js"
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,

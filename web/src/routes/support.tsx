@@ -4,7 +4,7 @@ import { DocPage, docHead, Menu } from '#/components/doc-page'
 import { Site } from '#/site'
 
 /*
- * The labels quoted below are the app's own (src/app/(tabs)/settings/index.tsx and
+ * The labels quoted below are the app's own (src/app/(app)/settings/index.tsx and
  * src/app/(auth)/sign-in.tsx). Rename one there and the matching line here goes stale.
  */
 export const Route = createFileRoute('/support')({

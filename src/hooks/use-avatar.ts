@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 const IGNORE_LOADING = () => {};
 
 /** Re-sign a URL this old on the next refresh. The URL lives an hour (`SIGNED_URL_SECONDS` in
- *  lib/avatar), and Settings is mounted eagerly and never unmounts, so a URL minted at launch would
+ *  lib/avatar) and is kept between openings ({@link lastShown}), so one minted this morning would
  *  otherwise outlive itself: the next load of it (a cache eviction, the sheet's larger image)
  *  fails and the photo drops back to the monogram. Ten minutes of margin over the hour. */
 const RESIGN_AFTER_MS = 50 * 60 * 1000;
@@ -96,9 +96,8 @@ export function useAvatar() {
   }, [userId, show]);
 
   // No loading gate. The monogram is not a spinner standing in for the photo, it is the other
-  // complete answer — so there is nothing to withhold while the read is in flight, and Settings is
-  // mounted eagerly with the rest of the tabs, which means the read has long since landed by the
-  // time anyone looks at it.
+  // complete answer — so there is nothing to withhold while the read is in flight: the photo fades in
+  // over it the first time Settings is opened, and every opening after starts on the photo.
   useRefreshLifecycle(userId, refresh, todayRef, IGNORE_LOADING);
 
   /** Point the row at a key and show it, minting the URL for the new object. */

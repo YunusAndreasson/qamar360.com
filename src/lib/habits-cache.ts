@@ -2,7 +2,7 @@ import type { Habit, HabitStack } from '@/hooks/use-habits';
 import { readStoredJSON, writeStoredJSON } from '@/lib/web-storage';
 
 /**
- * A last-known snapshot of the Habits tab, persisted so a cold start paints real content on
+ * A last-known snapshot of the day, persisted so a cold start paints real content on
  * the first frame instead of a skeleton — availability-first, the same pattern the Sunnah
  * catalog uses (`use-catalog`). The provider revalidates from Supabase immediately on mount,
  * so the seed only fills the gap between launch and the first server response.

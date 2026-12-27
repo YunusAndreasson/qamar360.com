@@ -30,9 +30,6 @@ Third-party material keeps its own license:
   assets/images/moons/, web/public/moon/ and web/public/images/moon-hero-*.
 - The sun: a photograph from NASA's Solar Dynamics Observatory, public
   domain: web/public/sun/.
-- The list of cities: GeoNames (geonames.org), under the Creative Commons
-  Attribution 4.0 License, cut to larger cities and with a few names changed:
-  src/constants/cities.ts.
 - The app was scaffolded from Expo's create-expo-app template, MIT,
   Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); what remains
   of it stays under that notice.

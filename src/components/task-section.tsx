@@ -30,7 +30,7 @@ type Props = {
   isToday: boolean;
   /** The composer has been asked for from outside (the "+" menu's Task choice). */
   composeRequested: boolean;
-  /** The request is spent — clears it, so returning to the tab doesn't raise the keyboard again. */
+  /** The request is spent — clears it, so returning to the day doesn't raise the keyboard again. */
   onComposeHandled: () => void;
   onCreate: (title: string) => void;
   onToggle: (task: Task) => void;
@@ -87,7 +87,7 @@ export function TaskSection({
   const places = held.day === viewDate ? held.places : NO_HOLDS;
 
   // The list settles whenever the screen comes back into view — returning from a sheet, from
-  // another tab, from the background — and the rows then sit where their state says.
+  // Settings, from the background — and the rows then sit where their state says.
   useFocusEffect(
     useCallback(() => {
       setHeld((prev) => (prev.places.size === 0 ? prev : { day: prev.day, places: NO_HOLDS }));

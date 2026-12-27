@@ -168,12 +168,11 @@ type HabitsContextValue = {
    * How many *units* of practice are still open for the real today — one per unsealed stack, one
    * per open exchange, one per legacy unanchored act (see {@link openUnitsOn}). Not a count of
    * acts: the stack is what the app tracks and seals, so a five-act morning is one thing left to
-   * do, not five. The tabs layout adds the day's open tasks to this and feeds the result to both
-   * the tab badge and the OS app-icon badge, so the two can never disagree.
+   * do, not five. `AppIconBadge` adds the day's open tasks to this for the number on the app icon.
    */
   remainingToday: number;
   dismissError: () => void;
-  /** Re-pull habits, stacks, and the viewed day's completions (used on Habits-tab focus).
+  /** Re-pull habits, stacks, and the viewed day's completions (used when the day regains focus).
    *  Resolves `true` when every fetch succeeded — `load()` uses this to clear a stale
    *  timeout banner; UI callers are free to ignore it. */
   refresh: () => Promise<boolean>;
@@ -258,18 +257,12 @@ type HabitsTaskBridgeContextValue = {
   getDayCloseSnapshot: () => HabitsDayCloseSnapshot;
 };
 
-type HabitsNavigationContextValue = {
-  today: string;
-  setViewDate: (iso: string) => void;
-};
-
 type HabitsSummaryContextValue = {
   remainingToday: number;
   hasHabits: boolean;
 };
 
 const HabitsTaskBridgeContext = createContext<HabitsTaskBridgeContextValue | null>(null);
-const HabitsNavigationContext = createContext<HabitsNavigationContextValue | null>(null);
 const HabitsSummaryContext = createContext<HabitsSummaryContextValue | null>(null);
 
 /**
@@ -579,9 +572,9 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const completionsLoading = !ready || structureUnavailable;
   const unresolved = useLatestRef(completionsLoading);
 
-  // Re-pull habits, stacks, and the viewed day's completions. Called on Habits-tab focus so
+  // Re-pull habits, stacks, and the viewed day's completions. Called when the day regains focus so
   // changes made outside this provider (e.g. a progress reset in Settings) appear on return —
-  // the same focus-refetch the Progress tab uses.
+  // the same focus-refetch Progress uses.
   const refresh = useCallback(async () => {
     const results = await Promise.all([fetchHabits(), fetchStacks(), fetchCompletions()]);
     return results.every(Boolean);
@@ -622,7 +615,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   // Initial load — habits plus today's completions. This provider mounts at the authed
-  // (tabs) root and remounts on each entry, so the user is fixed for its life.
+  // (app) root and remounts on each entry, so the user is fixed for its life.
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -677,7 +670,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const goToDay = useCallback(
     (iso: string) => {
       if (iso === viewDateRef.current) return; // already there — no blank, no refetch
-      // Leaving today: the sets are about to describe another day, so freeze what the tab badge
+      // Leaving today: the sets are about to describe another day, so freeze what the app icon's badge
       // (and the OS app icon behind it) should keep saying about this one.
       if (viewDateRef.current === todayRef.current && !unresolved.current) {
         setHeld({ day: todayRef.current, done: completedRef.current, skipped: skippedRef.current });
@@ -1291,7 +1284,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       if (patch.target_count === undefined) return;
       // The reconcile below rewrites the VIEWED day, which the week bar can have parked up to
       // a month back. That is what you want from the habit editor on the day you are looking at,
-      // and data loss anywhere else: a goal accepting its monthly target from another tab
+      // and data loss anywhere else: a goal accepting its monthly target from another screen
       // has no view of the day at all, and would silently turn a closed day's 'done' row into a
       // 'partial' one — lowering that month's degrees and the goal's own pace.
       if (opts?.reconcileViewedDay === false || unresolved.current) return;
@@ -2086,10 +2079,6 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     () => ({ viewDate, today, getDayCloseSnapshot }),
     [viewDate, today, getDayCloseSnapshot],
   );
-  const navigationValue = useMemo<HabitsNavigationContextValue>(
-    () => ({ today, setViewDate }),
-    [today, setViewDate],
-  );
   const summaryValue = useMemo<HabitsSummaryContextValue>(
     () => ({ remainingToday, hasHabits: habits.length > 0 }),
     [remainingToday, habits.length],
@@ -2097,11 +2086,9 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
 
   return (
     <HabitsTaskBridgeContext value={taskBridgeValue}>
-      <HabitsNavigationContext value={navigationValue}>
-        <HabitsSummaryContext value={summaryValue}>
-          <HabitsContext value={value}>{children}</HabitsContext>
-        </HabitsSummaryContext>
-      </HabitsNavigationContext>
+      <HabitsSummaryContext value={summaryValue}>
+        <HabitsContext value={value}>{children}</HabitsContext>
+      </HabitsSummaryContext>
     </HabitsTaskBridgeContext>
   );
 }
@@ -2116,13 +2103,6 @@ export function useHabits() {
 export function useHabitsTaskBridge(): HabitsTaskBridgeContextValue {
   const ctx = useContext(HabitsTaskBridgeContext);
   if (!ctx) throw new Error('useHabitsTaskBridge must be used within a HabitsProvider');
-  return ctx;
-}
-
-/** Stable tab-navigation inputs, isolated from completion and collection mutations. */
-export function useHabitsNavigation(): HabitsNavigationContextValue {
-  const ctx = useContext(HabitsNavigationContext);
-  if (!ctx) throw new Error('useHabitsNavigation must be used within a HabitsProvider');
   return ctx;
 }
 

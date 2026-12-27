@@ -218,7 +218,7 @@ function RootNavigator() {
     if (ready) SplashScreen.hide();
   }, [ready]);
 
-  // A sign-out made while the app was closed (a revoked session) never mounts the tabs, so
+  // A sign-out made while the app was closed (a revoked session) never mounts the app, so
   // nothing there would clear the previous account's armed updates or icon badge.
   const signedOut = initialized && !session;
   useEffect(() => {
@@ -229,7 +229,7 @@ function RootNavigator() {
 
   // Tapping a lunar update opens Progress: the banner is about the month, and that is where the
   // month is drawn. Gated on a mounted navigator and a session, so a cold-start tap can't navigate
-  // before the tabs exist or land a signed-out user on a protected route.
+  // before the app exists or land a signed-out user on a protected route.
   useEffect(() => {
     if (!ready || !session) return;
     return subscribeToUpdateTaps(() => router.navigate('/habits/progress'));
@@ -256,13 +256,13 @@ function RootNavigator() {
 
   return (
     <ThemeProvider value={navTheme}>
-      {/* These are auth-gate transitions (open → tabs, sign in/out), not content
+      {/* These are auth-gate transitions (open → app, sign in/out), not content
           navigation — cross-fade so the app *materialises* instead of sliding in from
           the right. Nested stacks (editor, discover, settings) keep their own push slide. */}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background }, animation: 'fade' }}>
         <Stack.Screen name="index" />
         <Stack.Protected guard={!!session}>
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" />

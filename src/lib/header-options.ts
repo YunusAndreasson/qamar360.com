@@ -14,7 +14,7 @@ const LIQUID_GLASS = isLiquidGlassAvailable();
 export const NATIVE_TOOLBAR = Platform.OS === 'ios';
 
 /**
- * Options for a tab's root screen so the stack's fixed sky (painted by `TabStack`) shows
+ * Options for a sky-backed screen, so the stack's fixed sky (painted by `SkyStack`) shows
  * through it: a transparent content background. The screen's scroll view must also be
  * transparent (AppScreen `transparent`, or a transparent list) — and stays the screen's first
  * descendant, so the native large title still collapses on scroll.

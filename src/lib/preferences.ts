@@ -2,7 +2,6 @@ import { useSyncExternalStore } from 'react';
 import { Appearance } from 'react-native';
 
 import { setHijriOffset } from '@/lib/dates';
-import { FAJR_ANGLES } from '@/lib/islamic-day';
 import { getWebStorage } from '@/lib/web-storage';
 
 /**
@@ -62,20 +61,6 @@ const flag = (key: string, fallback: boolean): Spec<boolean> => ({
   serialize: (v) => (v ? '1' : '0'),
 });
 
-export type City = { name: string; lat: number; lon: number };
-
-function parseCity(raw: string): City | null | undefined {
-  try {
-    const city = JSON.parse(raw) as Partial<City> | null;
-    if (city === null) return null;
-    const { name, lat, lon } = city;
-    if (typeof name !== 'string' || typeof lat !== 'number' || typeof lon !== 'number') return undefined;
-    return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { name, lat, lon } : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const SPEC = {
   /** The user's chosen appearance; `'system'` follows the OS scheme. */
   appearance: {
@@ -103,21 +88,6 @@ const SPEC = {
    * feature, and inheriting someone's opt-out of per-habit reminders would silence it wrongly.
    */
   lunarUpdates: flag('prefs.lunarUpdates', true),
-  /** How far below the horizon the sun is at Fajr, in degrees, for the days the Health tab draws. */
-  fajrAngle: {
-    key: 'prefs.fajrAngle',
-    fallback: 18,
-    parse: oneOfNumber(FAJR_ANGLES),
-    serialize: String,
-  } satisfies Spec<(typeof FAJR_ANGLES)[number]>,
-  /** The city whose sun and sky the app draws, for a phone whose time zone is named after another
-   *  one. `null`: the time zone's own. It stays on the phone. */
-  city: {
-    key: 'prefs.city',
-    fallback: null,
-    parse: parseCity,
-    serialize: (v) => JSON.stringify(v),
-  } satisfies Spec<City | null>,
 } as const;
 
 export type PreferenceKey = keyof typeof SPEC;
@@ -172,8 +142,7 @@ function applySideEffects(key: PreferenceKey): void {
   if (key === 'hijriOffset') setHijriOffset(read('hijriOffset'));
   // The appearance is handed to the OS too, not only to the app's own colours. The JS theme has
   // always followed the in-app choice (`useEffectiveScheme`), but everything the system draws —
-  // alerts, the keyboard, native menus and pickers, and on iOS 26 the tab bar itself, whose
-  // `blurEffect` the system now ignores — followed the phone's setting instead, so "Dark" on a
+  // alerts, the keyboard, native menus and pickers, and on iOS 26 the glass in the header — followed the phone's setting instead, so "Dark" on a
   // light phone put light chrome over a dark app. `setColorScheme` overrides the window's style
   // (iOS) and the night mode (Android; MainActivity handles `uiMode`, so nothing restarts), and
   // `useColorScheme` then reports the same answer the preference gives.

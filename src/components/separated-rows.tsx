@@ -19,10 +19,8 @@ import type { ReactNode } from 'react';
  * ({@link import('@/components/habit-drag').DraggableMemberRow}), and quietly changing the view
  * tree under a drag engine that measures frames is not a refactor's business.
  */
-export function SeparatedRows({ children, trailing, inset }: {
+export function SeparatedRows({ children, trailing }: {
   children: ReactNode;
-  /** For rows on the page itself: see {@link RowSeparator}. */
-  inset?: boolean;
   /**
    * A closing row — a card's quiet footer door ("Manage stack", the anchoring offer, the `＋ Add`
    * composer). Apart from `children` because it is not one of the things the list is *of*: it
@@ -39,7 +37,7 @@ export function SeparatedRows({ children, trailing, inset }: {
     <>
       {rows.map((row) => (
         <View key={row.key}>
-          {row.separated ? <RowSeparator inset={inset} /> : null}
+          {row.separated ? <RowSeparator /> : null}
           {row.node}
         </View>
       ))}

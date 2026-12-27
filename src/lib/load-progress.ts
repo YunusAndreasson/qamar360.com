@@ -13,7 +13,7 @@ import { addDaysISO } from '@/lib/dates';
 import { computeMonthSummary, withDoneToday, type CompletionRow, type MonthSummary } from '@/lib/progress';
 import { supabase } from '@/lib/supabase';
 
-// Two Hijri months of at most 30 days cover the comparison. The Progress tab still reads all time.
+// Two Hijri months of at most 30 days cover the comparison. Progress itself still reads all time.
 const COMPARISON_DAYS = 60;
 
 /** Pull habits + completions for a user, optionally limited to the last `windowDays`. Shared by

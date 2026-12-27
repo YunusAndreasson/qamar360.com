@@ -1,13 +1,14 @@
 import { StyleSheet, type ScrollViewProps } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FORM_TOOLBAR_HEIGHT, FormKeyboardToolbar } from '@/components/form-keyboard-toolbar';
 import { GeometricBackdrop } from '@/components/ornament/geometric-backdrop';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
- * The one content gutter shared by every editor/auth form — a touch wider than the tab
+ * The one content gutter shared by every editor/auth form — a touch wider than the other
  * screens (`AppScreen`, `Spacing.three`) so a modal form reads as its own surface, with a
  * tight field rhythm. Exported so the few form screens that build on `AppScreen` (e.g.
  * change-password) hang off the *same* values rather than re-declaring them.
@@ -15,12 +16,6 @@ import { useTheme } from '@/hooks/use-theme';
 export const formContentStyle = {
   paddingHorizontal: Spacing.four,
   paddingTop: Spacing.three,
-  // Clears the tab bar, which overlays these forms (they push inside a tab's stack rather than
-  // presenting over it) — the same `BottomTabInset + gap` rule `AppScreen` uses. A plain
-  // Spacing.five left the last field scrollable only to *behind* the bar: reachable content
-  // that can never be brought fully into view, which is how the moment picker's last group
-  // and its hint line went missing.
-  paddingBottom: BottomTabInset + Spacing.five,
   gap: Spacing.two,
 } as const;
 
@@ -41,14 +36,16 @@ export function FormScreen({
   ...props
 }: ScrollViewProps & { toolbar?: boolean }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <>
       <KeyboardAwareScrollView
         bottomOffset={Spacing.four + (toolbar ? FORM_TOOLBAR_HEIGHT : 0)}
-        extraKeyboardSpace={BottomTabInset + Spacing.two}
+        extraKeyboardSpace={Spacing.two}
         keyboardDismissMode="on-drag"
         style={[styles.container, { backgroundColor: theme.background }, style]}
-        contentContainerStyle={[styles.content, contentContainerStyle]}
+        // By hand on both platforms: this scroll view doesn't opt in to iOS's automatic inset.
+        contentContainerStyle={[formContentStyle, { paddingBottom: insets.bottom + Spacing.five }, contentContainerStyle]}
         keyboardShouldPersistTaps="handled"
         {...props}>
         {/* Same lunar-sky backdrop every other screen carries, so the editors aren't the odd
@@ -63,5 +60,4 @@ export function FormScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: formContentStyle,
 });

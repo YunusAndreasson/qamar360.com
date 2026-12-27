@@ -87,9 +87,9 @@ export function MonthSummary({
   // "you are here" moon reads as alive rather than merely lit. Reduce Motion holds it at full.
   //
   // So does being off stage. This is one of the app's two never-ending animations, and the screen
-  // stays mounted under its sheet and behind another tab, so without the gate the moon breathes, and
-  // holds the display link open at the device's full refresh rate, where nobody can see it. It
-  // resumes from rest on arrival, which is where the cycle starts.
+  // stays mounted under its own sheet and through a trip to the background, so without the gate the
+  // moon breathes, and holds the display link open at the device's full refresh rate, where nobody
+  // can see it. It resumes from rest on arrival, which is where the cycle starts.
   const theme = useTheme();
   const router = useRouter();
   const { user } = useAuth();

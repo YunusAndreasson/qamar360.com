@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { todayLocalISO } from '@/lib/dates';
 
-// One civil clock for every mounted tab. Compute tomorrow in local time so the
+// One civil clock for every mounted screen. Compute tomorrow in local time so the
 // timer spans a 23- or 25-hour day when the clocks change.
 const listeners = new Set<() => void>();
 

@@ -95,11 +95,11 @@ export function sealableActs<T extends StackMember>(
 }
 
 /**
- * How many things the day still asks of you — the number on the tab and the app icon.
+ * How many things the day still asks of you — the number on the app icon.
  *
  * Counted in **units, not acts**: the stack is what the app tracks and seals, so a five-act Fajr
  * stack is one thing to do, not five. (The badge counted acts from before the stacks-only rewrite,
- * which put a "5" on the tab for a single morning.) An exchange is its own unit because it is
+ * which put a "5" on the icon for a single morning.) An exchange is its own unit because it is
  * ticked on its own, and a legacy stackless act counts for itself because nothing else will count
  * it.
  *
@@ -291,7 +291,7 @@ export type ProgressDerived = {
 /**
  * Overlay a set of known-done habit ids onto `day`'s completion rows. The day-complete overlay
  * fires the instant the day closes — BEFORE the last ticks have round-tripped to the server — so a
- * plain fetch undercounts and its degrees read below the Progress tab's (e.g. 74° vs 77°). Feeding
+ * plain fetch undercounts and its degrees read below Progress's (e.g. 74° vs 77°). Feeding
  * it the caller's optimistic "done today" set (the ids the day-complete rule already proved done)
  * keeps both readings on the same data, so they agree. Pure. Replaces any existing row for those
  * habits on `day` with a 'done' row — a count goal that closed the day has reached its target, so it
@@ -548,7 +548,7 @@ function makeTally(habits: ProgressHabit[], completions: CompletionRow[]) {
   };
 }
 
-/** The fields used outside the Progress tab, without the year-long average. */
+/** The fields used outside Progress, without the year-long average. */
 export type MonthSummary = Omit<MonthProgress, 'averageRate' | 'monthsAveraged'>;
 
 function monthComparison(today: string, tallyRange: ReturnType<typeof makeTally>, monthsBack: number) {
@@ -566,7 +566,7 @@ function monthComparison(today: string, tallyRange: ReturnType<typeof makeTally>
   // fraction of that whole month had I done by this point in it" — directly comparable to
   // `thisRate`, which is what lets the caret and the bright arc share one ring.
   //
-  // Only the Progress tab needs a full year of comparisons. The celebration and the
+  // Only Progress needs a full year of comparisons. The celebration and the
   // notifications stop at the previous month.
   const priorRates: number[] = [];
   let priorCursor = addDaysISO(thisRange.start, -1); // the last day of the previous month

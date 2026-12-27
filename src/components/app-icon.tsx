@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * Material Symbols as an icon font — the family the tab bar draws on Android, where expo-symbols
+ * Material Symbols as an icon font — the family the system chrome draws on Android, where expo-symbols
  * renders its own icons from this same font file. Not `SymbolView` itself: on Android that loads
  * its font in an effect on every mount, so every icon paints one empty frame before its glyph.
  * Here the font is preloaded with the app's own (see {@link MaterialSymbolsFont}), and an icon is
@@ -44,7 +44,7 @@ export function GlyphIcon({ glyph, size, color }: { glyph: IconGlyph; size: numb
 
 /**
  * One in-content glyph, resolved per platform: an SF Symbol on iOS, a Material Symbol on Android —
- * the same native convention the tab bar and nav headers use. Always prefer this over drawing a
+ * the same native convention the nav headers use. Always prefer this over drawing a
  * raw icon font, so an icon is native to whichever OS it renders on.
  */
 export function AppIcon({ name, size = 22, color }: Props) {

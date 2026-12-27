@@ -2,14 +2,14 @@ import { afterEach, expect, it, jest } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react-native';
 import { createElement, type ReactNode } from 'react';
 
-import HijriAdjustScreen from '@/app/(tabs)/settings/hijri-adjust';
+import HijriAdjustScreen from '@/app/(app)/settings/hijri-adjust';
 import { hijriParts, localDate } from '@/lib/dates';
 import { sunsetOn } from '@/lib/sun';
 
 jest.mock('@/components/form-sheet', () => ({ FormSheet: ({ children }: { children: ReactNode }) => children }));
 jest.mock('@/components/selectable-pill', () => ({ SelectablePill: () => null }));
 jest.mock('@/lib/geo', () => ({ deviceLocation: () => ({ lat: 59.333, lon: 18.05 }) }));
-jest.mock('@/lib/preferences', () => ({ usePreference: (key: string) => key === 'appearance' ? 'system' : key === 'city' ? null : 0 }));
+jest.mock('@/lib/preferences', () => ({ usePreference: (key: string) => key === 'appearance' ? 'system' : 0 }));
 jest.mock('@/lib/haptics', () => ({ haptics: {} }));
 
 afterEach(() => { jest.useRealTimers(); });

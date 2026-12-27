@@ -137,7 +137,7 @@ export default function SignInScreen() {
     setSocialBusy(provider);
     try {
       const signedIn = provider === 'apple' ? await signInWithApple() : await signInWithGoogle();
-      // On success, onAuthStateChange flips the root gate to (tabs). A cancel resolves as a
+      // On success, onAuthStateChange flips the root gate to (app). A cancel resolves as a
       // no-op (no error), so nothing is shown when the user backs out of the native sheet.
       if (!signedIn) trackAuthFailed(provider, mode, 'cancelled');
     } catch (e) {
@@ -172,7 +172,7 @@ export default function SignInScreen() {
     setBusy(true);
     try {
       if (mode === 'sign-in') {
-        // On success, onAuthStateChange flips the root gate to (tabs).
+        // On success, onAuthStateChange flips the root gate to (app).
         await signIn(email.trim(), password);
       } else if (mode === 'sign-up') {
         await signUp(email.trim(), password);

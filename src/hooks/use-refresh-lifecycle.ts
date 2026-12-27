@@ -16,11 +16,7 @@ export function useRefreshLifecycle(
   todayRef: RefObject<string>,
   setLoading: (loading: boolean) => void,
 ) {
-  // Preload on mount. Under NativeTabs every tab screen is mounted eagerly (all tabs pre-render
-  // and never unmount), so this fetch runs in the background the moment the user enters the
-  // tabs. By the time the screen is actually opened the data (and its one-time entrance
-  // animation) is already settled, so it pops with content instead of a skeleton.
-  // https://docs.expo.dev/router/advanced/native-tabs/
+  // Read once on mount, which owns the one loading gate.
   useEffect(() => {
     let active = true;
     void (async () => {

@@ -15,7 +15,7 @@ import { AppIcon } from '@/components/app-icon';
 import { FadeInView } from '@/components/fade-in-view';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
-import { BottomTabInset, Elevation, MaxContentWidth, Pressed, Radius, Spacing } from '@/constants/theme';
+import { Elevation, MaxContentWidth, Pressed, Radius, Spacing } from '@/constants/theme';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { haptics } from '@/lib/haptics';
 
@@ -118,8 +118,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
   const scheme = useEffectiveScheme();
   const insets = useSafeAreaInsets();
   // iOS 26 draws the toast in the system's own Liquid Glass, the material every transient
-  // surface on the OS is made of — the same reasoning that put `blurEffect` on the tab bar
-  // rather than a themed fill. Everywhere else (and for a user who has turned transparency
+  // surface on the OS is made of, rather than a themed fill. Everywhere else (and for a user who has turned transparency
   // down) it stays the opaque plate.
   const reduceTransparency = useReduceTransparency();
   const onGlass = LIQUID_GLASS && !reduceTransparency;
@@ -138,8 +137,8 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
   return (
     <View
       pointerEvents="box-none"
-      // Float just above the tab bar; respects the home-indicator inset.
-      style={[styles.wrap, { bottom: insets.bottom + BottomTabInset + Spacing.two }]}>
+      // Float just above the home indicator, or Android's navigation bar.
+      style={[styles.wrap, { bottom: insets.bottom + Spacing.two }]}>
       <FadeInView style={styles.center}>
         {/* Two elements, never one nested inside the other. A `Pressable` is an accessibility
             element by default, and on iOS an accessible view COLLAPSES its descendants into

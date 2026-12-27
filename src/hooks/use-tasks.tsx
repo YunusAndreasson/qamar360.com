@@ -39,7 +39,7 @@ const SNAPSHOT_DEBOUNCE_MS = 400;
 type TasksContextValue = {
   /** The tasks to show on the viewed day, open ones first (see `lib/tasks.visibleTasks`). */
   tasks: Task[];
-  /** How many are still open on the *real* today — the tab badge's share of the day. */
+  /** How many are still open on the *real* today — the app icon badge's share of the day. */
   openToday: number;
   /** True while the selected day has no confirmed data. */
   loading: boolean;
@@ -58,7 +58,7 @@ type TasksContextValue = {
   /** Rewrite a task's title (the long-press edit). */
   renameTask: (taskId: string, title: string) => Promise<void>;
   deleteTask: (taskId: string) => Promise<void>;
-  /** Re-pull the viewed day (the Today tab's pull-to-refresh rides along with the habits one). */
+  /** Re-pull the viewed day (the day's pull-to-refresh rides along with the habits one). */
   refresh: () => Promise<boolean>;
 };
 
@@ -71,7 +71,7 @@ export function useTasks(): TasksContextValue {
   return value;
 }
 
-/** The one task value tab chrome needs, without subscribing it to the task collection. */
+/** The one task value the app icon's badge needs, without subscribing it to the task collection. */
 export function useTasksSummary(): { openToday: number } {
   const value = useContext(TasksSummaryContext);
   if (!value) throw new Error('useTasksSummary must be used within a TasksProvider');

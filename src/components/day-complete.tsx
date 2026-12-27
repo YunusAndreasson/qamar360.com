@@ -46,7 +46,7 @@ import { displayDateISO } from '@/lib/sun';
  */
 /** `doneToday` are the ids the completion seam already proved done for `day` (the overlay only fires
  *  once the day is complete) — passed so the overlay's progress count the just-made ticks even before
- *  they reach the server, keeping it in step with the Progress tab. */
+ *  they reach the server, keeping it in step with Progress. */
 type DayCompleteContextValue = { celebrate: (day: string, doneToday: string[]) => void };
 const NOOP: DayCompleteContextValue = { celebrate: () => {} };
 const DayCompleteContext = createContext<DayCompleteContextValue>(NOOP);

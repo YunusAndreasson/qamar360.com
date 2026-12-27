@@ -7,8 +7,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createElement, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 
-import AccountScreen from '@/app/(tabs)/settings/account';
-import SettingsScreen from '@/app/(tabs)/settings/index';
+import AccountScreen from '@/app/(app)/settings/account';
+import SettingsScreen from '@/app/(app)/settings/index';
 
 const mockNavigate = jest.fn();
 const mockSetLunar = jest.fn();
