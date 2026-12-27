@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { addDaysISO, localDate } from '@/lib/dates';
+import { spread } from '@/lib/health-month';
 import { dayAt, monthDays, recordDays, summarizeHeart, summarizeMovement, summarizeSleep, type MonthSamples } from '@/lib/health-record';
 import { deedHabits, ticksByDay } from '@/lib/health-ticks';
 import { islamicToday } from '@/lib/islamic-day';
@@ -139,5 +140,19 @@ describe('islamicToday', () => {
     const { end, date } = month.days[3]!;
     expect(islamicToday(end - 60_000, stockholm).date).toBe(date);
     expect(islamicToday(end + 60_000, stockholm).date).toBe(addDaysISO(date, 1));
+  });
+});
+
+describe('spread', () => {
+  it('leaves lines alone that already stand apart', () => {
+    expect(spread([10, 40, 70], 18)).toEqual([10, 40, 70]);
+  });
+
+  it('parts lines that collide, in order, around where they wanted to be', () => {
+    const [suhur, tahajjud, fajr, up] = spread([113, 120, 89, 60], 18) as [number, number, number, number];
+    const down = [up, fajr, suhur, tahajjud];
+    down.slice(1).forEach((y, i) => expect(y - down[i]!).toBeGreaterThanOrEqual(18 - 1e-9));
+    expect(Math.abs(suhur - 113)).toBeLessThan(10);
+    expect(up).toBe(60);
   });
 });

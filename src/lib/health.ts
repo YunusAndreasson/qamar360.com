@@ -12,8 +12,8 @@ import { requireOptionalNativeModule } from 'expo';
 
 import type { SleepSample } from '@/lib/sleep';
 
-export type TotalMetric = 'steps' | 'distance' | 'burned' | 'eaten';
-export type DailyMetric = 'restingHeartRate' | 'vo2Max';
+type TotalMetric = 'steps' | 'distance' | 'burned' | 'eaten';
+type DailyMetric = 'restingHeartRate' | 'vo2Max';
 /** One bucket of a reading: when it starts (epoch ms) and what it holds. */
 export type Reading = { start: number; value: number };
 

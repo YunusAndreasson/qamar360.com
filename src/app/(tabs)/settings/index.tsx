@@ -118,6 +118,7 @@ export default function SettingsScreen() {
           onPress={() => router.navigate('/settings/hijri-adjust')}
           showChevron
         />
+        <SettingsRow icon="health" label="Health" onPress={() => router.navigate('/settings/health')} showChevron />
         {/* The app's only notifications: four a month, at the quarters of the moon. */}
         {notificationsAvailable ? (
           <SettingsRow

@@ -178,3 +178,26 @@ export function paintGround(
   }
   return { pixels, columns, rows };
 }
+
+/**
+ * Lines of text wanted at `ys`, moved no further than it takes to stand `gap` apart. Ones that
+ * collide share the shift around the middle of where they all wanted to be, in their own order.
+ */
+export function spread(ys: readonly number[], gap: number): number[] {
+  const order = ys.map((_, index) => index).sort((a, b) => ys[a]! - ys[b]!);
+  // Each run is packed at `gap`, and `top` is where its first line stands.
+  const runs: { top: number; members: number[] }[] = [];
+  for (const index of order) {
+    let run = { top: ys[index]!, members: [index] };
+    for (let above = runs.at(-1); above && run.top < above.top + above.members.length * gap; above = runs.at(-1)) {
+      runs.pop();
+      const members = [...above.members, ...run.members];
+      const wanted = members.reduce((sum, member, place) => sum + ys[member]! - place * gap, 0);
+      run = { top: wanted / members.length, members };
+    }
+    runs.push(run);
+  }
+  const out = [...ys];
+  for (const { top, members } of runs) members.forEach((member, place) => (out[member] = top + place * gap));
+  return out;
+}

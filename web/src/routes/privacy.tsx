@@ -10,10 +10,12 @@ import { Site } from '#/site'
  *     email + password, Apple and Google (src/hooks/use-auth.tsx).
  *   records: `habits`, `habit_stacks`, `habit_completions`, `tasks`.
  *   photo: the private `avatars` bucket, picked from the library (src/lib/avatar.ts).
+ *   Apple Health: read-only (modules/qamar-health), held in memory by src/hooks/use-health.tsx and
+ *     never written to storage, the backend, Mixpanel or Sentry. iPhone only for now.
  *   on the device: the session and the habits/tasks cache (src/lib/supabase.ts,
  *     src/lib/habits-cache.ts), preferences (src/lib/preferences.ts), the four lunar notifications scheduled
- *     locally with no push token (src/lib/notifications.ts), the sky from the time zone
- *     (src/lib/geo.ts).
+ *     locally with no push token (src/lib/notifications.ts), the sky from the time zone or the city
+ *     chosen in Settings (src/lib/geo.ts).
  *   deletion: the `delete-account` edge function empties the photo folder, then deletes the Auth
  *     user, which cascades to every row.
  *   usage events: Mixpanel, EU residency (src/constants/analytics.ts, src/lib/analytics.ts), no
@@ -71,6 +73,16 @@ function Privacy() {
         </li>
       </ul>
 
+      <h2>Apple Health</h2>
+      <p>
+        On iPhone, the Health tab can show your sleep, steps, distance, energy burned and eaten,
+        resting heart rate and cardio fitness beside the days you keep. It reads them from Apple
+        Health only after you connect it and choose what to share. They are read on your phone,
+        kept only while the app is open, and never saved, uploaded or included in usage data or
+        crash reports. I never see them. The app writes nothing to Apple Health. You can change what
+        it can read at any time in the Health app: your picture, then Apps.
+      </p>
+
       <h2>Usage data</h2>
       <p>
         The app sends usage events to Mixpanel: opening the app and which screens are opened,
@@ -102,9 +114,9 @@ function Privacy() {
       <h2>What stays on your phone</h2>
       <p>
         Your settings, the four notifications a month, the night sky the app draws, your sign-in, and
-        a copy of your habits and to-dos so the app opens quickly. The sky is
-        worked out from your phone&rsquo;s time zone, on the phone. The app never asks for your
-        location and never sends it anywhere.
+        a copy of your habits and to-dos so the app opens quickly. The sky and the times in Health are
+        worked out on the phone, from its time zone or from the city you choose in Settings. The app
+        never asks for your location, and the city is not sent anywhere.
       </p>
 
       <h2>What the app does not do</h2>

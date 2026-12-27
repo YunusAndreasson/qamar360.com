@@ -27,8 +27,8 @@ Real screens of the showcase account (3 Jumādā al-Thānī 1448, 07:45), one ho
 above each, rendered by `scripts/store-screens.py` (iOS 1320×2868, Play 1080×1920). The files
 live in `store-assets/` (gitignored, local only), with the raw captures and the spec.
 
-1. Today, Fajr open at 3 of 5: "Each prayer has its own stack." / Tick each act off as you do it.
-2. Progress, Rabīʿ al-Awwal tapped at 360°: "Each act you keep fills the orbit." / A month kept in full is 360°. Twelve orbits make a year.
+1. Habits, Fajr open at 3 of 5: "Each prayer has its own stack." / Tick each act off as you do it.
+2. Habits › Progress, Rabīʿ al-Awwal tapped at 360°: "Each act you keep fills the orbit." / A month kept in full is 360°. Twelve orbits make a year.
 3. Add a stack: "Start from the Sunnah’s own moments." / Ready-made stacks, yours to reorder and prune.
 4. Add a habit, two rakʿah before Fajr open on Muslim 725: "Every act names its source." / Collection and number, with the grading.
 5. Add an exchange: "A good act in place of an old habit." / At the moment you’d usually reach for it.
@@ -81,7 +81,7 @@ There are no ads and no tracking across apps.
 - Notes:
 
 ```text
-Sign in with the email and password above (Sign in with Apple and Google also work). Today lists the stacks; tap a stack to open it and tick its acts. Progress shows the Hijri month as an orbit around the moon. Settings > Account > Delete account deletes the account and all its data in the app.
+Sign in with the email and password above (Sign in with Apple and Google also work). Habits lists the day's stacks; tap a stack to open it and tick its acts. The month at the top of Habits opens Progress, the Hijri month as an orbit around the moon. Health reads sleep, steps, distance, energy, resting heart rate and cardio fitness from Apple Health after Connect, and shows them by the Islamic day (Maghrib to Maghrib). It is read-only: nothing from Apple Health is saved, uploaded or used for ads or analytics. The tab also works without connecting. Settings > Account > Delete account deletes the account and all its data in the app.
 ```
 
 ## Privacy answers (Apple App Privacy, Play Data safety)
@@ -108,8 +108,10 @@ ad the Play Store says brought the install.
 | Phone model, OS, app version (Mixpanel, Sentry) | Diagnostics › Other Diagnostic Data | App info and performance › Other app performance data | Analytics, App functionality | no | no |
 | Random anonymous ids: Mixpanel's, and the installation ID (Mixpanel) | Identifiers › Device ID | Device or other IDs | Analytics | no | no |
 
-Not collected: precise location, contacts, health, financial info, browsing,
-search, device ids for tracking.
+Not collected: precise location, contacts, financial info, browsing, search,
+device ids for tracking. Health data is read on the phone (iPhone only) and never
+leaves it, so under Apple's definition of "collect" it isn't collected either:
+Health & Fitness stays unticked. The city chosen in Settings also stays on the phone.
 
 ## Ratings
 

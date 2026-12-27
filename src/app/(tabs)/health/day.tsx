@@ -13,14 +13,16 @@ import { useHealth } from '@/hooks/use-health';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { DATE_LOCALE, localDate } from '@/lib/dates';
 import { formatClock, formatCount, formatHours, formatNear, spokenHours } from '@/lib/health-format';
-import { horizonLayout, yAt } from '@/lib/health-month';
+import { horizonLayout, spread, yAt } from '@/lib/health-month';
 import type { RecordedDay } from '@/lib/health-record';
 
 const LINE = 20;
+/** The least two words beside the bar may stand apart. */
+const MARK_GAP = 18;
 /** Where the clock times end, the sleep bar stands, and the steps begin. */
 const TIMES = 148;
 const BAR = { x: 172, width: 22 };
-const STEPS = 254;
+const STEPS = 262;
 const HOUR = { least: 16, most: 21 };
 const REST_OF_SHEET = 330;
 const HOURS_DRAWN = 25;
@@ -95,7 +97,7 @@ function Day({ day }: { day: RecordedDay }) {
     { name: 'Maghrib', ms: day.start, y: at(day.start) - 13, night: true },
   ];
 
-  // Beside the bar: when sleep began and ended, and what a wake in it was for. Never two on one line.
+  // Beside the bar: when sleep began and ended, and what a wake in it was for.
   const gold = scheme === 'dark' ? theme.complete : theme.moonlight;
   const marks: { y: number; text: string; color: string }[] = [];
   for (const wake of day.kept) {
@@ -112,11 +114,13 @@ function Day({ day }: { day: RecordedDay }) {
   const woke = night.at(-1);
   if (slept && woke) {
     marks.push({ y: at(slept.start) - 3, text: formatClock(slept.start), color: colors.onNight });
-    const highest = Math.min(...marks.map((mark) => mark.y));
     // Over the night the ink is white; once the sky has lightened, it is the page's own.
     const lightSky = woke.end > day.sunrise - 20 * 60_000;
-    marks.push({ y: Math.min(at(woke.end) + 4, highest - 18), text: formatClock(woke.end), color: lightSky ? theme.text : colors.onNight });
+    marks.push({ y: at(woke.end) + 4, text: formatClock(woke.end), color: lightSky ? theme.text : colors.onNight });
   }
+
+  // A wake for Tahajjud can run close to the one for suḥūr, and a word needs its own line.
+  const markYs = spread(marks.map((mark) => mark.y), MARK_GAP);
 
   return (
     <View style={[styles.day, { height: layout.height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -143,13 +147,13 @@ function Day({ day }: { day: RecordedDay }) {
               </ThemedText>
             </View>
           ))}
-          {marks.map((mark) => (
+          {marks.map((mark, index) => (
             <ThemedText
               key={`${mark.text}${mark.y}`}
               type="smallBold"
               maxFontSizeMultiplier={1}
               numberOfLines={1}
-              style={[styles.mark, { top: mark.y - LINE / 2, color: mark.color }]}>
+              style={[styles.mark, { top: markYs[index]! - LINE / 2, color: mark.color }]}>
               {mark.text}
             </ThemedText>
           ))}
@@ -167,8 +171,8 @@ const styles = StyleSheet.create({
   day: { marginHorizontal: -Spacing.three },
   time: {
     position: 'absolute',
-    left: Spacing.three,
-    width: TIMES - Spacing.three,
+    left: Spacing.three + Spacing.one,
+    width: TIMES - Spacing.three - Spacing.one,
     height: LINE,
     flexDirection: 'row',
     justifyContent: 'space-between',

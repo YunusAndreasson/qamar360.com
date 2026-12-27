@@ -37,12 +37,14 @@ export function deviceLocation(): GeoLocation {
   return coords ? { lat: coords[0], lon: coords[1] } : FALLBACK;
 }
 
-/** The name of the place {@link deviceLocation} answers for, or `null` when the zone is unknown and
- *  there is nowhere to name. */
-export function placeName(): string | null {
-  const city = getPreference('city');
-  if (city) return city.name;
+/** The city the phone's time zone is named after, or `null` when the zone is one we can't place. */
+export function zoneName(): string | null {
   const zone = deviceTimeZone();
   if (!zone || !TZ_COORDS[zone]) return null;
   return zone.split('/').at(-1)!.replaceAll('_', ' ');
+}
+
+/** The name of the place {@link deviceLocation} answers for, or `null` when it is only the fallback. */
+export function placeName(): string | null {
+  return getPreference('city')?.name ?? zoneName();
 }

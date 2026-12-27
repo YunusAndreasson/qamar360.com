@@ -159,7 +159,7 @@ export function summarizeMovement(days: readonly RecordedDay[], samples: MonthSa
   };
 }
 
-export type HeartMonth = {
+type HeartMonth = {
   /** The month's number in its year, 1–12. */
   month: number;
   name: string;

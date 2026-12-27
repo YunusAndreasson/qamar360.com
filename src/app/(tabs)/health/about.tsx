@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
 import { FormSheet } from '@/components/form-sheet';
-import { SectionLabel } from '@/components/section-label';
 import { ThemedText } from '@/components/themed-text';
 import { Horizon } from '@/constants/horizon';
 import { Spacing } from '@/constants/theme';
@@ -29,22 +28,26 @@ export default function HealthAboutSheet() {
         <Mark swatch={<View style={[styles.bar, { backgroundColor: colors.asleep[1] }]} />}>Asleep</Mark>
         <Mark swatch={<View style={[styles.thread, { backgroundColor: colors.up }]} />}>Up and about, from your steps</Mark>
         <Mark swatch={<View style={[styles.wake, { backgroundColor: theme.complete }]} />}>
-          Up in the night for a prayer or suḥūr you ticked
+          Up in the night for a prayer or fast you ticked
         </Mark>
         <Mark swatch={<View style={[styles.thread, { backgroundColor: theme.complete }]} />}>A fast you ticked, dawn to Maghrib</Mark>
       </View>
 
       <View style={styles.block}>
-        <SectionLabel>Times</SectionLabel>
+        <ThemedText type="smallBold" accessibilityRole="header">
+          Times
+        </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           Worked out from the sun over {place ?? 'Makkah, because your time zone names no city'}, with Fajr at {angle}°
           {estimated ? ', and by a share of the night where the sky never gets that dark' : ''}. They are estimates: for
-          prayer, follow your masjid’s timetable. Settings, Health changes the city and the angle.
+          prayer, follow your masjid’s timetable. The city and the angle are in Settings, under Health.
         </ThemedText>
       </View>
 
       <View style={styles.block}>
-        <SectionLabel>Texts</SectionLabel>
+        <ThemedText type="smallBold" accessibilityRole="header">
+          Texts
+        </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           Sleep for rest, the night as a covering, the day for livelihood: Qurʾān 78:9–11.
         </ThemedText>

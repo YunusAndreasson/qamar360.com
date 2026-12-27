@@ -100,6 +100,10 @@ export const Icons = {
   star: { sf: 'star', md: 'star' },
   reset: { sf: 'arrow.counterclockwise', md: 'restart_alt' },
   calendar: { sf: 'calendar', md: 'calendar_today' },
+  // The Health tab's own heart, on its row in Settings; then the two things its times depend on.
+  health: { sf: 'heart', md: 'favorite' },
+  city: { sf: 'mappin.and.ellipse', md: 'location_on' },
+  dawn: { sf: 'sunrise', md: 'wb_twilight' },
   // The account photo — a picture, not a camera: the app opens the library, it never takes a shot.
   photo: { sf: 'photo', md: 'photo' },
   // The device itself buzzing — the only mechanical glyph in the set, and rightly so: haptics
