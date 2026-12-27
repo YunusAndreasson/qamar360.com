@@ -8,7 +8,7 @@ import { Site } from '#/site'
 import siteCss from '#/site.css?url'
 
 /** What a search result or a shared link reads: the page's headline and its lede. */
-const TITLE = `${Site.name}: keep the Sunnah by the sun and the moon`
+const TITLE = `${Site.name}: Sunnah habit tracker for daily prayers`
 const DESCRIPTION =
   'A habit tracker for the Sunnah. Add small acts to the prayers you already pray, and see how much of each Hijri month you have kept. Free, with no ads.'
 
@@ -37,6 +37,8 @@ export const Route = createRootRoute({
       { property: 'og:description', content: DESCRIPTION },
     ],
     links: [
+      { rel: 'describedby', type: 'text/plain', href: '/llms.txt' },
+      { rel: 'sitemap', type: 'application/xml', href: '/sitemap.xml' },
       // The one font file, fetched alongside the stylesheet rather than after it. Vite fingerprints
       // it, so it can be cached for good (`public/_headers`) and a re-cut font gets a new name.
       { rel: 'preload', href: interFont, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },

@@ -1,10 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useLocation } from '@tanstack/react-router'
 
 import { NotificationCard } from '#/components/notification-card'
 import { Orbit } from '#/components/orbit'
 import { Photo } from '#/components/photo'
 import { SiteFooter, SiteHeader } from '#/components/site-chrome'
 import { type Act, StackCard } from '#/components/stack-card'
+import { campaignLink } from '#/lib/campaign-link'
 import { Site } from '#/site'
 
 /**
@@ -15,6 +16,17 @@ import { Site } from '#/site'
  */
 export const Route = createFileRoute('/')({
   head: () => ({
+    scripts: [
+      {
+        type: 'application/ld+json',
+        children: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: Site.name,
+          url: Site.url,
+        }),
+      },
+    ],
     meta: [{ property: 'og:url', content: Site.url }],
     links: [{ rel: 'canonical', href: Site.url }],
   }),
@@ -24,6 +36,7 @@ export const Route = createFileRoute('/')({
 /** The call to action: the official badge of each store the app is on sale in, and one quiet line
  *  for the stores it is still coming to. */
 function GetTheApp() {
+  const search = useLocation({ select: (location) => location.searchStr })
   const { appStore, googlePlay } = Site.stores
   const comingTo = [appStore ? null : 'iPhone', googlePlay ? null : 'Android'].filter(Boolean).join(' and ')
   return (
@@ -34,7 +47,7 @@ function GetTheApp() {
         </a>
       )}
       {googlePlay && (
-        <a className="store-badge" href={googlePlay}>
+        <a className="store-badge" href={campaignLink(googlePlay, search)}>
           <img src="/images/google-play-badge.png" width={646} height={250} alt="Get it on Google Play" />
         </a>
       )}
