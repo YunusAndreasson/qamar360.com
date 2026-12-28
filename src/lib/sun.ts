@@ -137,7 +137,7 @@ const sunsetCache = new Map<string, Date | null>();
 const SUNSET_CACHE_MAX = 800;
 
 /**
- * The real local sunset on a `YYYY-MM-DD` local day, or `null` when the sun never sets (or
+ * The real sunset that ends a `YYYY-MM-DD` local day (after midnight at some northern midsummers), or `null` when the sun never sets (or
  * never rises) that day. This is the instant the displayed Hijri date turns — the day's one
  * discrete solar event the app cares about.
  */
@@ -147,7 +147,9 @@ export function sunsetOn(dateISO: string, latDeg: number, lonDeg: number): Date 
   if (hit !== undefined) return hit;
   let result: Date | null = null;
   try {
-    const found = SearchRiseSet(Body.Sun, new Observer(latDeg, lonDeg, 0), -1, localDate(dateISO), 1);
+    // From noon, not midnight: where the midsummer sun sets after local midnight (Reykjavik, Nuuk,
+    // Nome), the first sunset after midnight is still the previous evening's.
+    const found = SearchRiseSet(Body.Sun, new Observer(latDeg, lonDeg, 0), -1, localDate(dateISO, 12), 1);
     result = found ? found.date : null;
   } catch {
     result = null;
