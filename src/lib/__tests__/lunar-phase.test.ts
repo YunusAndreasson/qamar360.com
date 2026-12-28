@@ -23,13 +23,6 @@ describe('phaseOf', () => {
     expect(phaseOf(22, length).phase).toBe('last-quarter');
   });
 
-  it('walks the whole cycle in order across a month', () => {
-    const seen = new Set<string>();
-    for (let day = 1; day <= 30; day += 1) seen.add(phaseOf(day, 30).phase);
-    // Every phase is reachable — no eighth of the cycle is unnameable.
-    expect(seen.size).toBe(LUNAR_PHASES.length);
-  });
-
   it('distinguishes waxing from waning at identical illumination', () => {
     // Days 8 and 24 sit symmetrically about the full moon, so `moonIllumination` returns the
     // same lit fraction for both — the naming has to come from the direction of travel, not
@@ -43,22 +36,22 @@ describe('phaseOf', () => {
     expect(waning.phase).toBe('last-quarter');
   });
 
-  it('carries a human label for every phase', () => {
-    for (const day of [1, 4, 8, 11, 15, 19, 22, 26]) {
-      expect(phaseOf(day, 30).label).toMatch(/\S/);
-    }
-    expect(phaseOf(15, 30).label).toBe('Full moon');
+  it('names all eight phases in the order the month shows them', () => {
+    expect([1, 4, 8, 11, 15, 19, 22, 26].map((day) => phaseOf(day, 30).label)).toEqual([
+      'New moon',
+      'Waxing crescent',
+      'First quarter',
+      'Waxing gibbous',
+      'Full moon',
+      'Waning gibbous',
+      'Last quarter',
+      'Waning crescent',
+    ]);
   });
 
   it('survives a zero-length month and a day past the month end', () => {
     expect(phaseOf(1, 0).phase).toBe('new');
     expect(LUNAR_PHASES).toContain(phaseOf(35, 30).phase);
-  });
-});
-
-describe('milestones', () => {
-  it('is exactly the four quarter days', () => {
-    expect(MILESTONE_DAYS).toEqual([1, 8, 15, 22]);
   });
 });
 

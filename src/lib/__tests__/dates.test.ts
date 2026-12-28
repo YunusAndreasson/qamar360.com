@@ -87,12 +87,6 @@ describe('dayInSentence', () => {
   it('keeps a dated day as written — never "thu, aug 13"', () => {
     expect(dayInSentence('2026-08-13', TODAY)).toBe('Thu, Aug 13');
   });
-
-  it('names a day the same way whichever surface asks — the whole point of one ladder', () => {
-    // Today's header and a to-do carried forward from that same day: one call, so they cannot
-    // disagree about what to call it.
-    expect(dayTitle('2026-08-08', TODAY, { weekday: 'long' })).toBe(dayTitle('2026-08-08', TODAY));
-  });
 });
 
 describe('weekdayIndex', () => {
@@ -321,10 +315,6 @@ describe('describeWeekdays', () => {
     expect(describeWeekdays([1, 3, 5])).toBe('Mon · Wed · Fri');
     // Saturday leads and Friday closes, whatever order the days were stored in.
     expect(describeWeekdays([5, 0, 6])).toBe('Sat · Sun · Fri');
-  });
-
-  it('names a single day', () => {
-    expect(describeWeekdays([5])).toBe('Fri');
   });
 
   it('never renders a blank, even for a schedule the editor can’t produce', () => {

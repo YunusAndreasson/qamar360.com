@@ -43,7 +43,7 @@ const PHASE_LABELS: Record<LunarPhase, string> = {
  *
  * Chosen as Hijri days rather than astronomical instants so they land on the same grid the
  * Progress screen counts in. Both month lengths (29 and 30) put these days in the intended
- * quarter; `lunar-phase.test.ts` asserts exactly that, so changing a number here fails loudly.
+ * quarter, and `moon.test.ts` holds a drawing for each, so changing a number here fails loudly.
  */
 export const MILESTONE_DAYS = [1, 8, 15, 22] as const;
 
