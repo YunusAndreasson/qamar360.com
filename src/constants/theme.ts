@@ -9,7 +9,7 @@ import { palette } from '@/constants/palette';
 
 // "Mission control under a night sky" — an instrument panel lit by one moon. The values live
 // in generated Radix-style 12-step scales (src/constants/palette.ts, authored in OKLCH by
-// scripts/gen-palette.mjs); this block is the app's public vocabulary — 27 semantic roles
+// scripts/gen-palette.mjs); this block is the app's public vocabulary — semantic roles
 // aliased onto scale steps. Components read ONLY these roles via `useTheme()`, never raw steps.
 // The panel neutrals carry a deliberate indigo night-sky cast. A single steel `accent` — deep
 // lapis on the light page, luminous ice against the dark sky — is spent sparingly on what's
@@ -28,6 +28,8 @@ export const Colors = {
   light: {
     text: palette.light.night[12],
     textSecondary: palette.light.night[11],
+    // Completed items remain readable and actionable, even on a pressed row.
+    textCompleted: palette.light.night[11],
     textDisabled: palette.light.night[7],
     // Light mode flips to the Linear/Notion model: white cards lifted by a soft shadow over a
     // faint neutral page (not a tint of the page). `Elevation` does the lifting, not a fill step —
@@ -55,17 +57,12 @@ export const Colors = {
     accentTrack: palette.light.steel[6],
     accentTrackMuted: palette.light.steel[4],
     accentTrackStrong: palette.light.steel[8],
-    // The month orbit's groove: the full 360° your stripe fills. Kept off `accentTrack*`
-    // deliberately — those are furniture tones shared by four charts, and the ring IS the reading.
-    // Measured on the card (#12161D dark) at 1.25:1, so an empty month still shows its whole
-    // circle; it once sat at 1.09 and collapsed into the card. Informational, so it owes no 3:1.
-    // There was a second, brighter step for the month elapsed, laid over this one; it went when the
-    // ring became a single stripe (2026-10-17).
-    orbitTrack: palette.light.steel[5],
+    // Keep the entire empty orbit visible in both schemes, including on an unlit moon.
+    orbitTrack: palette.light.steel[6],
     // Outline for interactive hollow controls — the checklist's tap-to-complete ring, the count
-    // stepper buttons. Night step 8 is the Radix "strong border" slot: clears ≥3:1 on the card so
+    // stepper buttons. The outline clears 3:1 on cards and selected fills so
     // the affordance reads (the faint data-viz tracks above don't, and shouldn't be reused here).
-    controlTrack: palette.light.night[8],
+    controlTrack: palette.light.night[9],
     // Hairline colour for the geometric ornament layer — faint "telemetry" etching, only ever
     // drawn at low opacity (ornament/*).
     pattern: palette.light.night[11],
@@ -87,7 +84,7 @@ export const Colors = {
     // surface can't be drawn brighter than the white around it.
     moonlight: palette.dark.moon[12],
     moonNight: palette.light.steel[12],
-    danger: palette.light.ember[9],
+    danger: palette.light.ember[10],
     dangerSubtle: palette.light.ember[3],
     rippleOnFill: palette.light.whiteA[7],
     // The darkened app behind a focused overlay (the celebration card). One value both sides:
@@ -99,6 +96,7 @@ export const Colors = {
   dark: {
     text: palette.dark.night[12],
     textSecondary: palette.dark.night[11],
+    textCompleted: palette.dark.night[10],
     textDisabled: palette.dark.night[7],
     // Kept identical to the native splash / adaptive-icon background (app.json).
     background: palette.dark.night[1],
@@ -122,7 +120,7 @@ export const Colors = {
     accentTrackMuted: palette.dark.steel[4],
     accentTrackStrong: palette.dark.steel[8],
     /** See the light-theme note: the orbit's groove, the 360° the stripe fills. */
-    orbitTrack: palette.dark.steel[5],
+    orbitTrack: palette.dark.steel[6],
     // See light note — an interactive control outline that clears ≥3:1 on the dark card.
     controlTrack: palette.dark.night[8],
     // Faint etched-telemetry lines against deep space. See light note.
@@ -169,7 +167,7 @@ export const FontWeight = {
  * Values are expo-font family names = FontAssets keys = file basenames in assets/fonts/
  * (font-contract.test.ts enforces all three ways). Swapping the face — wholesale or per-tier —
  * is an edit to these strings and nothing else. The 14pt utility tier deliberately stays on
- * the platform system font (no fontFamily): dense grids, tab bar, inputs and small labels
+ * the platform system font (no fontFamily): dense grids, inputs and small labels
  * keep native Dynamic Type polish, and UI chrome glyphs (✓) stay in the system voice.
  */
 export const Face = {
@@ -246,6 +244,16 @@ export const Typography = {
     fontSize: 17,
     lineHeight: 24,
   },
+  rowHeading: {
+    fontFamily: Face.bodySemiBold,
+    fontSize: 17,
+    lineHeight: 24,
+  },
+  // The Android app bar is the only title above the 18pt card headings.
+  navigation: { fontFamily: Face.displaySemiBold, fontSize: Platform.OS === 'android' ? 20 : 17 },
+  navigationLarge: { fontFamily: Face.displayBold, fontSize: 34 },
+  // Native input metrics keep the caret and combining marks clear on Android.
+  input: { fontSize: 18 },
   // A card / section heading — one clear step above body, so titles (the Progress stat cards) read
   // as headings by both size and weight against the regular body. Sits below the native large nav
   // title and the hero `display`. No tracking: at 18pt it's imperceptible, and on Android
@@ -284,10 +292,13 @@ export const Typography = {
   },
 } satisfies Record<string, TextStyle>;
 
+export const ChartStroke = { baseline: 1, trend: 2.5 } as const;
+
 export const Spacing = {
   half: 2,
   one: 4,
   two: 8,
+  medium: 12,
   three: 16,
   four: 24,
   five: 32,
@@ -344,36 +355,10 @@ export const Pressed = { dim: 0.6 } as const;
 /** Opacity for a control disabled by dimming (rather than a colour swap, as `AppButton` does). */
 export const Disabled = 0.4;
 
-// The tab bar's own on-screen height, for anything the app places against the screen edge BY HAND
-// — today the toast that floats above the bar, and the forms that don't opt into iOS's automatic
-// content inset. Scroll content that DOES opt in wants `ScrollBottomInset` below; the two are
-// different questions, and answering the second with this figure cost the app a dead band under
-// every screen's last card.
-//
-// Android's value was tuned for a full-width Material bottom nav; the floating NativeTabs pill
-// this app actually renders has a noticeably smaller footprint, so the old figure left a large
-// dead gap after the last card. Re-measured against the pill's actual on-screen height.
-export const BottomTabInset = Platform.select({ ios: 50, android: 64 }) ?? 0;
-
-/**
- * What a scroll view must add below its last child *beyond what the platform already adds* — which
- * on iOS is nothing at all.
- *
- * `AppScreen`, the day's list and Discover all set `contentInsetAdjustmentBehavior="automatic"` and
- * are each the screen view-controller's first subview (`AppScreen`'s own doc explains why that
- * placement is load-bearing). UIKit therefore already grows `adjustedContentInset` by the safe
- * area — the tab bar of the enclosing `UITabBarController` that NativeTabs renders, plus the home
- * indicator. It is the very mechanism these screens lean on at the TOP for the large title, which
- * is why not one of them pads for the nav bar by hand either. Adding the bar's height again
- * underneath was a straight double-count: ~83pt of system inset, then 74pt of ours, below the last
- * card of every screen. Most glaring under Progress, whose second card simply runs out.
- *
- * `contentInsetAdjustmentBehavior` is iOS-only, so Android adjusts nothing and still needs the
- * figure by hand. A scroller that does NOT opt in — `FormScreen`, whose editors push inside a tab's
- * stack — must keep using {@link BottomTabInset} on both platforms.
- */
-export const ScrollBottomInset = Platform.OS === 'android' ? BottomTabInset : 0;
 export const MaxContentWidth = 800;
+
+/** Minimum interactive extent for compact rows and controls. */
+export const TouchTarget = Platform.OS === 'android' ? 48 : 44;
 
 /** The leading mark slot every row/card header shares — an act's ordinal, an exchange's mark, a
  *  task's own leading slot, and a stack header's completion ring all centre in this same 32-wide

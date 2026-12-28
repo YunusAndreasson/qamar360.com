@@ -26,8 +26,9 @@
 
 Qamar360 is a habit app for the Sunnah. You tie a few small acts to a prayer
 you already keep, tick them off after it, and each Hijri month fills an orbit
-around the moon. It sets no reminders, because the prayer is the cue. It isn't
-in the App Store or Google Play yet.
+around the moon. It sets no reminders, because the prayer is the cue. It's on
+[Google Play](https://play.google.com/store/apps/details?id=com.qamar360.app);
+the iPhone version isn't in the App Store yet.
 
 ## Features
 
@@ -46,11 +47,14 @@ in the App Store or Google Play yet.
   with up to two days' adjustment for the sighting your masjid follows. The
   week runs Saturday to Friday, and the stars behind the app are the sky over
   your time zone, so it never asks for your location.
+- **Widgets.** Moon, Today and Orbit on the home screen, on iPhone and
+  Android. Each opens the app on today's habits.
 - **Discover.** The catalog of acts, each citing its source by collection and
   number (Muslim 725, Tirmidhi 761), with the grading for a hadith outside
   Bukhari and Muslim.
 
-There are no ads, analytics or tracking SDKs in the app.
+There are no ads or tracking SDKs in the app. It sends anonymous usage events
+to Mixpanel (EU) and crash reports to Sentry.
 
 The site plays one day and one Shaʿbān through its own ports of the app's
 stack card and orbit:

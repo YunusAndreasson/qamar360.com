@@ -1,5 +1,5 @@
 // Config plugin: remove the `aps-environment` entitlement that expo-notifications
-// adds for *remote* push. qamar360 only uses *local* notifications (the lunar
+// adds for *remote* push. Qamar360 only uses *local* notifications (the lunar
 // moon-quarter updates, scheduled through UNUserNotificationCenter), which don't
 // need it — and keeping it would force the iOS provisioning profile to carry the
 // Push Notifications capability (which it doesn't), breaking `eas build`.
@@ -11,7 +11,7 @@
 // through to the build. Registered first, it runs last, and actually strips.
 //
 // To verify after any plugin/SDK change: `npx expo prebuild --platform ios --clean`,
-// then ios/qamar360/qamar360.entitlements must hold applesignin and NOT aps-environment.
+// then ios/Qamar360/Qamar360.entitlements must hold applesignin and NOT aps-environment.
 const { withEntitlementsPlist } = require('expo/config-plugins');
 
 module.exports = function stripApsEnvironment(config) {

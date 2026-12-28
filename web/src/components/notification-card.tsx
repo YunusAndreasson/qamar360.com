@@ -10,7 +10,6 @@ export function NotificationCard({ title, body }: { title: string; body: string 
       <div className="notification-text">
         <p className="notification-meta">
           <span>Qamar360</span>
-          <span>now</span>
         </p>
         <p className="notification-title">{title}</p>
         <p className="notification-body">{body}</p>

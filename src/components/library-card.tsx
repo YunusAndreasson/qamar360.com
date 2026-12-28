@@ -4,7 +4,7 @@ import { AppIcon } from '@/components/app-icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
-import { Disabled, Face, Radius, Spacing } from '@/constants/theme';
+import { Disabled, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { ReactNode } from 'react';
@@ -42,7 +42,7 @@ export function LibraryCard({
       <View style={styles.header}>
         {/* Owned recedes, as an added row does in Discover: the eye runs down the page to what is
             still on offer, not to what is already on Today. */}
-        <ThemedText type="rowTitle" themeColor={owned ? 'textSecondary' : 'text'} style={styles.title}>
+        <ThemedText type="rowHeading" themeColor={owned ? 'textSecondary' : 'text'} style={styles.title}>
           {title}
         </ThemedText>
         {owned ? (
@@ -61,13 +61,13 @@ export function LibraryCard({
             accessibilityLabel={action.accessibilityLabel}
             accessibilityHint={action.accessibilityHint}
             android_ripple={{ color: theme.backgroundSelected, borderless: false }}
-            // The pill draws at 32pt; the slop takes the target to 44.
-            hitSlop={6}
-            style={[styles.add, { backgroundColor: theme.accentSubtle }, action.busy && { opacity: Disabled }]}>
-            <AppIcon name="add" size={16} color={theme.accent} />
-            <ThemedText type="smallBold" style={{ color: theme.accent }}>
-              Add
-            </ThemedText>
+            style={[styles.target, action.busy && { opacity: Disabled }]}>
+            <View style={[styles.add, { backgroundColor: theme.accentSubtle }]}>
+              <AppIcon name="add" size={16} color={theme.accent} />
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>
+                Add
+              </ThemedText>
+            </View>
           </PressableScale>
         )}
       </View>
@@ -77,13 +77,13 @@ export function LibraryCard({
 }
 
 const styles = StyleSheet.create({
-  body: { gap: Spacing.two },
+  body: { gap: Spacing.one, paddingTop: Spacing.three - (TouchTarget - 32) / 2 },
   // Top-aligned, so a name that does wrap keeps the pill on its first line rather than centring
   // it between two.
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
-  // Semibold via the FACE, never fontWeight (the Android fake-bold gotcha). The 4pt top centres
-  // the 24pt line on the 32pt pill.
-  title: { flex: 1, paddingTop: Spacing.one, fontFamily: Face.bodySemiBold },
+  // The target extends past the visible pill, so its padding also contributes to the gap.
+  title: { flex: 1, paddingTop: (TouchTarget - Typography.rowHeading.lineHeight) / 2 },
+  target: { minHeight: TouchTarget, justifyContent: 'center', flexShrink: 0, borderRadius: Radius.full },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -96,5 +96,5 @@ const styles = StyleSheet.create({
     // A trailing label never shrinks under a long title (the Android trailing-text clip).
     flexShrink: 0,
   },
-  owned: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, minHeight: 32, flexShrink: 0 },
+  owned: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, minHeight: TouchTarget, flexShrink: 0 },
 });

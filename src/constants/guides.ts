@@ -4,7 +4,7 @@
  * They are halves of one idea: a stack *adds* a deed to the day; an exchange puts one *where* an
  * old routine keeps taking its place. So they share one shape, one renderer, and two homes each —
  * inline at the head of the library you are choosing from ({@link GuideIntro}), and as a screen of
- * their own from Settings → Guide ({@link GuideScreen}).
+ * their own from Settings → Help ({@link GuideScreen}).
  *
  * **Why the copy moved out of the components.** Both guides used to be four paragraphs of JSX with
  * the claim run into the body — *"**Anchor, don't add.** A stack attaches…"* — because they were

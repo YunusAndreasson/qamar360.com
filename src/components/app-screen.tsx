@@ -1,7 +1,8 @@
 import { ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { GeometricBackdrop } from '@/components/ornament/geometric-backdrop';
-import { MaxContentWidth, ScrollBottomInset, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useScrollBottomInset } from '@/hooks/use-scroll-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { ReactNode } from 'react';
@@ -10,7 +11,6 @@ type Props = Omit<ScrollViewProps, 'contentContainerStyle'> & {
   children?: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   centered?: boolean;
-  bottomInset?: boolean;
   /**
    * Render over a *fixed* backdrop supplied by the parent stack rather than painting an
    * opaque background: makes the scroll view see-through and (by default) drops the in-scroll
@@ -24,12 +24,12 @@ export function AppScreen({
   children,
   contentStyle,
   centered,
-  bottomInset = true,
   transparent = false,
   style,
   ...props
 }: Props) {
   const theme = useTheme();
+  const bottomInset = useScrollBottomInset();
   // A fixed transparent screen leans on the parent stack's sky; the opaque default paints its
   // own faint flower-of-life backdrop behind the content.
   const backdrop = !transparent;
@@ -52,7 +52,7 @@ export function AppScreen({
       <View
         style={[
           styles.content,
-          bottomInset && styles.bottomInset,
+          { paddingBottom: bottomInset + Spacing.four },
           centered && styles.centered,
           contentStyle,
         ]}>
@@ -75,9 +75,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-  },
-  bottomInset: {
-    paddingBottom: ScrollBottomInset + Spacing.four,
   },
   centered: {
     flexGrow: 1,

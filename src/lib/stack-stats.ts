@@ -22,7 +22,7 @@ export type StackMemberHabit = ProgressHabit;
 /**
  * What one day was worth to a stack. **Binary, by design**: the stack is the unit this app tracks
  * and it commits with one seal, so a day either held or it didn't. Crediting 3-of-4 acts would
- * count a day that the card, the day-close celebration and the tab badge all treated as still open.
+ * count a day that the card, the day-close celebration and the app icon's badge all treated as still open.
  *
  * - No act due ⟹ `undefined`: the stack wasn't on, and the day is invisible.
  * - Every due act excused ⟹ `null`: nothing was ever going to be asserted, so the day is excused

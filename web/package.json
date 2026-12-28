@@ -1,6 +1,7 @@
 {
   "name": "web",
   "private": true,
+  "packageManager": "pnpm@12.31.0",
   "type": "module",
   "imports": {
     "#/*": "./src/*"
@@ -10,29 +11,28 @@
     "generate-routes": "tsr generate",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "vite build && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "deploy": "cf deploy",
+    "cf-typegen": "cf workers types",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "pnpm cf-typegen && tsc --noEmit",
     "verify": "pnpm test && pnpm typecheck && pnpm build"
   },
   "dependencies": {
-    "@tanstack/react-router": "^1.170.46",
-    "@tanstack/react-start": "^1.169.4",
-    "@tanstack/router-plugin": "^1.168.48",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.67.0",
-    "@tanstack/router-cli": "^1.167.46",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@tanstack/router-cli": "^1.168.4",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.2.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.0",
-    "wrangler": "^4.158.0"
+    "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

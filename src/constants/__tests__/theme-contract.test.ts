@@ -1,7 +1,7 @@
 /**
  * The colour contract — what the palette PROMISES, enforced.
  *
- * The 27 semantic roles in theme.ts alias onto generated Radix-style scales (palette.ts).
+ * The semantic roles in theme.ts alias onto generated Radix-style scales (palette.ts).
  * Radix's scale guarantees are informal ("step 11/12 hold Lc 60/90 on step 2"); this suite makes
  * the ones this app relies on formal, against the roles components actually consume. Thresholds
  * are tight round numbers the current palette clears — when retuning curves in
@@ -15,6 +15,8 @@ import { palette } from '@/constants/palette';
 import { Colors, type ThemeColor } from '@/constants/theme';
 
 import appJson from '../../../app.json';
+
+import type { ExpoConfig } from 'expo/config';
 
 type Scheme = 'light' | 'dark';
 const SCHEMES: Scheme[] = ['light', 'dark'];
@@ -83,17 +85,29 @@ describe('APCA text contracts (Radix step-11/12 semantics)', () => {
 });
 
 describe('WCAG 2.1 contracts (non-text UI and coloured text)', () => {
-  it('interactive control outline clears 3:1 on the card (SC 1.4.11 — the Radix step-8 promise)', () => {
-    expectWcag([['controlTrack', 'backgroundElement']], 3);
+  it('completed labels and secondary readings remain readable on resting and pressed rows', () => {
+    for (const role of ['textCompleted', 'textSecondary'] as const) {
+      expectWcag([[role, 'backgroundElement'], [role, 'backgroundSelected'], [role, 'background']], 4.5);
+    }
+    expectWcag([['complete', 'backgroundSelected']], 3);
   });
 
-  it('accent clears 4.5:1 as link text and 3:1 as a ring', () => {
+  it('interactive control outlines clear 3:1 on cards and recessed controls', () => {
+    expectWcag([['controlTrack', 'backgroundElement'], ['controlTrack', 'backgroundSelected']], 3);
+  });
+
+  it('the empty orbit stays visible and both progress strokes separate from its groove', () => {
+    expectWcag([['orbitTrack', 'backgroundElement']], 1.5);
+    expectWcag([['accent', 'orbitTrack'], ['complete', 'orbitTrack']], 3);
+  });
+
+  it('accent clears 4.5:1 on interactive surfaces', () => {
     expectWcag([['accent', 'backgroundElement']], 4.5);
-    expectWcag([['accent', 'background']], 3);
+    expectWcag([['accent', 'background'], ['accent', 'accentSubtle'], ['accent', 'backgroundSelected']], 4.5);
   });
 
   it('danger clears 4.5:1 as a destructive text label', () => {
-    expectWcag([['danger', 'backgroundElement']], 4.5);
+    expectWcag([['danger', 'backgroundElement'], ['danger', 'background'], ['danger', 'dangerSubtle']], 4.5);
   });
 
   it('completion light clears 3:1 everywhere it shines (page, card, celebration panel)', () => {
@@ -139,7 +153,7 @@ describe('native launch sync', () => {
     // A flat background is the colour above, never an image that silently overrides it (an image
     // wins over `backgroundColor`, which is how a stale #10131B tile outlived a retune).
     expect('backgroundImage' in appJson.expo.android.adaptiveIcon).toBe(false);
-    const plugins = appJson.expo.plugins as unknown as (string | [string, Record<string, unknown>])[];
+    const plugins = appJson.expo.plugins as NonNullable<ExpoConfig['plugins']>;
     const splash = plugins.find(
       (p): p is [string, { backgroundColor: string; dark: { backgroundColor: string } }] =>
         Array.isArray(p) && p[0] === 'expo-splash-screen',
@@ -148,10 +162,13 @@ describe('native launch sync', () => {
     // the other appearance's background before the first frame.
     expect(splash?.[1].backgroundColor.toUpperCase()).toBe(Colors.light.background.toUpperCase());
     expect(splash?.[1].dark.backgroundColor.toUpperCase()).toBe(dark);
+    expect(splash?.[1]).not.toHaveProperty('image');
+    expect(splash?.[1].dark).not.toHaveProperty('image');
+    expect(appJson.expo.updates.fallbackToCacheTimeout).toBe(0);
   });
 
   it('app.json notification tint matches the dark accent (a palette retune must not strand it)', () => {
-    const plugins = appJson.expo.plugins as unknown as (string | [string, Record<string, unknown>])[];
+    const plugins = appJson.expo.plugins as NonNullable<ExpoConfig['plugins']>;
     const notifications = plugins.find(
       (p): p is [string, { color: string; icon: string }] => Array.isArray(p) && p[0] === 'expo-notifications',
     );

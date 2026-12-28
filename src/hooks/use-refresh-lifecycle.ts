@@ -1,8 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, type RefObject } from 'react';
-import { AppState } from 'react-native';
 
-import { todayLocalISO } from '@/lib/dates';
+import { useDayChange } from '@/hooks/use-day-change';
 
 /**
  * The refresh lifecycle every "read-only history" hook shares (`useProgress`, `useHabitStats`):
@@ -17,11 +16,7 @@ export function useRefreshLifecycle(
   todayRef: RefObject<string>,
   setLoading: (loading: boolean) => void,
 ) {
-  // Preload on mount. Under NativeTabs every tab screen is mounted eagerly (all tabs pre-render
-  // and never unmount), so this fetch runs in the background the moment the user enters the
-  // tabs. By the time the screen is actually opened the data (and its one-time entrance
-  // animation) is already settled, so it pops with content instead of a skeleton.
-  // https://docs.expo.dev/router/advanced/native-tabs/
+  // Read once on mount, which owns the one loading gate.
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -41,12 +36,7 @@ export function useRefreshLifecycle(
     }, [fetchData]),
   );
 
-  // Day rollover while the screen stays focused in the background (focus won't fire).
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' || !userId) return;
-      if (todayLocalISO() !== todayRef.current) void fetchData();
-    });
-    return () => sub.remove();
-  }, [userId, fetchData, todayRef]);
+  useDayChange(todayRef, () => {
+    if (userId) void fetchData();
+  });
 }

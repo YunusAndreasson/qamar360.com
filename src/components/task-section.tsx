@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useImperativeHandle, useState, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
@@ -11,14 +11,17 @@ import { SeparatedRows } from '@/components/separated-rows';
 import { TaskComposer } from '@/components/task-composer';
 import { TaskRow } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { RowLeadingSlot, Spacing } from '@/constants/theme';
+import { ListPressDelay } from '@/constants/motion';
+import { RowLeadingSlot, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructive } from '@/lib/alerts';
 import { splitTasks, type Task, type TaskPlace } from '@/lib/tasks';
 
 type Props = {
+  composerOpenRef: Ref<boolean>;
   /** The viewed day's tasks, in position order (`lib/tasks.visibleTasks`). */
   tasks: Task[];
+  loading: boolean;
   /** The real today, so a task carried forward can say where it came from. */
   today: string;
   /** The day being viewed — what the done fold and the held rows are scoped to. */
@@ -27,7 +30,7 @@ type Props = {
   isToday: boolean;
   /** The composer has been asked for from outside (the "+" menu's Task choice). */
   composeRequested: boolean;
-  /** The request is spent — clears it, so returning to the tab doesn't raise the keyboard again. */
+  /** The request is spent — clears it, so returning to the day doesn't raise the keyboard again. */
   onComposeHandled: () => void;
   onCreate: (title: string) => void;
   onToggle: (task: Task) => void;
@@ -57,7 +60,9 @@ const NO_HOLDS: ReadonlyMap<string, TaskPlace> = new Map();
  * {@link splitTasks}), and a lone one never folds at all.
  */
 export function TaskSection({
+  composerOpenRef,
   tasks,
+  loading,
   today,
   viewDate,
   isToday,
@@ -82,7 +87,7 @@ export function TaskSection({
   const places = held.day === viewDate ? held.places : NO_HOLDS;
 
   // The list settles whenever the screen comes back into view — returning from a sheet, from
-  // another tab, from the background — and the rows then sit where their state says.
+  // Settings, from the background — and the rows then sit where their state says.
   useFocusEffect(
     useCallback(() => {
       setHeld((prev) => (prev.places.size === 0 ? prev : { day: prev.day, places: NO_HOLDS }));
@@ -137,6 +142,7 @@ export function TaskSection({
   // The outside request opens the field directly rather than being copied into state — one source
   // of truth, and no effect chasing a prop. It is spent when the field closes.
   const composerOpen = isToday && (composing || editing !== null || composeRequested);
+  useImperativeHandle(composerOpenRef, () => composerOpen, [composerOpen]);
   if (tasks.length === 0 && !composerOpen) return null;
 
   const { open, done } = splitTasks(tasks, places);
@@ -182,7 +188,7 @@ export function TaskSection({
         onDelete={() => confirmDelete(task)}
       />
     ) : (
-      <TaskRow key={task.id} task={task} today={today} onToggle={onToggleRow} onEdit={startEditing} onDelete={confirmDelete} />
+      <TaskRow disabled={loading} key={task.id} task={task} today={today} onToggle={onToggleRow} onEdit={startEditing} onDelete={confirmDelete} />
     );
 
   return (
@@ -222,7 +228,7 @@ export function TaskSection({
 /**
  * The bar the finished to-dos fold behind. Built from the day's own parts so it lands on the day's
  * two columns: the leading slot puts its count under the to-do titles, and the chevron sits on the
- * same line as every other trailing mark. Chrome at the foot — 44pt and in the reading tone, like
+ * same line as every other trailing mark. Chrome at the foot — compact and in the reading tone, like
  * a stack's "Manage stack" — because it is the record of the day, not something left to do.
  */
 function DoneBar({ count, open, onPress }: { count: number; open: boolean; onPress: () => void }) {
@@ -230,6 +236,7 @@ function DoneBar({ count, open, onPress }: { count: number; open: boolean; onPre
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={ListPressDelay}
       android_ripple={{ color: theme.backgroundSelected }}
       accessibilityRole="button"
       accessibilityLabel={`${count} done`}
@@ -250,7 +257,7 @@ function DoneBar({ count, open, onPress }: { count: number; open: boolean; onPre
 }
 
 const styles = StyleSheet.create({
-  doneBar: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: Spacing.three },
+  doneBar: { flexDirection: 'row', alignItems: 'center', minHeight: TouchTarget, paddingLeft: Spacing.three },
   leading: RowLeadingSlot,
   // The leading slot's 16pt gap, as on the rows above, so "N done" starts in their title column.
   doneLabel: { flex: 1, marginLeft: Spacing.three },

@@ -48,13 +48,17 @@ export const MaterialGlyphs = {
   restart_alt: 0xf053,
   routine: 0xe20c,
   search_off: 0xea76,
+  settings: 0xe8b8,
   stacks: 0xf500,
+  star: 0xe838,
   sunny: 0xe81a,
   swap_horiz: 0xe8d4,
   undo: 0xe166,
+  unfold_more: 0xe5d7,
   verified: 0xef76,
   vibration: 0xe62d,
   wb_twilight: 0xe1c6,
+  widgets: 0xe1bd,
 } as const;
 
 export type MaterialGlyphName = keyof typeof MaterialGlyphs;

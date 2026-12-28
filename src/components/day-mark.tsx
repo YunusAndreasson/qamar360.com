@@ -1,31 +1,23 @@
 import { StyleSheet, View } from 'react-native';
 
-import { MoonPhase } from '@/components/moon-phase';
 import { ORBIT_GLYPH, ORBIT_GLYPH_STROKE, ORBIT_GLYPH_TEXT_SCALE, OrbitMark } from '@/components/orbit-mark';
 import { ThemedText } from '@/components/themed-text';
-import { DenseLabelScale, FontWeight, Spacing } from '@/constants/theme';
+import { DenseLabelScale, FontWeight } from '@/constants/theme';
 import { DATE_LOCALE, JUMUAH, WEEKDAY_NAMES, hijriParts } from '@/lib/dates';
 import { phaseOn } from '@/lib/lunar-phase';
 import { formatDegrees } from '@/lib/progress-format';
 
-/** The day's moon under its orbit: a glyph, with the rim, so a new moon still reads as one. */
-export const DAY_MOON = 12;
-/** A {@link DayMark}'s height, for the rows that lay it out. */
-export const DAY_MARK_HEIGHT = ORBIT_GLYPH + Spacing.one + DAY_MOON;
-
 /**
- * One day as Today's week bar draws it: its day of the Hijri month inside its orbit, its moon
- * beneath.
+ * One day as Today's week bar draws it: its day of the Hijri month inside its orbit.
  *
- * The number is the Hijri day, not the Gregorian date: the app reckons in the moon's month, the
- * moon under the number is drawn from that same day, and the two can be read as one fact (the 14th
- * is a nearly full moon) where a Gregorian date beside a phase is two unrelated ones. Where the
- * runtime has no Islamic calendar it falls back to the Gregorian date, so a day is never blank.
+ * The number is the Hijri day, not the Gregorian date: the app reckons in the moon's month, and the
+ * number is the phase (the 14th is a nearly full moon), so the day draws no moon of its own. The
+ * month's, in the header, is the only one. Where the runtime has no Islamic calendar it falls back
+ * to the Gregorian date, so a day is never blank.
  *
  * The orbit is the day's own completion, drawn the way Progress draws the month ({@link OrbitMark}):
  * blue as far as it was kept, closed and warm when it was kept in full, absent when the day asked
- * for nothing. The number sits in the ring and the moon outside it because a lit moon inside a
- * warm closed orbit is the same colour as it and, at this size, merges into one bright disc.
+ * for nothing.
  *
  * `ahead` is a day still to come: an empty orbit, the day it will be. `animate` belongs to the day
  * being worked on, whose orbit fills as its acts are ticked.
@@ -48,29 +40,25 @@ export function DayMark({
   animate?: boolean;
   hijriOffset: number;
 }) {
-  const moon = phaseOn(iso, hijriOffset);
   const day = hijriParts(iso, hijriOffset)?.day ?? Number(iso.slice(8));
   return (
-    <View style={styles.mark}>
-      <View style={styles.orbit}>
-        <View style={StyleSheet.absoluteFill}>
-          <OrbitMark
-            rate={rate ?? null}
-            size={ORBIT_GLYPH}
-            strokeWidth={ORBIT_GLYPH_STROKE}
-            groove={ahead || (rate !== null && rate !== undefined)}
-            animate={animate}
-          />
-        </View>
-        {/* Today's number in the accent, the way every calendar marks it. */}
-        <ThemedText
-          type={selected ? 'smallCompactBold' : 'smallCompact'}
-          themeColor={isToday ? 'accent' : 'text'}
-          maxFontSizeMultiplier={ORBIT_GLYPH_TEXT_SCALE}>
-          {day}
-        </ThemedText>
+    <View style={styles.orbit}>
+      <View style={StyleSheet.absoluteFill}>
+        <OrbitMark
+          rate={rate ?? null}
+          size={ORBIT_GLYPH}
+          strokeWidth={ORBIT_GLYPH_STROKE}
+          groove={ahead || (rate !== null && rate !== undefined)}
+          animate={animate}
+        />
       </View>
-      <MoonPhase illumination={moon.illumination} waxing={moon.waxing} size={DAY_MOON} rim />
+      {/* Today's number in the accent, the way every calendar marks it. */}
+      <ThemedText
+        type={selected ? 'smallCompactBold' : 'smallCompact'}
+        themeColor={isToday ? 'accent' : 'text'}
+        maxFontSizeMultiplier={ORBIT_GLYPH_TEXT_SCALE}>
+        {day}
+      </ThemedText>
     </View>
   );
 }
@@ -113,7 +101,6 @@ export function dayAccessibilityLabel(
 }
 
 const styles = StyleSheet.create({
-  mark: { alignItems: 'center', gap: Spacing.one },
   orbit: { width: ORBIT_GLYPH, height: ORBIT_GLYPH, alignItems: 'center', justifyContent: 'center' },
   strong: { fontWeight: FontWeight.semibold },
 });

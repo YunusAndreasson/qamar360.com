@@ -15,7 +15,7 @@ import { Spacing, Tracking } from '@/constants/theme';
  */
 export function SectionLabel({ children, style }: { children: string; style?: StyleProp<TextStyle> }) {
   return (
-    <ThemedText type="small" themeColor="textSecondary" style={[styles.label, style]}>
+    <ThemedText type="small" accessibilityRole="header" themeColor="textSecondary" style={[styles.label, style]}>
       {children}
     </ThemedText>
   );

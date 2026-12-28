@@ -11,7 +11,7 @@
  */
 
 /** The app's `SKY_SEED`: one sky, forever. */
-export const SKY_SEED = 20260101
+const SKY_SEED = 20260101
 
 /** The tile's side in CSS pixels. Wider than a phone, so the repeat is never seen there. */
 export const TILE = 1200
@@ -22,7 +22,7 @@ export const STAR_COUNT = Math.round((TILE * TILE) / 2500)
 /** The blue-noise floor between two stars, in CSS pixels. */
 export const MIN_DIST = 26
 
-export type StarTier = 'bright' | 'mid' | 'faint'
+type StarTier = 'bright' | 'mid' | 'faint'
 
 export type Star = {
   x: number
@@ -42,14 +42,14 @@ export type Star = {
 }
 
 /** The sky's pyramid. */
-export const TIERS: Record<StarTier, { share: number; size: [number, number]; alpha: [number, number] }> = {
+const TIERS: Record<StarTier, { share: number; size: [number, number]; alpha: [number, number] }> = {
   bright: { share: 0.03, size: [1.4, 1.6], alpha: [0.48, 0.62] },
   mid: { share: 0.22, size: [1, 1.3], alpha: [0.28, 0.4] },
   faint: { share: 0.75, size: [0.7, 1], alpha: [0.1, 0.24] },
 }
 
 /** mulberry32: small, fast, and the same sequence for the same seed in every engine. */
-export function random(seed: number) {
+function random(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0

@@ -21,7 +21,7 @@ import type { ScrollViewProps } from 'react-native';
  * differently — the drift that made a stack and an exchange feel like different products in the
  * first place.
  *
- * A pushed transparent screen, so the fixed sky shows behind the cards, exactly like Progress.
+ * A pushed transparent screen, so the fixed sky shows behind the cards, like the day it is opened from.
  */
 export function StatsScreen({
   title,
@@ -32,7 +32,7 @@ export function StatsScreen({
   onDismissError,
   refreshControl,
 }: {
-  /** The unit's own name — the pushed-detail voice, not a tab's large title. */
+  /** The unit's own name — the pushed-detail voice, not the day's large title. */
   title: string;
   stats: HabitStats;
   /** Shown in place of the weekday bars when a weekday split can't mean anything (Hijri schedules). */

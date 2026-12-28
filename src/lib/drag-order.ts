@@ -23,6 +23,8 @@
  * spaces coincide and an insertion is purely additive ("insertion-only" mode).
  */
 
+import type { Tables } from '@/lib/database.types';
+
 /** What is being dragged: a whole stack card, or one act inside one. Every top-level entry is
  *  a stack — a habit never lives outside one — so there is no third case, and the entry itself
  *  needs no kind of its own. */
@@ -345,7 +347,7 @@ export function edgeScrollVelocity(
 // ---------------------------------------------------------------------------
 
 /** The slice of a habit the ordering math needs (`Habit` satisfies it structurally). */
-export type HabitLite = { id: string; position: number; stack_id: string | null };
+export type HabitLite = Pick<Tables<'habits'>, 'id' | 'position' | 'stack_id'>;
 
 /** A top-level unit over ALL habits (not just the viewed day's): a lone habit, or a stack with
  *  every member in position order. `key` matches {@link OrderMeta} keys. */

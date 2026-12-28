@@ -8,19 +8,22 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState } from 'react-native';
 
 import { useDayComplete } from '@/components/day-complete';
 import { useToast } from '@/components/toast';
+import { ANALYTICS_EVENTS, type HabitsAddedSource, type StackCreatedSource } from '@/constants/analytics';
 import { useAuth } from '@/hooks/use-auth';
+import { useDayChange } from '@/hooks/use-day-change';
+import { useDayRead } from '@/hooks/use-day-read';
 import { useGuardedMutation } from '@/hooks/use-guarded-mutation';
 import { useLatestRef } from '@/hooks/use-latest-ref';
 import { useLunarUpdates } from '@/hooks/use-lunar-updates';
+import { analytics, habitCountBucket } from '@/lib/analytics';
 import { countTakeBack, countTap, type CountStep } from '@/lib/count-goal';
 import type { Tables, TablesInsert } from '@/lib/database.types';
 import { addDaysISO, todayLocalISO, type HijriSchedule } from '@/lib/dates';
 import { dayCloseAfter, moonLitFor, openTasksOn, type DayClose } from '@/lib/day-close';
-import { orderAfterHabitMove, type MovePlacement } from '@/lib/drag-order';
+import { orderAfterHabitMove, placementToRestore, type MovePlacement } from '@/lib/drag-order';
 import { isExchange } from '@/lib/exchange';
 import { readHabitsSnapshot, readPendingPurges, writeHabitsSnapshot, writePendingPurges } from '@/lib/habits-cache';
 import { haptics } from '@/lib/haptics';
@@ -145,14 +148,12 @@ type HabitsContextValue = {
   counts: Map<string, number>;
   /** True only during the first load. */
   loading: boolean;
-  /**
-   * True while `viewDate`'s completions are being (re)fetched after a day-step — `completed`/
-   * `skipped`/`counts` are the blanked pre-fetch state during this window, not yet the day's
-   * real truth. Lets a card tell "the day's data just landed" apart from "the user just acted
-   * on it" so a stack that was already sealed on the newly-viewed day doesn't replay its seal
-   * animation the instant its real data arrives (see `StackCard`'s `settling` guard).
-   */
+  /** True until the selected day has usable data, including after a failed read. */
   completionsLoading: boolean;
+  dayReadFailed: boolean;
+  structureUnavailable: boolean;
+  retryCompletions: () => Promise<boolean>;
+  clearCompletionHistory: () => Promise<void>;
   /** Plain-language message for the last failed action, or null. */
   error: string | null;
   /** The real local `YYYY-MM-DD` today (the last day the week bar can pick). */
@@ -167,12 +168,11 @@ type HabitsContextValue = {
    * How many *units* of practice are still open for the real today — one per unsealed stack, one
    * per open exchange, one per legacy unanchored act (see {@link openUnitsOn}). Not a count of
    * acts: the stack is what the app tracks and seals, so a five-act morning is one thing left to
-   * do, not five. The tabs layout adds the day's open tasks to this and feeds the result to both
-   * the tab badge and the OS app-icon badge, so the two can never disagree.
+   * do, not five. `AppIconBadge` adds the day's open tasks to this for the number on the app icon.
    */
   remainingToday: number;
   dismissError: () => void;
-  /** Re-pull habits, stacks, and the viewed day's completions (used on Habits-tab focus).
+  /** Re-pull habits, stacks, and the viewed day's completions (used when the day regains focus).
    *  Resolves `true` when every fetch succeeded — `load()` uses this to clear a stale
    *  timeout banner; UI callers are free to ignore it. */
   refresh: () => Promise<boolean>;
@@ -181,8 +181,9 @@ type HabitsContextValue = {
   /** Jump to a specific day (clamped to the allowed range). */
   setViewDate: (iso: string) => void;
   /** Create several habits at once (a ready-made stack's acts); returns the new rows. Callers
-   *  must land them in a stack — a habit never lives outside one (see `createHabitInStack`). */
-  createHabits: (inputs: HabitCreate[]) => Promise<Habit[]>;
+   *  must land them in a stack — a habit never lives outside one (see `createHabitInStack`).
+   *  `source` is the screen the add came from, for `Habits Added`; without one nothing is sent. */
+  createHabits: (inputs: HabitCreate[], opts?: { source?: HabitsAddedSource }) => Promise<Habit[]>;
   /** Tick one act **inside a stack** for `viewDate`, or take it back; a count goal counts one
    *  instead, and once met takes one back (`lib/count-goal`). The only way a stack completes: the last open act seals it, and the header ring
    *  fills to the share done meanwhile. A no-op on an excused act. */
@@ -216,7 +217,7 @@ type HabitsContextValue = {
   createStack: (
     name: string,
     orderedMemberIds: string[],
-    opts?: { stackId?: string; moment?: MomentKey | null },
+    opts?: { stackId?: string; moment?: MomentKey | null; source?: StackCreatedSource },
   ) => Promise<string | null>;
   /** Rename a stack, re-anchor its moment, and/or set its full ordered membership. Empty
    *  membership deletes it. `moment` present-and-null is an explicit clear (absent = untouched). */
@@ -237,10 +238,12 @@ type HabitsContextValue = {
   moveHabit: (
     habitId: string,
     target: { toStackId: string | null; placement?: MovePlacement; keepEmptyShell?: boolean },
-  ) => Promise<void>;
+  ) => Promise<boolean>;
+  /** A user-initiated move from either the drag layer or the stack picker. */
+  moveToStackWithUndo: (habitId: string, stackId: string, created?: boolean) => Promise<void>;
   /** Create a habit and land it in `stackId` (appended last) — the stack-scoped Add screen's
    *  create path. Falls back to a standalone habit if the stack vanished mid-flight. */
-  createHabitInStack: (input: HabitCreate, stackId: string) => Promise<void>;
+  createHabitInStack: (input: HabitCreate, stackId: string, opts?: { source?: HabitsAddedSource }) => Promise<void>;
 };
 
 const HabitsContext = createContext<HabitsContextValue | null>(null);
@@ -254,18 +257,12 @@ type HabitsTaskBridgeContextValue = {
   getDayCloseSnapshot: () => HabitsDayCloseSnapshot;
 };
 
-type HabitsNavigationContextValue = {
-  today: string;
-  setViewDate: (iso: string) => void;
-};
-
 type HabitsSummaryContextValue = {
   remainingToday: number;
   hasHabits: boolean;
 };
 
 const HabitsTaskBridgeContext = createContext<HabitsTaskBridgeContextValue | null>(null);
-const HabitsNavigationContext = createContext<HabitsNavigationContextValue | null>(null);
 const HabitsSummaryContext = createContext<HabitsSummaryContextValue | null>(null);
 
 /**
@@ -292,17 +289,6 @@ async function writeHabitOrder(rows: Habit[]): Promise<boolean> {
     // the table while looking saved.
     return false;
   }
-}
-
-/**
- * Delete a user's entire completion history — every check-off — for a "fresh start", while
- * leaving their habits and stacks intact. Standalone (not a hook) so the
- * Settings tab can call it directly without consuming the habits context; the Habits tab
- * picks the change up via its focus-refetch on return. Throws on failure.
- */
-export async function clearCompletionHistory(userId: string): Promise<void> {
-  const { error } = await supabase.from('habit_completions').delete().eq('user_id', userId);
-  if (error) throw error;
 }
 
 /** Delete a habit's completion row for a single day (back to "open"). Throws on error. */
@@ -399,10 +385,11 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const [skipped, setSkipped] = useState<Set<string>>(() => new Set(seed?.skipped));
   const [counts, setCounts] = useState<Map<string, number>>(() => new Map(seed?.counts));
   const [loading, setLoading] = useState(() => !seed);
-  const [completionsLoading, setCompletionsLoading] = useState(false);
-  /** What `remainingToday` keeps saying while the completion sets describe some other day — see
-   *  `badgeIsLive`. Frozen by `goToDay` on the way off today, so the hot seal path never pays for it. */
-  const [heldRemaining, setHeldRemaining] = useState(0);
+  const [habitsReady, setHabitsReady] = useState(!!seed);
+  const [stacksReady, setStacksReady] = useState(!!seed);
+  // Keep the marks, not the total. A changed schedule or deleted habit can
+  // affect the badge even while a historical date is selected.
+  const [held, setHeld] = useState({ day: '', done: NO_IDS, skipped: NO_IDS });
   const [error, setError] = useState<string | null>(null);
   const [today, setToday] = useState<string>(() => todayLocalISO());
   const [viewDate, setViewDateState] = useState<string>(() => todayLocalISO());
@@ -416,11 +403,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const todayRef = useLatestRef(today);
   const viewDateRef = useLatestRef(viewDate);
   const ensuredUserRow = useRef(false);
-  /** The last open-unit count taken while the completion sets described the real today — see
-   *  `badgeIsLive`. Written from an effect below, read only by `goToDay` (an event path). */
-  const liveRemainingRef = useRef(0);
   const pending = useRef<Set<string>>(new Set()); // habit ids with an in-flight toggle
-  const completionsInFlight = useRef(0); // open fetchCompletions calls (gates the snapshot write)
   // Bumped by every habits/stacks mutation's optimistic write, and again by {@link
   // useGuardedMutation} when that mutation's server writes settle. fetchHabits/fetchStacks stamp
   // this before their SELECT and discard the result if it changed — otherwise a `refresh()` that
@@ -431,8 +414,8 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   // generation cannot see on its own: a mutation that was already running when the SELECT began
   // and is still running when it ends, so the generation never moves while the fetch is in flight.
   const mutationsOpen = useRef(0);
-  const [completionGuard] = useState(createRefreshGuard);
-  const completionUserRef = useLatestRef(userId);
+  const [writing, setWriting] = useState(false);
+  const [completionGuard] = useState(() => createRefreshGuard(setWriting));
   // The two halves {@link useGuardedMutation} brackets a mutation with. They live here, not in the
   // hook, so the refs they move are ones the React Compiler can see come from `useRef`.
   const beginMutation = useCallback(() => {
@@ -507,107 +490,95 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   // outcome — mounted at the root, above this provider.
   const { show: showToast } = useToast();
 
-  const fetchHabits = useCallback(async () => {
+  // Whether each table has been read at all yet: until then an overlapped read cannot be dropped.
+  const habitsRead = useRef(!!seed);
+  const stacksRead = useRef(!!seed);
+
+  const fetchHabits = useCallback(async (): Promise<boolean> => {
     if (!userId) return true;
     await retryPurges('habits');
-    const gen = mutationGen.current;
-    const openAtStart = mutationsOpen.current;
-    const { data, error: habitsError } = await supabase
-      .from('habits')
-      .select('*')
-      .eq('user_id', userId)
-      .order('position', { ascending: true });
-    if (habitsError) {
-      setError(LOAD_ERROR);
-      return false;
-    }
-    // A mutation overlapped this SELECT — one started or settled while it ran (the generation
-    // moved), or one was already running when it began (`openAtStart`). Either way it may have
-    // read the table before that mutation's writes committed, and applying it now would wipe the
-    // optimistic change back out with nothing to correct it. The client is already showing what
-    // the mutation wrote, so dropping this result is the safe answer; a later refresh reconciles.
-    if (mutationGen.current !== gen || openAtStart > 0) return true;
-    setHabits(((data ?? []) as Habit[]).filter((h) => !deletedHabitIds.current.has(h.id)));
-    return true;
-  }, [userId, retryPurges]);
-
-  const fetchStacks = useCallback(async () => {
-    if (!userId) return true;
-    await retryPurges('habit_stacks');
-    const gen = mutationGen.current;
-    const openAtStart = mutationsOpen.current;
-    const { data, error: stacksError } = await supabase
-      .from('habit_stacks')
-      .select('*')
-      .eq('user_id', userId);
-    if (stacksError) {
-      setError(LOAD_ERROR);
-      return false;
-    }
-    if (mutationGen.current !== gen || openAtStart > 0) return true;
-    setStacks((data ?? []).filter((s) => !deletedStackIds.current.has(s.id)));
-    return true;
-  }, [userId, retryPurges]);
-
-  const fetchCompletions = useCallback(
-    async (day: string) => {
-      if (!userId) return true;
-      completionsInFlight.current += 1;
-      try {
-        return (await completionGuard.read(
-          () => supabase
-            .from('habit_completions')
-            .select('habit_id, status, count')
-            .eq('user_id', userId)
-            .eq('completed_at', day),
-          ({ data, error: completionsError }) => {
-            // The view may have stepped to another day while this was in flight; applying a stale
-            // day's rows would show (and then snapshot) the wrong ticks under the new day. The
-            // fetch the day-switch issued owns the view now — discard this one. (The mutation
-            // paths all guard on `viewDateRef` the same way.)
-            if (viewDateRef.current !== day) return true;
-            // This day's real truth has landed (or failed to) — either way, `completed`/`skipped`
-            // stop being the blanked pre-fetch placeholder from here.
-            setCompletionsLoading(false);
-            if (completionsError) {
-              setError(LOAD_ERROR);
-              return false;
-            }
-            const rows = data ?? [];
-            // 'done' = fully complete (binary tick, or a count goal that reached its target);
-            // 'partial' rows are in-progress count goals and stay OPEN (not in `completed`).
-            setCompleted(new Set(rows.filter((row) => row.status === 'done').map((row) => row.habit_id)));
-            setSkipped(new Set(rows.filter((row) => row.status === 'skipped').map((row) => row.habit_id)));
-            setCounts(
-              new Map(
-                rows
-                  .filter((row): row is typeof row & { count: number } => row.count != null)
-                  .map((row) => [row.habit_id, row.count]),
-              ),
-            );
-            return true;
-          },
-          () => viewDateRef.current === day && completionUserRef.current === userId,
-        )) ?? true;
-      } catch {
-        if (viewDateRef.current !== day || completionUserRef.current !== userId) return true;
-        setCompletionsLoading(false);
+    for (;;) {
+      const gen = mutationGen.current;
+      const openAtStart = mutationsOpen.current;
+      const { data, error: habitsError } = await supabase
+        .from('habits')
+        .select('*')
+        .eq('user_id', userId)
+        .order('position', { ascending: true });
+      if (habitsError) {
         setError(LOAD_ERROR);
         return false;
-      } finally {
-        completionsInFlight.current -= 1;
       }
-    },
-    [userId, viewDateRef, completionGuard, completionUserRef],
-  );
+      // A mutation overlapped this SELECT — one started or settled while it ran (the generation
+      // moved), or one was already running when it began (`openAtStart`). Either way it may have
+      // read the table before that mutation's writes committed, and applying it now would wipe the
+      // optimistic change back out with nothing to correct it. The client is already showing what
+      // the mutation wrote, so dropping this result is the safe answer; a later refresh reconciles.
+      if (mutationGen.current !== gen || openAtStart > 0) {
+        if (habitsRead.current) return true;
+        // Nothing has been read yet, so there is no screen to keep: read again. Dropping this
+        // would leave "Could not load" standing over an add made while the app was loading.
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      habitsRead.current = true;
+      setHabitsReady(true);
+      setHabits(((data ?? []) as Habit[]).filter((h) => !deletedHabitIds.current.has(h.id)));
+      return true;
+    }
+  }, [userId, retryPurges]);
 
-  // Re-pull habits, stacks, and the viewed day's completions. Called on Habits-tab focus so
+  const fetchStacks = useCallback(async (): Promise<boolean> => {
+    if (!userId) return true;
+    await retryPurges('habit_stacks');
+    for (;;) {
+      const gen = mutationGen.current;
+      const openAtStart = mutationsOpen.current;
+      const { data, error: stacksError } = await supabase
+        .from('habit_stacks')
+        .select('*')
+        .eq('user_id', userId);
+      if (stacksError) {
+        setError(LOAD_ERROR);
+        return false;
+      }
+      if (mutationGen.current !== gen || openAtStart > 0) {
+        if (stacksRead.current) return true;
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      stacksRead.current = true;
+      setStacksReady(true);
+      setStacks((data ?? []).filter((s) => !deletedStackIds.current.has(s.id)));
+      return true;
+    }
+  }, [userId, retryPurges]);
+
+  const loadCompletions = useCallback((owner: string, day: string, signal: AbortSignal) =>
+    supabase.from('habit_completions')
+      .select('habit_id, status, count')
+      .eq('user_id', owner)
+      .eq('completed_at', day)
+      .abortSignal(signal), []);
+  const commitCompletions = useCallback((rows: Pick<Tables<'habit_completions'>, 'habit_id' | 'status' | 'count'>[]) => {
+    setCompleted(new Set(rows.filter((row) => row.status === 'done').map((row) => row.habit_id)));
+    setSkipped(new Set(rows.filter((row) => row.status === 'skipped').map((row) => row.habit_id)));
+    setCounts(new Map(rows.flatMap((row) => row.count == null ? [] : [[row.habit_id, row.count] as const])));
+  }, []);
+  const { ready, failed: dayReadFailed, refresh: fetchCompletions } = useDayRead(
+    userId, viewDate, !!seed, completionGuard, loadCompletions, commitCompletions,
+  );
+  const structureUnavailable = !habitsReady || !stacksReady;
+  const completionsLoading = !ready || structureUnavailable;
+  const unresolved = useLatestRef(completionsLoading);
+
+  // Re-pull habits, stacks, and the viewed day's completions. Called when the day regains focus so
   // changes made outside this provider (e.g. a progress reset in Settings) appear on return —
-  // the same focus-refetch the Progress tab uses.
+  // the same focus-refetch Progress uses.
   const refresh = useCallback(async () => {
-    const results = await Promise.all([fetchHabits(), fetchStacks(), fetchCompletions(viewDateRef.current)]);
+    const results = await Promise.all([fetchHabits(), fetchStacks(), fetchCompletions()]);
     return results.every(Boolean);
-  }, [fetchHabits, fetchStacks, fetchCompletions, viewDateRef]);
+  }, [fetchHabits, fetchStacks, fetchCompletions]);
 
   // One full load, raced against a timeout so a hung client (a stale session, a dropped
   // socket) surfaces a retryable error instead of an endless spinner. A late-settling query
@@ -644,7 +615,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   // Initial load — habits plus today's completions. This provider mounts at the authed
-  // (tabs) root and remounts on each entry, so the user is fixed for its life.
+  // (app) root and remounts on each entry, so the user is fixed for its life.
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -665,17 +636,11 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   // that cost out of the interaction's frame and coalesces a burst of taps into one write. A
   // snapshot dropped by an unmount mid-window is fine: it's a best-effort cache, revalidated on
   // every launch.
-  // Also skipped while an error is up: a failed day-switch refetch leaves the completion sets
-  // blanked, and caching that would seed the next cold start with "nothing done" for a day
-  // that has real ticks. Best-effort — the next clean commit writes the snapshot again.
+  // Past days cannot seed a launch. Keep today's last confirmed snapshot intact.
   useEffect(() => {
-    if (loading || !userId || error) return;
+    if (loading || writing || !userId || error || completionsLoading || dayReadFailed || viewDate !== today) return;
     const timer = setTimeout(() => {
-      // A completions fetch still in flight means these sets may be the blanked pre-fetch state
-      // (day-switch clears them synchronously); persisting that would seed the next cold start
-      // with "nothing done" for a day with real ticks. Skip — the fetch's own commit re-arms
-      // this effect and writes the settled snapshot.
-      if (completionsInFlight.current > 0) return;
+      if (!completionGuard.idle()) return;
       writeHabitsSnapshot({
         userId,
         day: viewDate,
@@ -687,7 +652,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       });
     }, SNAPSHOT_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [loading, userId, error, viewDate, habits, stacks, completed, skipped, counts]);
+  }, [loading, writing, completionGuard, userId, error, completionsLoading, dayReadFailed, viewDate, today, habits, stacks, completed, skipped, counts]);
 
   /**
    * Move the view to another day — the ONE way `viewDate` changes (the week bar, the header's
@@ -705,48 +670,41 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const goToDay = useCallback(
     (iso: string) => {
       if (iso === viewDateRef.current) return; // already there — no blank, no refetch
-      // Leaving today: the sets are about to describe another day, so freeze what the tab badge
+      // Leaving today: the sets are about to describe another day, so freeze what the app icon's badge
       // (and the OS app icon behind it) should keep saying about this one.
-      if (viewDateRef.current === todayRef.current) setHeldRemaining(liveRemainingRef.current);
+      if (viewDateRef.current === todayRef.current && !unresolved.current) {
+        setHeld({ day: todayRef.current, done: completedRef.current, skipped: skippedRef.current });
+      }
       setViewDateState(iso);
       setCompleted(NO_IDS);
       setSkipped(NO_IDS);
       setCounts(NO_COUNTS);
-      setCompletionsLoading(true);
     },
-    [liveRemainingRef, todayRef, viewDateRef],
+    [completedRef, skippedRef, todayRef, viewDateRef, unresolved],
   );
 
   // Fetch the newly-viewed day's completions (the mount load covers the first day). `goToDay`
-  // has already blanked the sets and raised `completionsLoading`.
+  // has already blanked the sets.
   const didMount = useRef(false);
   useEffect(() => {
     if (!didMount.current) {
       didMount.current = true;
       return;
     }
-    void fetchCompletions(viewDate);
+    void fetchCompletions();
   }, [viewDate, fetchCompletions]);
 
-  // Day rollover: when the app returns to the foreground after midnight, advance today
-  // (and follow into the new day if we were showing "today"), then refetch.
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' || !userId) return;
-      const now = todayLocalISO();
-      if (now === todayRef.current) return;
-      const wasOnToday = viewDateRef.current === todayRef.current;
-      setToday(now);
-      void fetchHabits();
-      void fetchStacks();
-      if (wasOnToday) {
-        goToDay(now); // blanks the sets; the viewDate effect refetches them
-      } else {
-        void fetchCompletions(viewDateRef.current);
-      }
-    });
-    return () => sub.remove();
-  }, [userId, fetchHabits, fetchStacks, fetchCompletions, goToDay, todayRef, viewDateRef]);
+  useDayChange(todayRef, (now) => {
+    if (!userId) return;
+    const viewed = viewDateRef.current;
+    const min = addDaysISO(now, -BACKFILL_DAYS);
+    const next = viewed === todayRef.current || viewed > now ? now : viewed < min ? min : viewed;
+    setToday(now);
+    void fetchHabits();
+    void fetchStacks();
+    if (next !== viewed) goToDay(next);
+    else void fetchCompletions();
+  });
 
   const hijriOffset = usePreference('hijriOffset');
 
@@ -758,7 +716,9 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     userId,
     today,
     doneToday,
-    loading,
+    // The scheduler reads its own progress. A day switch must not cancel the
+    // existing OS schedule while the checklist waits for a response.
+    loading: loading || structureUnavailable,
     // Sorted, so a Map that arrives in a different insertion order after a refetch doesn't read
     // as a change and buy a pointless fetch.
     progressKey: `${habits.length}|${completed.size}|${skipped.size}|${[...counts]
@@ -768,26 +728,46 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   });
 
   const isToday = viewDate === today;
-  /**
-   * Whether `completed`/`skipped` currently describe the REAL today.
-   *
-   * They are scoped to the *viewed* day, and `remainingToday` is about today — so on a backfilled
-   * day (and in the blank window right after any day-switch) a count taken from them says
-   * something untrue about today. It isn't merely stale: yesterday's rows are the same habit ids,
-   * so browsing a day you half-kept quietly re-opens units you already sealed today — on the tab
-   * badge and, through it, on the OS app icon, which then keeps the wrong number until something
-   * else writes it. `doneToday` below already draws exactly this line for the lunar updates.
-   */
-  const badgeIsLive = isToday && !completionsLoading;
-  const liveRemaining = useMemo(
-    () => openUnitsOn(habits, completed, skipped, today, hijriOffset),
-    [habits, completed, skipped, today, hijriOffset],
+  // Midnight can arrive while a backfill stays selected. Read the new day's
+  // marks independently, without replacing the checklist the user is editing.
+  const needToday = !isToday && held.day !== today;
+  const commitToday = useCallback((rows: Parameters<typeof commitCompletions>[0]) => {
+    setHeld({
+      day: today,
+      done: new Set(rows.filter((row) => row.status === 'done').map((row) => row.habit_id)),
+      skipped: new Set(rows.filter((row) => row.status === 'skipped').map((row) => row.habit_id)),
+    });
+  }, [today]);
+  const { refresh: refreshToday } = useDayRead(
+    needToday ? userId : null, today, false, completionGuard, loadCompletions, commitToday,
   );
-  // Mirrored so `goToDay` can freeze it on the way out (an event path — never read in render).
   useEffect(() => {
-    if (badgeIsLive) liveRemainingRef.current = liveRemaining;
-  }, [badgeIsLive, liveRemaining, liveRemainingRef]);
-  const remainingToday = badgeIsLive ? liveRemaining : heldRemaining;
+    if (needToday) void refreshToday();
+  }, [needToday, today, refreshToday]);
+  const remainingToday = useMemo(() => {
+    if (isToday && !completionsLoading) return openUnitsOn(habits, completed, skipped, today, hijriOffset);
+    if (held.day === today) return openUnitsOn(habits, held.done, held.skipped, today, hijriOffset);
+    return openUnitsOn(habits, NO_IDS, NO_IDS, today, hijriOffset);
+  }, [isToday, completionsLoading, habits, completed, skipped, today, hijriOffset, held]);
+
+  // Drain earlier writes before deleting. Invalidate overlapping reads just as
+  // for a toggle, and invalidate the disk seed before reporting success.
+  const clearCompletionHistory = useCallback(async () => {
+    if (!userId) return;
+    await completionGuard.whenIdle();
+    completionGuard.begin();
+    try {
+      const { error: failure } = await supabase.from('habit_completions').delete().eq('user_id', userId);
+      if (failure) throw failure;
+      writeHabitsSnapshot(null);
+      setCompleted(NO_IDS);
+      setSkipped(NO_IDS);
+      setCounts(NO_COUNTS);
+      setHeld({ day: todayRef.current, done: NO_IDS, skipped: NO_IDS });
+    } finally {
+      completionGuard.end();
+    }
+  }, [userId, completionGuard, todayRef]);
 
   // The `users` row backing `habits.user_id` is not auto-created on signup, so
   // self-provision it (idempotently) before the first write.
@@ -827,9 +807,33 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       const res = sealsStack
         ? celebrateSeal(habitsRef.current, skippedRef.current, completedRef.current, new Set([habit.id]), day)
         : celebrateHold(habitsRef.current, skippedRef.current, completedRef.current, new Set([habit.id]), day);
+      // `Day Completed` is counted by the overlay itself, the one place every closing path meets.
       if (res.dayComplete && day === todayRef.current) showDayComplete(day, res.doneIds);
     },
     [showDayComplete, completedRef, habitsRef, skippedRef, todayRef],
+  );
+
+  /** Habit-days already counted as `Habit Completed` this session, so take-back-and-tick-again
+   *  counts once. */
+  const completionsTracked = useRef<Set<string>>(new Set());
+
+  /**
+   * `Habit Completed`, once the completion is saved — a tick that rolled back never happened —
+   * and once per habit-day per session. Which kind of act, never its name.
+   */
+  const trackCompleted = useCallback(
+    (habit: Habit, day: string) => {
+      const key = countKey(habit.id, day);
+      if (completionsTracked.current.has(key)) return;
+      completionsTracked.current.add(key);
+      void analytics.track(ANALYTICS_EVENTS.HABIT_COMPLETED, {
+        preset: !!habit.preset_id,
+        count_goal: (habit.target_count ?? 0) > 0,
+        in_stack: !!habit.stack_id,
+        today: day === todayRef.current,
+      });
+    },
+    [todayRef],
   );
 
   // A count goal's row as the user last asked for it, per habit-day, while writes for it are still
@@ -898,7 +902,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
    */
   const runCountStep = useCallback(
     async (habitId: string, kind: 'tap' | 'back') => {
-      if (!userId) return;
+      if (!userId || unresolved.current) return;
       if (habitId.startsWith('temp-')) return; // not persisted yet
       // A skip or a target edit is rewriting this row right now; a count written under it could
       // land after it and undo it.
@@ -959,6 +963,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
             return;
           }
           confirmed = stateAfter(wanted);
+          if (confirmed.done) trackCompleted(habit, day);
         }
         countWanted.current.delete(key);
       };
@@ -970,7 +975,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         countFlights.current.delete(key);
       }
     },
-    [userId, celebrateDone, showCount, standingCount, habitsRef, skippedRef, viewDateRef],
+    [userId, unresolved, celebrateDone, trackCompleted, showCount, standingCount, habitsRef, skippedRef, viewDateRef],
   );
   const runTakeOneBack = useCallback((habitId: string) => runCountStep(habitId, 'back'), [runCountStep]);
   const takeOneBack = useGuardedMutation(completionGuard.begin, completionGuard.end, runTakeOneBack);
@@ -984,7 +989,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
    */
   const runToggleHabit = useCallback(
     async (habitId: string) => {
-      if (!userId) return;
+      if (!userId || unresolved.current) return;
       if (habitId.startsWith('temp-')) return; // not persisted yet
       if (pending.current.has(habitId)) return; // ignore double-taps
       // Excused today: there is nothing to assert. The row renders inert, but a mid-flight skip
@@ -1017,7 +1022,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
 
       try {
         if (wasDone) await deleteCompletion(habitId, day);
-        else
+        else {
           await upsertCompletion({
             habit_id: habitId,
             user_id: userId,
@@ -1025,6 +1030,8 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
             status: 'done',
             count: null,
           });
+          trackCompleted(act, day);
+        }
       } catch {
         // The day may have changed mid-flight; only roll back if we're still on it.
         if (viewDateRef.current === day) {
@@ -1040,7 +1047,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         pending.current.delete(habitId);
       }
     },
-    [userId, celebrateDone, completedRef, habitsRef, skippedRef, viewDateRef, runCountStep],
+    [userId, unresolved, celebrateDone, trackCompleted, completedRef, habitsRef, skippedRef, viewDateRef, runCountStep],
   );
   const toggleHabit = useGuardedMutation(completionGuard.begin, completionGuard.end, runToggleHabit);
 
@@ -1051,7 +1058,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   // so skipping also clears a prior "done".
   const runSkipHabit = useCallback(
     async (habitId: string) => {
-      if (!userId) return;
+      if (!userId || unresolved.current) return;
       if (habitId.startsWith('temp-')) return; // not persisted yet
       if (pending.current.has(habitId)) return; // ignore double-taps
       pending.current.add(habitId);
@@ -1104,6 +1111,11 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
           // Upsert so a prior 'done'/'partial' row for the day is converted to 'skipped'
           // (and any count goal's running count cleared).
           await upsertCompletion({ habit_id: habitId, user_id: userId, completed_at: day, status: 'skipped', count: null });
+          // Once saved, like a completion. Where the act sits and which day, never which act.
+          void analytics.track(ANALYTICS_EVENTS.HABIT_SKIPPED, {
+            in_stack: !!habitsRef.current.find((h) => h.id === habitId)?.stack_id,
+            today: day === todayRef.current,
+          });
         }
       } catch {
         // The day may have changed mid-flight; only roll back if we're still on it.
@@ -1134,7 +1146,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         pending.current.delete(habitId);
       }
     },
-    [userId, standingCount, skippedRef, viewDateRef],
+    [userId, unresolved, standingCount, habitsRef, skippedRef, todayRef, viewDateRef],
   );
   const skipHabit = useGuardedMutation(completionGuard.begin, completionGuard.end, runSkipHabit);
 
@@ -1146,7 +1158,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   // Each mutation below is written as `run<Name>` and exported through {@link useGuardedMutation},
   // which brackets its server writes so an overlapping refresh can't apply rows from before them.
   const runCreateHabits = useCallback(
-    async (inputs: HabitCreate[]): Promise<Habit[]> => {
+    async (inputs: HabitCreate[], opts?: { source?: HabitsAddedSource }): Promise<Habit[]> => {
       if (!userId) return [];
       const clean = inputs
         .map((input) => ({ ...input, name: input.name.trim() }))
@@ -1223,6 +1235,15 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         habitsRef.current = [...habitsRef.current.filter((h) => !tempIds.has(h.id)), ...persisted].sort(
           (a, b) => a.position - b.position,
         );
+        if (persisted.length > 0 && opts?.source) {
+          // Counts and the screen only: a habit's name is the user's own words, and which presets
+          // they were would say which practice; neither leaves the device this way.
+          void analytics.track(ANALYTICS_EVENTS.HABITS_ADDED, {
+            count: persisted.length,
+            presets: persisted.filter((h) => !!h.preset_id).length,
+            source: opts.source,
+          });
+        }
         return persisted;
       } catch {
         for (const o of optimistic) cancelledTempIds.current.delete(o.id);
@@ -1263,10 +1284,10 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       if (patch.target_count === undefined) return;
       // The reconcile below rewrites the VIEWED day, which the week bar can have parked up to
       // a month back. That is what you want from the habit editor on the day you are looking at,
-      // and data loss anywhere else: a goal accepting its monthly target from another tab
+      // and data loss anywhere else: a goal accepting its monthly target from another screen
       // has no view of the day at all, and would silently turn a closed day's 'done' row into a
       // 'partial' one — lowering that month's degrees and the goal's own pace.
-      if (opts?.reconcileViewedDay === false) return;
+      if (opts?.reconcileViewedDay === false || unresolved.current) return;
       const day = viewDateRef.current;
       const newTarget = patch.target_count;
       if (skippedRef.current.has(habitId)) return; // excused for the day — nothing to reconcile
@@ -1363,7 +1384,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         pending.current.delete(habitId);
       }
     },
-    [userId, standingCount, habitsRef, skippedRef, viewDateRef],
+    [userId, unresolved, standingCount, habitsRef, skippedRef, viewDateRef],
   );
   const updateHabit = useGuardedMutation(beginMutation, endMutation, runUpdateHabit);
 
@@ -1485,8 +1506,15 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       // batch carries each row's unchanged `stack_id` too — the statement sets both columns, so
       // omitting it would blank every membership the reorder touched.
       if (!(await writeHabitOrder(persistable))) {
-        setHabits(prev);
-        habitsRef.current = prev;
+        // Roll back positions only. Another operation may have removed,
+        // renamed or added rows since this request started.
+        setHabits((current) => {
+          const restored = current.map((row) => {
+            const original = byId.get(row.id);
+            return original ? { ...row, position: original.position } : row;
+          });
+          return restored.sort((a, b) => a.position - b.position);
+        });
         setError('Could not save the new order. Check your connection.');
       }
     },
@@ -1536,7 +1564,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     async (
       name: string,
       orderedMemberIds: string[],
-      opts?: { stackId?: string; moment?: MomentKey | null },
+      opts?: { stackId?: string; moment?: MomentKey | null; source?: StackCreatedSource },
     ): Promise<string | null> => {
       if (!userId) return null;
       const cleanName = name.trim();
@@ -1615,9 +1643,17 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         setError('Could not create that stack. Check your connection.');
         return null;
       }
+      // A caller can move an act into this stack in the same turn, before
+      // React has committed the optimistic insert.
+      if (!stacksRef.current.some((s) => s.id === stackId) && !deletedStackIds.current.has(stackId)) {
+        stacksRef.current = [...stacksRef.current, stack];
+      }
+      // Only a stack the user set out to make: an Undo re-creating one, or a regrouping, says none.
+      // Never its name or moment, which name the practice.
+      if (opts?.source) void analytics.track(ANALYTICS_EVENTS.STACK_CREATED, { source: opts.source });
       return stackId;
     },
-    [userId, ensureUserRow, persistGrouping, habitsRef, purgeRow],
+    [userId, ensureUserRow, persistGrouping, habitsRef, stacksRef, purgeRow],
   );
   const createStack = useGuardedMutation(beginMutation, endMutation, runCreateStack);
 
@@ -1809,21 +1845,21 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       habitId: string,
       target: { toStackId: string | null; placement?: MovePlacement; keepEmptyShell?: boolean },
     ) => {
-      if (!userId) return;
+      if (!userId) return false;
       const prevHabits = habitsRef.current;
       const prevStacks = stacksRef.current;
       const habit = prevHabits.find((h) => h.id === habitId);
-      if (!habit || habit.id.startsWith('temp-')) return;
+      if (!habit || habit.id.startsWith('temp-')) return false;
       // An exchange is anchored to an urge, not to a moment, so it has no business in a stack:
       // inside one it would be swept up by that stack's seal and lose its own tick. No UI offers
       // the move, but the guard belongs here — this is the single mutation behind the drag, the
       // add-to-stack sheet and the member row's "Remove".
-      if (isExchange(habit)) return;
+      if (isExchange(habit)) return false;
       const { toStackId } = target;
-      if (toStackId && !prevStacks.some((s) => s.id === toStackId)) return; // stale drop target
+      if (toStackId && !prevStacks.some((s) => s.id === toStackId)) return false; // stale drop target
       // Same stack with no explicit placement = already where it's going; WITH a placement it's
       // a reorder within the stack (a legitimate move).
-      if ((habit.stack_id ?? null) === toStackId && !target.placement) return;
+      if ((habit.stack_id ?? null) === toStackId && !target.placement) return false;
       // Names are unique only within a container (`siblingNames`): the same deed may stand in several
       // stacks, but never twice in one — and the loose habits are one container too. Every door into
       // a stack lands here (the picker, the drag's join, Discover, createHabitInStack, the Undos), so
@@ -1834,7 +1870,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       if (clash) {
         const toStack = toStackId ? prevStacks.find((s) => s.id === toStackId) : undefined;
         showToast(moveRefusal(toStack?.name ?? null, clash), 'danger');
-        return;
+        return false;
       }
 
       const fromStackId = habit.stack_id ?? null;
@@ -1864,7 +1900,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
           return { ...h, position: index, stack_id: id === habitId ? toStackId : h.stack_id };
         })
         .filter((h): h is Habit => h !== null);
-      if (next.length !== prevHabits.length) return; // unknown id crept in — bail rather than corrupt
+      if (next.length !== prevHabits.length) return false; // unknown id crept in — bail rather than corrupt
 
       const emptyStackId =
         !target.keepEmptyShell && fromStackId && !next.some((h) => h.stack_id === fromStackId)
@@ -1891,7 +1927,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       if (!(await persistGrouping(next, prevHabits))) {
         if (emptyStackId) restoreShell();
         setError('Could not move that habit. Check your connection.');
-        return;
+        return false;
       }
       if (emptyStackId) {
         const { error: delErr } = await supabase.from('habit_stacks').delete().eq('id', emptyStackId);
@@ -1899,18 +1935,44 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         // (it still exists in the DB) — the next emptying move will retry the cleanup.
         if (delErr) restoreShell();
       }
+      return true;
     },
     [userId, persistGrouping, showToast, habitsRef, stacksRef],
   );
   const moveHabit = useGuardedMutation(beginMutation, endMutation, runMoveHabit);
+
+  // Moving the last act deletes its old stack. Capture the name and moment
+  // before moving, and wait for deletion to settle before offering Undo.
+  const moveToStackWithUndo = useCallback(async (habitId: string, stackId: string, created = false) => {
+    const before = habitsRef.current;
+    const restore = placementToRestore(before, habitId);
+    const destination = stacksRef.current.find((stack) => stack.id === stackId);
+    if (!restore || !destination) return;
+    const source = stacksRef.current.find((stack) => stack.id === restore.toStackId);
+    if (!(await moveHabit(habitId, { toStackId: stackId }))) return;
+    const undo = async () => {
+      if (!habitsRef.current.some((h) => h.id === habitId && h.stack_id === stackId)) return;
+      if (source && !stacksRef.current.some((stack) => stack.id === source.id)) {
+        const restored = await createStack(source.name, [habitId], { moment: momentOf(source) });
+        if (restored && created && !habitsRef.current.some((h) => h.stack_id === stackId)) {
+          await deleteStack(stackId);
+        }
+      } else {
+        await moveHabit(habitId, { ...restore, keepEmptyShell: !created });
+      }
+    };
+    if (!created) haptics.added();
+    const message = created ? `Created ${destination.name}, with the act in it` : `Moved to ${destination.name}`;
+    showToast(message, 'success', { label: 'Undo', onPress: () => void undo() });
+  }, [createStack, deleteStack, habitsRef, stacksRef, moveHabit, showToast]);
 
   // Create-into-a-stack is the two proven mutations chained (not a stack_id on the insert):
   // `createHabits` syncs `habitsRef` on resolve, so the follow-up move sees the fresh row, and
   // `moveHabit` keeps the position space contiguous. The one-frame standalone hop sits behind
   // the Add modal, so it is never visible on Today.
   const createHabitInStack = useCallback(
-    async (input: HabitCreate, stackId: string) => {
-      const [habit] = await createHabits([input]);
+    async (input: HabitCreate, stackId: string, opts?: { source?: HabitsAddedSource }) => {
+      const [habit] = await createHabits([input], opts);
       if (!habit) return; // createHabits already surfaced the error
       if (!stacksRef.current.some((s) => s.id === stackId)) return; // stack gone — habit stays standalone
       await moveHabit(habit.id, { toStackId: stackId, placement: { type: 'member-append' } });
@@ -1920,16 +1982,22 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
 
   const dismissError = useCallback(() => setError(null), []);
 
+  // `habit_count` rides every event once the habits are in — not from the first commit, which can
+  // be an empty list waiting on its fetch and would file everyone under the empty state.
+  useEffect(() => {
+    if (!loading) void analytics.register({ habit_count: habitCountBucket(habits.length) });
+  }, [loading, habits.length]);
+
   // Tasks need the viewed day reactively, but habit completion state only at the instant a task
   // is ticked. A stable getter keeps ordinary habit mutations out of TasksProvider's render path
   // while preserving the freshest possible day-close inputs at that event seam.
   const getDayCloseSnapshot = useCallback<() => HabitsDayCloseSnapshot>(
     () => ({
-      habits: habitsRef.current,
+      habits: unresolved.current ? [] : habitsRef.current,
       completed: completedRef.current,
       skipped: skippedRef.current,
     }),
-    [completedRef, habitsRef, skippedRef],
+    [completedRef, habitsRef, skippedRef, unresolved],
   );
 
   const value = useMemo<HabitsContextValue>(() => {
@@ -1942,6 +2010,10 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       counts,
       loading,
       completionsLoading,
+      dayReadFailed,
+      structureUnavailable,
+      retryCompletions: fetchCompletions,
+      clearCompletionHistory,
       error,
       today,
       viewDate,
@@ -1964,6 +2036,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       updateStack,
       deleteStack,
       moveHabit,
+      moveToStackWithUndo,
       createHabitInStack,
     };
   }, [
@@ -1974,6 +2047,10 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     counts,
     loading,
     completionsLoading,
+    dayReadFailed,
+    structureUnavailable,
+    fetchCompletions,
+    clearCompletionHistory,
     error,
     today,
     viewDate,
@@ -1994,16 +2071,13 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     updateStack,
     deleteStack,
     moveHabit,
+    moveToStackWithUndo,
     createHabitInStack,
   ]);
 
   const taskBridgeValue = useMemo<HabitsTaskBridgeContextValue>(
     () => ({ viewDate, today, getDayCloseSnapshot }),
     [viewDate, today, getDayCloseSnapshot],
-  );
-  const navigationValue = useMemo<HabitsNavigationContextValue>(
-    () => ({ today, setViewDate }),
-    [today, setViewDate],
   );
   const summaryValue = useMemo<HabitsSummaryContextValue>(
     () => ({ remainingToday, hasHabits: habits.length > 0 }),
@@ -2012,11 +2086,9 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
 
   return (
     <HabitsTaskBridgeContext value={taskBridgeValue}>
-      <HabitsNavigationContext value={navigationValue}>
-        <HabitsSummaryContext value={summaryValue}>
-          <HabitsContext value={value}>{children}</HabitsContext>
-        </HabitsSummaryContext>
-      </HabitsNavigationContext>
+      <HabitsSummaryContext value={summaryValue}>
+        <HabitsContext value={value}>{children}</HabitsContext>
+      </HabitsSummaryContext>
     </HabitsTaskBridgeContext>
   );
 }
@@ -2031,13 +2103,6 @@ export function useHabits() {
 export function useHabitsTaskBridge(): HabitsTaskBridgeContextValue {
   const ctx = useContext(HabitsTaskBridgeContext);
   if (!ctx) throw new Error('useHabitsTaskBridge must be used within a HabitsProvider');
-  return ctx;
-}
-
-/** Stable tab-navigation inputs, isolated from completion and collection mutations. */
-export function useHabitsNavigation(): HabitsNavigationContextValue {
-  const ctx = useContext(HabitsNavigationContext);
-  if (!ctx) throw new Error('useHabitsNavigation must be used within a HabitsProvider');
   return ctx;
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { CuratedStack } from '@/constants/curated-stacks';
 import type { SunnahPreset } from '@/constants/sunnah-habits';
-import { buildCuratedPlan, habitInputFor, suggestedMoments } from '@/lib/curated';
+import { buildCuratedPlan, habitInputFor, indexLibrary, suggestedMoments } from '@/lib/curated';
 import { normalizeName } from '@/lib/names';
 
 // Minimal presets — only the fields the planner reads matter here.
@@ -74,7 +74,7 @@ describe('habitInputFor', () => {
 
 describe('buildCuratedPlan', () => {
   it('plans the acts in sequence order and drops ids missing from the catalog', () => {
-    const plan = buildCuratedPlan(AFTER_FAJR, PRESETS, [], []);
+    const plan = buildCuratedPlan(AFTER_FAJR, indexLibrary(PRESETS, [], []));
     expect(plan).not.toBeNull();
     expect(plan!.inputs.map((i) => i.name)).toEqual([
       'Said the duʿāʾ on waking',
@@ -88,7 +88,7 @@ describe('buildCuratedPlan', () => {
 
   it('gathers an act already owned rather than minting a near-duplicate, matching by folded name', () => {
     // Saved before the preset gained its scholarly diacritics — must still count as the same act.
-    const plan = buildCuratedPlan(AFTER_FAJR, PRESETS, owned('Said the du’a’ on waking', 'PRAYED FAJR ON TIME'), []);
+    const plan = buildCuratedPlan(AFTER_FAJR, indexLibrary(PRESETS, owned('Said the du’a’ on waking', 'PRAYED FAJR ON TIME'), []));
     expect(plan!.inputs.map((i) => i.name)).toEqual(['Said the morning adhkār']);
     expect(plan!.gatherIds).toEqual(['h0', 'h1']);
   });
@@ -96,7 +96,7 @@ describe('buildCuratedPlan', () => {
   it('keeps the curated sequence when a plan mixes gathered acts with new ones', () => {
     // The order the card numbers 1..n and the order the acts are done in — it must survive the
     // fact that some rows exist already and some are about to.
-    const plan = buildCuratedPlan(AFTER_FAJR, PRESETS, owned('Prayed Fajr on time'), []);
+    const plan = buildCuratedPlan(AFTER_FAJR, indexLibrary(PRESETS, owned('Prayed Fajr on time'), []));
     expect(plan!.acts.map((a) => (a.kind === 'own' ? a.habitId : a.input.name))).toEqual([
       'Said the duʿāʾ on waking',
       'h0',
@@ -107,7 +107,7 @@ describe('buildCuratedPlan', () => {
   it('still offers the stack when every act is already owned — owning the acts is not having it', () => {
     // The Ḍuḥā trap: the card used to read "Already yours" over a stack that did not exist, and
     // the only way to make it offer anything again was to delete one of your own habits first.
-    const plan = buildCuratedPlan(AFTER_FAJR, PRESETS, ownsEverything(), []);
+    const plan = buildCuratedPlan(AFTER_FAJR, indexLibrary(PRESETS, ownsEverything(), []));
     expect(plan).not.toBeNull();
     expect(plan!.inputs).toEqual([]);
     expect(plan!.gatherIds).toEqual(['h1', 'h0', 'h2']);
@@ -116,9 +116,9 @@ describe('buildCuratedPlan', () => {
 
   it('returns null only once the stack exists AND already holds every act', () => {
     const stacks = [{ id: 's1', name: 'fajr' }];
-    expect(buildCuratedPlan(AFTER_FAJR, PRESETS, ownsEverything('s1'), stacks)).toBeNull();
+    expect(buildCuratedPlan(AFTER_FAJR, indexLibrary(PRESETS, ownsEverything('s1'), stacks))).toBeNull();
     // The same acts kept loose still leave it something to do: gather them in.
-    const scattered = buildCuratedPlan(AFTER_FAJR, PRESETS, ownsEverything(), stacks);
+    const scattered = buildCuratedPlan(AFTER_FAJR, indexLibrary(PRESETS, ownsEverything(), stacks));
     expect(scattered!.existingStackId).toBe('s1');
     expect(scattered!.gatherIds).toHaveLength(3);
   });
@@ -127,9 +127,7 @@ describe('buildCuratedPlan', () => {
     // Reading Qurʾān after Fajr and again after ʿIshāʾ are two acts — the ʿIshāʾ one stays put.
     const plan = buildCuratedPlan(
       AFTER_FAJR,
-      PRESETS,
-      owned({ name: 'Prayed Fajr on time', stack_id: 's2' }, 'Said the morning adhkār'),
-      [{ id: 's2', name: 'Isha' }],
+      indexLibrary(PRESETS, owned({ name: 'Prayed Fajr on time', stack_id: 's2' }, 'Said the morning adhkār'), [{ id: 's2', name: 'Isha' }]),
     );
     expect(plan!.inputs.map((i) => i.name)).toEqual(['Said the duʿāʾ on waking', 'Prayed Fajr on time']);
     expect(plan!.gatherIds).toEqual(['h1']);
@@ -138,21 +136,19 @@ describe('buildCuratedPlan', () => {
   it('reuses the copy already in the stack being built over a loose twin of it', () => {
     const plan = buildCuratedPlan(
       AFTER_FAJR,
-      PRESETS,
-      owned('Prayed Fajr on time', { name: 'Prayed Fajr on time', stack_id: 's1' }),
-      [{ id: 's1', name: 'Fajr' }],
+      indexLibrary(PRESETS, owned('Prayed Fajr on time', { name: 'Prayed Fajr on time', stack_id: 's1' }), [{ id: 's1', name: 'Fajr' }]),
     );
     expect(plan!.acts).toContainEqual({ kind: 'own', habitId: 'h1' });
     expect(plan!.gatherIds).toEqual([]);
   });
 
   it('matches a same-named existing stack for appending instead of creating a twin', () => {
-    const plan = buildCuratedPlan(AFTER_FAJR, PRESETS, [], [{ id: 's1', name: 'fajr' }]);
+    const plan = buildCuratedPlan(AFTER_FAJR, indexLibrary(PRESETS, [], [{ id: 's1', name: 'fajr' }]));
     expect(plan!.existingStackId).toBe('s1');
   });
 
   it('applies a weekly stack’s schedule override to the acts it borrows', () => {
-    const plan = buildCuratedPlan(FRIDAY, PRESETS, [], []);
+    const plan = buildCuratedPlan(FRIDAY, indexLibrary(PRESETS, [], []));
     expect(plan!.inputs.map((i) => i.schedule_days)).toEqual([[5], [5]]);
   });
 });

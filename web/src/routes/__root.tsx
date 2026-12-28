@@ -1,5 +1,6 @@
 import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-router'
 
+import { AuthLandingNotice } from '#/components/auth-landing-notice'
 import { SiteFooter, SiteHeader } from '#/components/site-chrome'
 import { Starfield } from '#/components/starfield'
 import interFont from '#/fonts/inter-4.1.1.woff2?url'
@@ -7,9 +8,9 @@ import { Site } from '#/site'
 import siteCss from '#/site.css?url'
 
 /** What a search result or a shared link reads: the page's headline and its lede. */
-const TITLE = `${Site.name}: keep the Sunnah by the sun and the moon`
+const TITLE = `${Site.name}: Sunnah habit tracker for daily prayers`
 const DESCRIPTION =
-  'Keep the Sunnah by the sun and the moon. Tie a few small acts to the prayers you already keep, and see each Hijri month fill an orbit around the moon. Qamar360 sets no reminders.'
+  'A habit tracker for the Sunnah. Add small acts to the prayers you already pray, and see how much of each Hijri month you have kept. Free, with no ads.'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -22,18 +23,22 @@ export const Route = createRootRoute({
       { name: 'theme-color', content: '#060910' },
       { name: 'color-scheme', content: 'dark' },
       { name: 'author', content: Site.provider },
+      // The app's own X account names the card; the maker is credited beside it.
+      { name: 'twitter:site', content: `@${Site.x.split('/').pop()}` },
       { name: 'twitter:creator', content: '@YunusAndreasson' },
       { name: 'twitter:card', content: 'summary_large_image' },
       { property: 'og:type', content: 'website' },
       { property: 'og:image', content: `${Site.url}/og.jpg` },
       { property: 'og:image:width', content: '1200' },
       { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: 'A man walks alone down a wet cobbled street at dusk, under a thin crescent moon.' },
+      { property: 'og:image:alt', content: 'The moon inside Qamar360’s month orbit, filled to 108°, beside the words “Keep the Sunnah by the sun and the moon.”' },
       { property: 'og:site_name', content: Site.name },
       { property: 'og:title', content: TITLE },
       { property: 'og:description', content: DESCRIPTION },
     ],
     links: [
+      { rel: 'describedby', type: 'text/plain', href: '/llms.txt' },
+      { rel: 'sitemap', type: 'application/xml', href: '/sitemap.xml' },
       // The one font file, fetched alongside the stylesheet rather than after it. Vite fingerprints
       // it, so it can be cached for good (`public/_headers`) and a re-cut font gets a new name.
       { rel: 'preload', href: interFont, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
@@ -49,6 +54,21 @@ export const Route = createRootRoute({
       { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
     scripts: [
+      // Qamar360 itself and its own accounts, so search engines read the site, the Instagram and
+      // the X account as one thing rather than three that share a name.
+      {
+        type: 'application/ld+json',
+        children: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          '@id': `${Site.url}/#organization`,
+          name: Site.name,
+          url: Site.url,
+          logo: { '@type': 'ImageObject', url: `${Site.url}/icon-512.png` },
+          sameAs: [Site.instagram, Site.x],
+          founder: { '@id': 'https://andreassonphoto.com/#person' },
+        }),
+      },
       // What the site is about, for search engines: the app, with no rating or price it hasn't got.
       {
         type: 'application/ld+json',
@@ -61,6 +81,7 @@ export const Route = createRootRoute({
           applicationCategory: 'LifestyleApplication',
           operatingSystem: 'iOS, Android',
           author: { '@id': 'https://andreassonphoto.com/#person' },
+          publisher: { '@id': `${Site.url}/#organization` },
         }),
       },
       // Person JSON-LD — identical @id across every one of the maker's sites so search engines
@@ -93,10 +114,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        {/* Cloudflare Web Analytics, installed by hand (Cloudflare's auto-injection doesn't reach the
+            site). Cookieless and keeps no personal data, as the privacy policy's "This website" says. */}
+        <script
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "099dd356461446cd8efe8c09bcc63b43"}'
+        />
       </head>
       <body>
         <Starfield />
         <div className="horizon" aria-hidden />
+        <AuthLandingNotice />
         {children}
         <Scripts />
       </body>

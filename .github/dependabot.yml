@@ -13,23 +13,28 @@ updates:
       # with `expo install --fix`; a lone bump here would leave the SDK.
       - dependency-name: "expo"
       - dependency-name: "expo-*"
-      - dependency-name: "@expo/*"
+      - dependency-name: "@expo/ui"
+      - dependency-name: "@expo/vector-icons"
       - dependency-name: "jest-expo"
       - dependency-name: "eslint-config-expo"
       - dependency-name: "react"
       - dependency-name: "react-dom"
       - dependency-name: "react-native"
-      - dependency-name: "react-native-*"
+      - dependency-name: "react-native-gesture-handler"
+      - dependency-name: "react-native-keyboard-controller"
+      - dependency-name: "react-native-reanimated"
+      - dependency-name: "react-native-safe-area-context"
+      - dependency-name: "react-native-screens"
+      - dependency-name: "react-native-svg"
+      - dependency-name: "react-native-worklets"
+      - dependency-name: "@sentry/react-native"
       - dependency-name: "@shopify/react-native-skia"
       - dependency-name: "@types/react"
       - dependency-name: "@types/jest"
+      - dependency-name: "@jest/globals"
       - dependency-name: "jest"
-      - dependency-name: "typescript"
       # Held back on purpose; scripts/update-deps.sh says why.
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "eslint-import-resolver-typescript"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
     groups:
       app:
         patterns: ["*"]

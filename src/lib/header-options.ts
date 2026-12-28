@@ -1,13 +1,20 @@
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Platform } from 'react-native';
 
-import { Face } from '@/constants/theme';
+import { Typography } from '@/constants/theme';
 
 /** Whether this build runs the Liquid Glass design — iOS 26 and up. A native constant, read once. */
 const LIQUID_GLASS = isLiquidGlassAvailable();
 
 /**
- * Options for a tab's root screen so the stack's fixed sky (painted by `TabStack`) shows
+ * Whether a header's buttons are the navigation bar's own items (`Stack.Toolbar`) rather than
+ * views placed in it. iOS only: there the system draws them, in Liquid Glass from iOS 26. An
+ * Android toolbar item takes an image and no label, and the app's glyphs are a font.
+ */
+export const NATIVE_TOOLBAR = Platform.OS === 'ios';
+
+/**
+ * Options for a sky-backed screen, so the stack's fixed sky (painted by `SkyStack`) shows
  * through it: a transparent content background. The screen's scroll view must also be
  * transparent (AppScreen `transparent`, or a transparent list) — and stays the screen's first
  * descendant, so the native large title still collapses on scroll.
@@ -42,12 +49,9 @@ export function stackHeaderOptions(theme: { background: string; text: string }) 
     // Theme the screen background so push/modal transitions never flash the
     // navigator's default (white) behind the app.
     contentStyle: { backgroundColor: theme.background },
-    // Screen titles join the app face — compact and large at the native default sizes
-    // (17 semibold / 34 bold), so the bars read native, just in Inter. The back-button
-    // label is deliberately left alone: styling `headerBackTitleStyle` disables iOS's
-    // space-aware back title.
-    headerTitleStyle: { fontFamily: Face.displaySemiBold, fontSize: 17, color: theme.text },
-    headerLargeTitleStyle: { fontFamily: Face.displayBold, fontSize: 34 },
+    // Keep native title metrics on iOS, including space-aware back labels.
+    headerTitleStyle: { ...Typography.navigation, color: theme.text },
+    headerLargeTitleStyle: Typography.navigationLarge,
     ...(Platform.OS === 'android'
       ? {
           headerStyle: { backgroundColor: theme.background },
@@ -60,18 +64,21 @@ export function stackHeaderOptions(theme: { background: string; text: string }) 
 /**
  * Native-Stack options for a modal sheet. iOS modals don't get the glass large-title
  * treatment, so their nav bar renders white in dark mode unless explicitly tinted — so we
- * theme it here. Shared by every modal route (the habit editor, stack rename).
+ * theme it here. Shared by every modal route (the editors, the libraries, Progress).
  */
 export function modalHeaderOptions(theme: { background: string; text: string }) {
   return {
     presentation: 'modal' as const,
+    // iOS raises a modal by itself. Android draws it as a full screen with the stack's own sideways
+    // move, which reads as a step deeper; it comes up from the bottom there too, and goes back down.
+    ...(Platform.OS === 'android' ? { animation: 'slide_from_bottom' as const } : null),
     // Centred on Android too (iOS centres it already), so a modal's title never crowds the Close
     // or Cancel beside it — said once here rather than by each editor that remembered to.
     headerTitleAlign: 'center' as const,
     headerStyle: { backgroundColor: theme.background },
     headerTintColor: theme.text,
     // Same title voice as stackHeaderOptions' compact bar.
-    headerTitleStyle: { fontFamily: Face.displaySemiBold, fontSize: 17, color: theme.text },
+    headerTitleStyle: { ...Typography.navigation, color: theme.text },
   };
 }
 

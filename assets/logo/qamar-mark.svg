@@ -1,6 +1,9 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  <!-- Transparent mark: the white geometric "Q" (perfect circle + tail) for use on dark
-       surfaces (splash, Android adaptive foreground). Same geometry as the icon. -->
-  <circle cx="512" cy="512" r="312" fill="none" stroke="#FFFFFF" stroke-width="40"/>
-  <line x1="703" y1="703" x2="789" y2="789" stroke="#FFFFFF" stroke-width="40" stroke-linecap="round"/>
+  <!-- Outlined 40 px ring and round-ended tail, united by the nonzero fill rule. -->
+  <path fill="#FFFFFF" fill-rule="nonzero" d="
+    M180 512 A332 332 0 1 1 844 512 A332 332 0 1 1 180 512 Z
+    M220 512 A292 292 0 1 0 804 512 A292 292 0 1 0 220 512 Z
+    M717.14214 688.85786 L803.14214 774.85786
+    A20 20 0 0 1 774.85786 803.14214 L688.85786 717.14214
+    A20 20 0 0 1 717.14214 688.85786 Z"/>
 </svg>

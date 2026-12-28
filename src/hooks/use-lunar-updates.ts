@@ -17,9 +17,13 @@ import { deviceLocation } from '@/lib/geo';
 import { loadProgress } from '@/lib/load-progress';
 import { planLunarFires } from '@/lib/lunar-schedule';
 import { lunarUpdateCopy } from '@/lib/lunar-update';
-import { notificationsAvailable, scheduleLunarUpdates } from '@/lib/notifications';
+import {
+  notificationsAvailable,
+  permissionGranted,
+  scheduleLunarUpdates,
+} from '@/lib/notifications';
 import { usePreference } from '@/lib/preferences';
-import type { MonthProgress } from '@/lib/progress';
+import type { MonthSummary } from '@/lib/progress';
 
 type Args = {
   userId: string | null;
@@ -45,18 +49,21 @@ async function arm(userId: string, today: string, doneToday: string[], signal: A
     await scheduleLunarUpdates([]); // no Islamic calendar on this runtime — nothing to say
     return;
   }
-  // A failed read still sends the updates, only without a figure.
-  const month: MonthProgress | null = await loadProgress(userId, today, doneToday).then(
-    (progress) => progress.month,
-    () => null,
-  );
+  // Next month's greeting never quotes progress. Skip both reads when it's all that's left.
+  let month: MonthSummary | null = null;
+  if (fires.some((fire) => !fire.future)) {
+    month = await loadProgress(userId, today, doneToday).then(
+      (progress) => progress.month,
+      () => null, // A failed read still sends the updates, only without a figure.
+    );
+  }
   // Cancellation must cover the read too: the scheduler's own epoch only starts when called.
   if (signal.aborted) return;
 
   await scheduleLunarUpdates(
     fires.map((fire) => {
       const { title, body, assetKey } = lunarUpdateCopy(fire, month);
-      return { at: fire.at, title, body, assetKey };
+      return { at: fire.at, title, body, assetKey, milestone: fire.hijriDay };
     }),
   );
 }
@@ -81,10 +88,15 @@ export function useLunarUpdates({ userId, today, doneToday, loading, progressKey
     const controller = new AbortController();
     pendingArm.current = controller;
     armedKey.current = progressKey;
-    void arm(userId, today, doneToday, controller.signal).catch(() => {
-      if (controller.signal.aborted) return;
-      armedKey.current = null; // failed — let the next background attempt try again
-    });
+    void arm(userId, today, doneToday, controller.signal)
+      .then(async () => {
+        // Without the permission nothing was scheduled; a grant made later has to arm it.
+        if (!controller.signal.aborted && !(await permissionGranted())) armedKey.current = null;
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        armedKey.current = null; // failed — let the next background attempt try again
+      });
   });
 
   // Gated on `loading`: the first commit renders with no habits whenever the cached snapshot is

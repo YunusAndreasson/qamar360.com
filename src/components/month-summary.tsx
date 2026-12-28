@@ -2,8 +2,9 @@ import { Canvas } from '@shopify/react-native-skia';
 import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import {
+import Animated, {
   useAnimatedReaction,
+  useAnimatedStyle,
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
@@ -15,6 +16,7 @@ import {
 import { AppIcon } from '@/components/app-icon';
 import {
   GLINT_SHARE,
+  MOON_SIZE,
   ORBIT_CANVAS,
   ORBIT_CANVAS_OFFSET,
   ORBIT_SIZE,
@@ -84,10 +86,10 @@ export function MonthSummary({
   // Tonight's moon breathes — a very slow, shallow luminance dip, like the calm of dhikr, so the
   // "you are here" moon reads as alive rather than merely lit. Reduce Motion holds it at full.
   //
-  // So does being off stage. This is one of the app's two never-ending animations, and the Progress
-  // tab is mounted from launch whether or not it has ever been opened — so without the gate the
-  // moon breathes, and holds the display link open at the device's full refresh rate, behind a tab
-  // the user may never visit. It resumes from rest on arrival, which is where the cycle starts.
+  // So does being off stage. This is one of the app's two never-ending animations, and the screen
+  // stays mounted under its own sheet and through a trip to the background, so without the gate the
+  // moon breathes, and holds the display link open at the device's full refresh rate, where nobody
+  // can see it. It resumes from rest on arrival, which is where the cycle starts.
   const theme = useTheme();
   const router = useRouter();
   const { user } = useAuth();
@@ -128,8 +130,8 @@ export function MonthSummary({
   // the progress hook a second time would fire a fetch to re-answer a question already on screen,
   // and a detail view that disagrees with the card it opened from is worse than a stale one.
   const openReading = () =>
-    router.push({
-      pathname: '/progress/orbit',
+    router.navigate({
+      pathname: '/habits/orbit',
       params: {
         monthName,
         year: String(year),
@@ -197,9 +199,9 @@ export function MonthSummary({
             onStage={onStage}
             illumination={illumination}
             waxing={waxing}
-            breath={breath}
             stripe={stripe}
           />
+          <MoonBreath breath={breath} />
         </View>
       </PressableScale>
     </StatCard>
@@ -226,7 +228,6 @@ function OrbitCanvas({
   onStage,
   illumination,
   waxing,
-  breath,
   stripe,
 }: {
   current: number;
@@ -234,7 +235,6 @@ function OrbitCanvas({
   onStage: boolean;
   illumination: number;
   waxing: boolean;
-  breath: SharedValue<number>;
   stripe: SharedValue<number>;
 }) {
   const theme = useTheme();
@@ -244,9 +244,8 @@ function OrbitCanvas({
   const haloOpacity = HALO_OPACITY * (useEffectiveScheme() === 'light' ? 0.55 : 1);
   const currentRate = clamp01(current);
 
-  // The stripe moves when it is LOOKED AT, from where it was last seen (see lib/orbit-seen). The
-  // tab is mounted from launch, so a sweep keyed to the data alone played off screen and was all
-  // but never seen; and the thing worth watching is not the entrance but what the acts since did.
+  // The stripe moves when it is LOOKED AT, from where it was last seen (see lib/orbit-seen): the
+  // thing worth watching is not the entrance but what the acts since did.
   //
   // It starts where it was last seen, so arriving on a stripe that has not moved shows it standing
   // there, rather than empty for the frame before the effect below could place it.
@@ -310,7 +309,6 @@ function OrbitCanvas({
   });
   const glintEnd = useDerivedValue(() => glint.get() + GLINT_SHARE);
   const glintOpacity = useDerivedValue(() => Math.sin(Math.PI * glint.get()));
-  const moonGlow = useDerivedValue(() => 1 - breath.get() * 0.07);
 
   return (
     <Canvas style={styles.canvas} pointerEvents="none">
@@ -337,13 +335,36 @@ function OrbitCanvas({
         glintStart={glint}
         glintEnd={glintEnd}
         glintOpacity={glintOpacity}
-        moonGlow={moonGlow}
       />
     </Canvas>
   );
 }
 
+/** How far the breath dims the moonlight at the bottom of the cycle. */
+const BREATH_DEPTH = 0.07;
+
+/**
+ * The moon's breath: a disc of the moon's own night, laid over it and faded in and out.
+ *
+ * It is a view rather than part of the drawing on purpose. The breath never stops while Progress is
+ * on stage, and inside the canvas it made the whole picture (the moon's shader, its blurred aura,
+ * the ring) be drawn again on every frame for a 7% dip. Here the picture is drawn once and the
+ * system fades one flat layer over it. The light is the same: night at `d` over the moon is the
+ * moonlight at `1 - d` over its night backing, which is what the canvas computed.
+ *
+ * The one drawing rule this bends is "one renderer per composition", and it holds where it
+ * matters: this layer is a single flat colour inside the disc's rim, with no edge of its own that
+ * has to meet a Skia edge.
+ */
+function MoonBreath({ breath }: { breath: SharedValue<number> }) {
+  const theme = useTheme();
+  const dim = useAnimatedStyle(() => ({ opacity: breath.get() * BREATH_DEPTH }));
+  return <Animated.View pointerEvents="none" style={[styles.breath, { backgroundColor: theme.moonNight }, dim]} />;
+}
+
 const styles = StyleSheet.create({
+  // A hair inside the moon's rim, so its anti-aliased edge never lands on the disc's own.
+  breath: { width: MOON_SIZE - 1, height: MOON_SIZE - 1, borderRadius: MOON_SIZE / 2 },
   // The orbit alone, so the card closes on it. The bottom inset is the halo's: its star rays reach
   // 29pt past the rim, and the card's own 16pt padding would shear the lowest one off at the edge.
   hero: { alignItems: 'center', paddingBottom: Spacing.three },

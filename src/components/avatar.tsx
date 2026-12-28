@@ -6,8 +6,8 @@ import { Duration } from '@/constants/motion';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** One size, because there is one of these — the mark at the head of Settings. A size knob nothing
- *  turned would be a promise of variation the screen doesn't want (the same reasoning as
+/** One size, for the one mark drawn in two places: Settings' first row and Account. A size knob
+ *  nothing turned would be a promise of variation the screen doesn't want (the same reasoning as
  *  {@link MoonEmblem}). */
 const SIZE = 56;
 

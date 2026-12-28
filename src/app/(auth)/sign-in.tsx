@@ -8,11 +8,15 @@ import { AppleSignInButton } from '@/components/auth/apple-sign-in-button';
 import { AuthBackdrop } from '@/components/auth/auth-backdrop';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { FormField } from '@/components/form-field';
+import { FORM_TOOLBAR_HEIGHT, FormKeyboardToolbar } from '@/components/form-keyboard-toolbar';
 import { ThemedText } from '@/components/themed-text';
+import { useToast } from '@/components/toast';
+import { ANALYTICS_EVENTS, type AuthMethod } from '@/constants/analytics';
 import { APP_NAME } from '@/constants/app';
 import { MaxContentWidth, Pressed, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { analytics, errorCode } from '@/lib/analytics';
 import { googleAuthAvailable, socialAuthAvailable } from '@/lib/social-auth';
 
 import type { ReactNode } from 'react';
@@ -27,12 +31,28 @@ const SUBTITLES: Record<Mode, string> = {
   reset: 'Enter the code we emailed you',
 };
 
+/** Supabase's minimum. Checked here so a short password never spends a one-time reset code. */
+const MIN_PASSWORD = 6;
+
+/** The server's words, except where they are written for a developer. */
+function authMessage(e: unknown): string {
+  if (!(e instanceof Error)) return 'Something went wrong';
+  if (e.name === 'AuthRetryableFetchError' || /network request failed/i.test(e.message)) {
+    return 'Could not connect. Check your connection and try again.';
+  }
+  return e.message;
+}
+
 const SUBMIT_LABELS: Record<Mode, string> = {
   'sign-in': 'Sign in',
   'sign-up': 'Sign up',
   forgot: 'Send reset code',
   reset: 'Update password',
 };
+
+/** Where the way in lost someone: the method, the form's mode, and a code — never the message. */
+const trackAuthFailed = (method: AuthMethod, mode: Mode, code: string) =>
+  void analytics.track(ANALYTICS_EVENTS.AUTH_FAILED, { method, mode, code });
 
 /**
  * The way in — and the app's first screen, so it is mostly photograph.
@@ -54,8 +74,20 @@ const SUBMIT_LABELS: Record<Mode, string> = {
 export default function SignInScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { signIn, signUp, signInWithApple, signInWithGoogle, resetPassword, verifyRecovery, updatePassword, signOut } =
-    useAuth();
+  const {
+    signIn,
+    signUp,
+    resendConfirmation,
+    signInWithApple,
+    signInWithGoogle,
+    resetPassword,
+    verifyRecovery,
+    updatePassword,
+    signOut,
+  } = useAuth();
+  const { show } = useToast();
+  // The address still waiting on its confirmation link, which is what offers a resend.
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('sign-in');
   // Whether the email form has been asked for. Not a `Mode` of its own: 'sign-in' means the same
   // thing on both sides of this door, and folding the two together would need every label map
@@ -74,6 +106,10 @@ export default function SignInScreen() {
   const newPasswordRef = useRef<TextInputInstance>(null);
 
   function goTo(next: Mode) {
+    // A request in flight finishes by writing this form; moving under it lands the answer on
+    // whatever the user has since started typing.
+    if (busy) return;
+    setUnconfirmed(null);
     setError(null);
     setNotice(null);
     setCode('');
@@ -86,6 +122,7 @@ export default function SignInScreen() {
 
   /** Back to the landing: the social buttons, and the email door shut again. */
   function closeEmail() {
+    if (busy) return;
     goTo('sign-in');
     setEmailOpen(false);
   }
@@ -99,12 +136,13 @@ export default function SignInScreen() {
     setNotice(null);
     setSocialBusy(provider);
     try {
-      if (provider === 'apple') await signInWithApple();
-      else await signInWithGoogle();
-      // On success, onAuthStateChange flips the root gate to (tabs). A cancel resolves as a
+      const signedIn = provider === 'apple' ? await signInWithApple() : await signInWithGoogle();
+      // On success, onAuthStateChange flips the root gate to (app). A cancel resolves as a
       // no-op (no error), so nothing is shown when the user backs out of the native sheet.
+      if (!signedIn) trackAuthFailed(provider, mode, 'cancelled');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign-in failed');
+      trackAuthFailed(provider, mode, errorCode(e));
+      setError(authMessage(e));
     } finally {
       setSocialBusy(null);
     }
@@ -127,15 +165,24 @@ export default function SignInScreen() {
       setError('Enter the 6-digit code from your email.');
       return;
     }
+    if ((mode === 'sign-up' || mode === 'reset') && password.length < MIN_PASSWORD) {
+      setError(`Use at least ${MIN_PASSWORD} characters for your password.`);
+      return;
+    }
     setBusy(true);
     try {
       if (mode === 'sign-in') {
-        // On success, onAuthStateChange flips the root gate to (tabs).
+        // On success, onAuthStateChange flips the root gate to (app).
         await signIn(email.trim(), password);
       } else if (mode === 'sign-up') {
         await signUp(email.trim(), password);
         // With email confirmation on, no session is returned yet.
-        setNotice('Check your email to confirm your account, then sign in.');
+        // Worded for both cases on purpose: an address that already has an account gets no
+        // email, and saying which case this is would reveal who is registered.
+        setNotice(
+          'Check your email to confirm your account, then sign in. No email? You may already have an account: try signing in or resetting your password.',
+        );
+        setUnconfirmed(email.trim());
         setPassword('');
         setMode('sign-in');
       } else if (mode === 'forgot') {
@@ -145,10 +192,6 @@ export default function SignInScreen() {
         setMode('reset');
       } else {
         // reset
-        if (!code.trim() || !password) {
-          setError('Enter the code and a new password.');
-          return;
-        }
         await verifyRecovery(email.trim(), code.trim());
         // Verifying the OTP created a session, which flips the root gate and unmounts this
         // screen — so a failure here can't surface through setError (it would land on an
@@ -164,13 +207,29 @@ export default function SignInScreen() {
           await signOut().catch(() => undefined);
           return;
         }
-        setNotice('Password updated. Sign in with your new password.');
-        setCode('');
-        setPassword('');
-        setMode('sign-in');
+        // The recovery session has already replaced this screen with Today, so the
+        // confirmation has to be said above it.
+        show('Password updated', 'success');
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      trackAuthFailed('email', mode, errorCode(e));
+      setError(authMessage(e));
+      if (errorCode(e) === 'email_not_confirmed') setUnconfirmed(email.trim());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onResend() {
+    if (busy || !unconfirmed) return;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      await resendConfirmation(unconfirmed);
+      setNotice('Confirmation email sent.');
+    } catch (e) {
+      setError(authMessage(e));
     } finally {
       setBusy(false);
     }
@@ -196,7 +255,7 @@ export default function SignInScreen() {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       {/* The night-street photo, dissolving into the ordinary theme.background toward the
           bottom — the auth screen's one full-bleed hero moment. */}
-      <AuthBackdrop />
+      <AuthBackdrop form={showForm} />
 
       {/* Pinned to the photo's clear sky, independent of the keyboard-avoiding form below so it
           never shifts when the keyboard opens. The real moon in the photo carries the brand's
@@ -209,7 +268,7 @@ export default function SignInScreen() {
 
       <View style={styles.flex}>
         <KeyboardAwareScrollView
-          bottomOffset={24}
+          bottomOffset={24 + (mode === 'reset' ? FORM_TOOLBAR_HEIGHT : 0)}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -317,6 +376,12 @@ export default function SignInScreen() {
                 <AppButton variant="primary" busy={busy} onPress={onSubmit}>
                   {SUBMIT_LABELS[mode]}
                 </AppButton>
+
+                {unconfirmed && mode === 'sign-in' ? (
+                  <View style={styles.links}>
+                    <TextLink onPress={() => void onResend()}>Resend confirmation email</TextLink>
+                  </View>
+                ) : null}
               </>
             ) : null}
 
@@ -328,9 +393,6 @@ export default function SignInScreen() {
                 mode === 'sign-in' ? (
                   <View style={styles.linkRow}>
                     <TextLink onPress={() => goTo('sign-up')}>Create an account</TextLink>
-                    <ThemedText type="small" themeColor="textDisabled">
-                      ·
-                    </ThemedText>
                     <TextLink onPress={() => goTo('forgot')}>Forgot password?</TextLink>
                   </View>
                 ) : (
@@ -349,6 +411,9 @@ export default function SignInScreen() {
           </View>
         </KeyboardAwareScrollView>
       </View>
+      {/* The reset code is typed on a number pad, which on iOS has no key to move on or put
+          itself away. */}
+      {mode === 'reset' ? <FormKeyboardToolbar /> : null}
     </View>
   );
 }
@@ -365,7 +430,7 @@ function TextLink({ children, onPress }: { children: ReactNode; onPress: () => v
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [styles.link, pressed && { opacity: Pressed.dim }]}>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
+      <ThemedText type="small" themeColor="accent" style={styles.centeredText}>
         {children}
       </ThemedText>
     </Pressable>
@@ -399,8 +464,8 @@ const styles = StyleSheet.create({
   centeredText: { textAlign: 'center' },
   social: { gap: Spacing.two },
   // No gap at all — tighter than the block gap above, because the small print is one group and
-  // not more sections. (Each `TextLink` carries its own 44pt box, so the rows still don't touch.)
+  // not more sections. (Each `TextLink` carries its own 48pt box, so the rows still don't touch.)
   links: { alignItems: 'center' },
-  linkRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: Spacing.two },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: Spacing.medium },
   link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Spacing.two },
 });

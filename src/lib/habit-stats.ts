@@ -1,7 +1,7 @@
 /**
  * Per-habit stats math, powering the "Stats" screen — the single-habit sibling of
  * {@link import('./progress').computeProgress} (which aggregates across all habits for the
- * Progress tab). Like it, this is a pure function with no React or Supabase imports, so it stays
+ * Progress). Like it, this is a pure function with no React or Supabase imports, so it stays
  * directly unit-testable.
  *
  * The completion rule (binary / count-goal partial / skip-excusal) is NOT re-implemented here —

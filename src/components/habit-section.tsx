@@ -30,7 +30,7 @@ type Props = {
  * on the premise that a habit lives in a stack or nowhere. That premise cost more than it bought.
  * A stackless habit could not be ticked, which meant it could not be *finished* — and because
  * `dayCloseAfter` counts every scheduled, unexcused habit, a single one held the day open forever,
- * kept a phantom on the tab badge and sat in the Progress denominator earning nothing. The card
+ * kept a phantom on the app icon's badge and sat in the Progress denominator earning nothing. The card
  * that was supposed to be a temporary migration was quietly breaking the day.
  *
  * So this is a section like any other now: its rows tick and manage exactly as an exchange's do,

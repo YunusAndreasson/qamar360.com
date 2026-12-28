@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useRefreshLifecycle } from '@/hooks/use-refresh-lifecycle';
@@ -11,44 +11,51 @@ import { supabase } from '@/lib/supabase';
 const IGNORE_LOADING = () => {};
 
 /** Re-sign a URL this old on the next refresh. The URL lives an hour (`SIGNED_URL_SECONDS` in
- *  lib/avatar), and Settings is mounted eagerly and never unmounts, so a URL minted at launch would
+ *  lib/avatar) and is kept between openings ({@link lastShown}), so one minted this morning would
  *  otherwise outlive itself: the next load of it (a cache eviction, the sheet's larger image)
  *  fails and the photo drops back to the monogram. Ten minutes of margin over the hour. */
 const RESIGN_AFTER_MS = 50 * 60 * 1000;
 
+/** A photo as last shown: its key, its URL, and which key that URL was signed for and when. */
+type Shown = { userId: string; path: string | null; url: string | null; signed: { path: string; at: number } | null };
+
 /**
- * The user's photo, as the Settings screen needs it: a URL to draw, and the two verbs that change
- * it.
+ * What the last of these showed. The next screen to hold one opens on it, where its own read would
+ * still be running: Account would draw the monogram for a beat over a photo Settings had just
+ * shown, and the photo sheet would offer no "Remove photo" to someone who plainly has one. The read
+ * still runs and still wins.
+ */
+let lastShown: Shown | null = null;
+
+/**
+ * The user's photo, as Settings needs it: a URL to draw, and the two verbs that change it.
  *
- * Two screens hold one of these — the identity block and the sheet its avatar opens — and they
- * stay in step through the ordinary focus refetch {@link useRefreshLifecycle} already gives every
+ * Three screens hold one of these — Settings' first row, Account behind it, and the photo sheet —
+ * and they stay in step through the ordinary focus refetch {@link useRefreshLifecycle} already gives every
  * read-only hook in the app: the sheet writes, dismisses, and the screen behind it re-reads on
- * regaining focus. Nothing here is shared state, so nothing here can go stale in one place and
- * not the other.
+ * regaining focus. What they share is only where each one starts ({@link lastShown}).
  *
  * The signed URL is minted per `path`, not per read. A focus refetch that re-signed an unchanged
  * photo would hand `<Image>` a URL it had never seen and make it fetch the same bytes again; the
  * `signedFor` ref is what keeps a refetch free once the photo is on screen.
- *
- * @param seedPath What the caller already knows the key to be, if anything. The sheet is handed
- * the screen's answer this way, because its own read starts when it mounts and would otherwise be
- * racing the sheet's own presentation: for the first fraction of a second it would offer no
- * "Remove photo" row to a user who plainly has one, and `remove()` — which needs a key to delete —
- * would do nothing if pressed in that window. The read still runs and still wins; the seed only
- * means the sheet is never briefly wrong about a fact the screen behind it already had.
  */
-export function useAvatar(seedPath: string | null = null) {
+export function useAvatar() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const [url, setUrl] = useState<string | null>(null);
-  const [path, setPath] = useState<string | null>(seedPath);
+  const [seed] = useState(() => (lastShown?.userId === userId ? lastShown : null));
+  const [url, setUrl] = useState<string | null>(seed?.url ?? null);
+  const [path, setPath] = useState<string | null>(seed?.path ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const todayRef = useRef(todayLocalISO());
   /** The key the URL in state was signed for, and when — see the note above. Recorded only once a
    *  URL actually came back: a sign that failed (a passing network error) has to be retried by the
    *  next refresh, not mistaken for a photo already on screen. */
-  const signedFor = useRef<{ path: string; at: number } | null>(null);
+  const signedFor = useRef(seed?.signed ?? null);
+
+  useEffect(() => {
+    if (userId) lastShown = { userId, path, url, signed: signedFor.current };
+  }, [userId, path, url]);
 
   /** Mint and show a URL for `next`; `null` clears it. */
   const show = useCallback(async (next: string | null) => {
@@ -89,9 +96,8 @@ export function useAvatar(seedPath: string | null = null) {
   }, [userId, show]);
 
   // No loading gate. The monogram is not a spinner standing in for the photo, it is the other
-  // complete answer — so there is nothing to withhold while the read is in flight, and Settings is
-  // mounted eagerly with the rest of the tabs, which means the read has long since landed by the
-  // time anyone looks at it.
+  // complete answer — so there is nothing to withhold while the read is in flight: the photo fades in
+  // over it the first time Settings is opened, and every opening after starts on the photo.
   useRefreshLifecycle(userId, refresh, todayRef, IGNORE_LOADING);
 
   /** Point the row at a key and show it, minting the URL for the new object. */

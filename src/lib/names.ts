@@ -71,18 +71,28 @@ export const moveRefusal = (stackName: string | null, name: string) =>
  * render, not per frame: one pass to fold each stack's names, one to look each act up.
  */
 export function refusedStacks<T extends Placed>(habits: T[]): Map<string, string[]> {
+  const names = habits.map((habit) => normalizeName(habit.name));
   const byStack = new Map<string, Set<string>>();
-  for (const h of habits) {
-    if (!h.stack_id) continue;
-    const names = byStack.get(h.stack_id) ?? new Set<string>();
-    names.add(normalizeName(h.name));
-    byStack.set(h.stack_id, names);
+  habits.forEach(({ stack_id }, i) => {
+    if (!stack_id) return;
+    const group = byStack.get(stack_id) ?? new Set<string>();
+    group.add(names[i]!);
+    byStack.set(stack_id, group);
+  });
+
+  // Invert once, in stack order, so each act visits only stacks that hold its name.
+  const byName = new Map<string, string[]>();
+  for (const [id, group] of byStack) {
+    for (const name of group) {
+      const ids = byName.get(name) ?? [];
+      ids.push(id);
+      byName.set(name, ids);
+    }
   }
   const refused = new Map<string, string[]>();
-  for (const h of habits) {
-    const name = normalizeName(h.name);
-    const ids = [...byStack].filter(([id, names]) => id !== h.stack_id && names.has(name)).map(([id]) => id);
-    if (ids.length > 0) refused.set(h.id, ids);
-  }
+  habits.forEach((habit, i) => {
+    const ids = byName.get(names[i]!)?.filter((id) => id !== habit.stack_id);
+    if (ids?.length) refused.set(habit.id, ids);
+  });
   return refused;
 }

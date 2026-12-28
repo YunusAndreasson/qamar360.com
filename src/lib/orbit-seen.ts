@@ -4,9 +4,8 @@ import { readStoredJSON, writeStoredJSON } from '@/lib/web-storage';
 /**
  * Where the moon's stripe stood the last time anyone actually looked at it.
  *
- * The Progress tab is mounted from launch and never unmounts, so the stripe used to move while
- * nobody was watching: tick three acts on Today, come back, and it was simply further round, the
- * sweep having played off screen. Remembering what was last SEEN lets the stripe move on arrival
+ * Tick three acts on Today, open Progress, and a stripe that simply stood further round would say
+ * nothing about them. Remembering what was last SEEN lets the stripe move on arrival
  * instead, from there to here, so what the day added is something you watch happen.
  *
  * Persisted rather than held in memory, so the same holds across launches: a morning's first look

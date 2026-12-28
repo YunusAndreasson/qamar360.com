@@ -77,9 +77,9 @@ export function HeaderTextButton({
 }
 
 const styles = StyleSheet.create({
-  // `gap` spaces the glyphs from each other; a minimal right inset keeps the
-  // cluster off the screen edge without pushing the trailing icon inward.
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingRight: Spacing.half },
+  // No gap: the 48pt targets already stand the glyphs 24 apart, Material's own toolbar spacing. A
+  // minimal right inset keeps the cluster off the screen edge without pushing the trailing icon inward.
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.half },
   button: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   text: { paddingHorizontal: Spacing.one },
 });

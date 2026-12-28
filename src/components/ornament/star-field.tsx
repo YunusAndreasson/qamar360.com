@@ -26,8 +26,8 @@ import type { ReactNode } from 'react';
  *
  * `onStage` is whether this sky is the one being looked at. Off stage every layer swaps its
  * animated style for a still one, which detaches it from the shared clocks: the values go on
- * turning for whichever sky *is* on stage, but a backgrounded app and the two tabs you are not
- * looking at stop writing view properties every frame. The frozen values are the ones the eye
+ * turning for whichever sky *is* on stage, but a backgrounded app and the sky under an open
+ * screen stop writing view properties every frame. The frozen values are the ones the eye
  * would not catch anyway — a centred field at the twinkle's midpoint — and the swap only ever
  * happens off-screen.
  *
@@ -168,7 +168,7 @@ const TWINKLE_PARKED = { opacity: 1 - 0.5 * (1 - Twinkle.floor) };
 /** One breathing layer — the month-summary "breath" idiom on the layer's whole opacity, easing
  *  between full and {@link Twinkle.floor} so its stars soften but never wink out — carried inside
  *  its {@link ParallaxLayer} so it also drifts with the phone at its own depth. The clock itself
- *  is shared app-wide ({@link useTwinkleBreath}); this layer only claims it while it has stars,
+ *  is shared app-wide ({@link useTwinkleBreath}); this layer only claims it while its stars are on stage,
  *  so a daylight sky that has pruned every breathing tier leaves nothing running behind it. */
 function TwinkleLayer({
   stars,
@@ -181,7 +181,7 @@ function TwinkleLayer({
   onStage,
 }: LayerProps & { clock: number; tilt: SkyTilt; depth: number; onStage: boolean }) {
   const empty = stars.length === 0;
-  const breath = useTwinkleBreath(clock, !empty);
+  const breath = useTwinkleBreath(clock, onStage && !empty);
   const twinkle = useAnimatedStyle(() => ({ opacity: 1 - breath.get() * (1 - Twinkle.floor) }));
 
   if (empty) return null;

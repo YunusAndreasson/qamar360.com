@@ -1,22 +1,23 @@
 import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppButton } from '@/components/app-button';
 import { AppIcon } from '@/components/app-icon';
 import { FieldLabel } from '@/components/field-label';
 import { FormField } from '@/components/form-field';
-import { formHeaderActions } from '@/components/form-header-actions';
+import { FormHeaderActions } from '@/components/form-header-actions';
 import { FormScreen } from '@/components/form-screen';
 import { Segmented } from '@/components/segmented';
 import { SelectablePill } from '@/components/selectable-pill';
 import { ThemedText } from '@/components/themed-text';
 import { WeekdayPicker } from '@/components/weekday-picker';
-import { Pressed, Radius, Spacing } from '@/constants/theme';
+import { Pressed, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import type { Habit, HabitCreate, HabitPatch } from '@/hooks/use-habits';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructive } from '@/lib/alerts';
 import { DAILY_SCHEDULE, type HijriSchedule } from '@/lib/dates';
+import { monthDayWidth } from '@/lib/form-grid';
 import { haptics } from '@/lib/haptics';
 import { isDuplicateName } from '@/lib/names';
 
@@ -83,6 +84,9 @@ export function HabitEditorForm({
   onDelete,
 }: Props) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const [gridWidth, setGridWidth] = useState<number>();
+  const dayWidth = monthDayWidth(gridWidth ?? width - Spacing.four * 2);
   const isNew = !habit;
 
   const initialHijri = habit?.hijri_schedule ?? null;
@@ -212,17 +216,18 @@ export function HabitEditorForm({
   };
 
   return (
-    <FormScreen>
+    // The count target is typed on a number pad, which on iOS has no key to put itself away.
+    <FormScreen toolbar={goalMode === 'count'}>
       <Stack.Screen
         options={{
           // "Act" inside a stack — one deed of a sequence, the word every other surface uses for it
           // (the card rows, the options sheet, Discover) — and "habit" when it stands on its own,
           // matching the "+" menu's card. Sentence case, like every other title in this stack.
           title: `${isNew ? 'New' : 'Edit'} ${noun}`,
-          // A new one is created, an existing one saved — the verb every editor uses for each.
-          ...formHeaderActions({ onCancel: onClose, onSave: save, canSave, saveLabel: isNew ? 'Create' : 'Save' }),
         }}
       />
+      {/* A new one is created, an existing one saved — the verb every editor uses for each. */}
+      <FormHeaderActions onCancel={onClose} onSave={save} canSave={canSave} saveLabel={isNew ? 'Create' : 'Save'} />
 
       {/* Name */}
       <FormField
@@ -242,7 +247,7 @@ export function HabitEditorForm({
 
       {/* Target — a single daily act, or counting toward a numeric target (e.g. 5 pages). Not
           "Goal": a goal reads as a horizon over many days, and this is one day's amount. The
-          shared Segmented control, so this mode choice reads exactly like Settings'. */}
+          shared Segmented control, like the Repeat below. */}
       <FieldLabel>Target</FieldLabel>
       <Segmented
         options={[
@@ -312,7 +317,7 @@ export function HabitEditorForm({
             accessibilityLabel="White Days, 13 to 15"
             style={styles.occasionPill}
           />
-          <View style={styles.monthDayGrid}>
+          <View style={styles.monthDayGrid} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
             {Array.from({ length: 30 }, (_, i) => i + 1).map((d) => (
               <SelectablePill
                 key={d}
@@ -323,9 +328,7 @@ export function HabitEditorForm({
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: monthDays.has(d) }}
                 accessibilityLabel={`Day ${d}`}
-                // 40×36 cell → ≥44pt effective target; the grid's 8pt gaps absorb the ±2/±4.
-                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
-                style={styles.monthDay}
+                style={[styles.monthDay, { width: dayWidth }]}
               />
             ))}
           </View>
@@ -400,10 +403,10 @@ const styles = StyleSheet.create({
   targetInput: { textAlign: 'center' },
   unitBox: { flex: 1 },
   subLabel: { marginTop: Spacing.three },
-  monthDayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
-  monthDay: { width: 40, height: 36, paddingHorizontal: 0, paddingVertical: 0 },
+  monthDayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginTop: Spacing.two },
+  monthDay: { height: TouchTarget, paddingHorizontal: 0, paddingVertical: 0 },
   occasions: { marginTop: Spacing.one },
-  occasionPill: { alignSelf: 'flex-start', minHeight: 44, marginTop: Spacing.two },
+  occasionPill: { alignSelf: 'flex-start', minHeight: TouchTarget, marginTop: Spacing.two },
   stackRow: {
     flexDirection: 'row',
     alignItems: 'center',

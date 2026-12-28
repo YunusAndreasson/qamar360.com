@@ -8,14 +8,7 @@
   "project": [
     "src/**/*.{ts,tsx}"
   ],
-  "ignore": [
-    "src/lib/database.types.ts",
-    "web/**"
-  ],
+  "ignore": ["src/lib/database.types.ts"],
   "ignoreBinaries": ["magick", "rsvg-convert"],
-  "ignoreDependencies": [
-    "@expo/agent-cli",
-    "@jest/globals",
-    "@typescript-eslint/parser"
-  ]
+  "ignoreDependencies": ["@expo/agent-cli"]
 }

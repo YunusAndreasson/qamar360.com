@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type Te
 
 import { FieldLabel } from '@/components/field-label';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { Ref } from 'react';
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     // NO `lineHeight`: an explicit lineHeight on an iOS TextInput clips the glyph box — the tops of
     // ascenders and the app's Arabic diacritics (ā ḥ ṣ ʿ) get cut off. Let the font set its own,
     // and let the vertical padding (not a fixed height) size the field so nothing is clipped.
-    fontSize: 18,
+    ...Typography.input,
     borderRadius: Radius.control,
     borderWidth: 1,
     paddingHorizontal: Spacing.three,

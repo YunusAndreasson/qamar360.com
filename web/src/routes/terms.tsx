@@ -24,7 +24,7 @@ function Terms() {
       <p>
         Use an email address you can receive mail at, and keep your password to yourself. You are
         responsible for what happens under your account. You can delete it at any time from{' '}
-        <Menu>Settings &rsaquo; Delete account</Menu>.
+        <Menu>Settings &rsaquo; Account &rsaquo; Delete account</Menu>.
       </p>
 
       <h2>What you record is yours</h2>

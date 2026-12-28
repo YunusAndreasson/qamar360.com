@@ -14,7 +14,7 @@ import { StackCompleteFlash } from '@/components/stack-complete-flash';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Collapse } from '@/constants/motion';
-import { Disabled, Face, RowLeadingSlot, Spacing, UnitRow, UnitRowText } from '@/constants/theme';
+import { Disabled, RowLeadingSlot, Spacing, UnitRow, UnitRowText } from '@/constants/theme';
 import type { Habit, HabitStack } from '@/hooks/use-habits';
 import { useTheme } from '@/hooks/use-theme';
 import { creditFor, isStackComplete } from '@/lib/progress';
@@ -242,7 +242,7 @@ function StackCardBase({
               )}
             </View>
             <View style={styles.titleBlock}>
-              <ThemedText type="rowTitle" style={[styles.title, stackComplete && { color: theme.textSecondary }]}>
+              <ThemedText type="rowHeading" themeColor={stackComplete ? 'textCompleted' : 'text'}>
                 {stack.name}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
@@ -362,15 +362,8 @@ const styles = StyleSheet.create({
   // Leading mark slot — fixed width in every state: the card's height never changes with its
   // mark, so the drag grid's measured frames stay valid.
   leading: RowLeadingSlot,
-  // Sized to the act rows (rowTitle, 17pt) so the stack's own name never reads smaller than the
-  // acts it holds; the semibold weight + leading mark set it apart as the header.
-  // Semibold via the FACE, never fontWeight: a weight override beside rowTitle's registered
-  // family would silently fall back to Roboto on Android (the theme.ts fake-bold gotcha).
-  // flex 1 — with three siblings competing for the row, the title is the one that gives way.
-  // The shared text column (Spacing.three, not two), so the title lands in the same column as the
-  // act names below.
+  // Keep the title and summary in the same column as the act names below.
   titleBlock: UnitRowText,
-  title: { fontFamily: Face.bodySemiBold },
   // Radius.card curves through the last 14dp of the card, so a flush final row would put its
   // descenders and its trailing "· 8 cups" meta inside the corner arc, and its press highlight
   // would end on the card's own curve rather than reading as a row. Inside the measured node, so

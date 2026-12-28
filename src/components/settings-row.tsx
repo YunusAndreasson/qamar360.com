@@ -1,14 +1,20 @@
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { AppSwitch } from '@/components/app-switch';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
-import { Disabled, Spacing } from '@/constants/theme';
+import { ListPressDelay } from '@/constants/motion';
+import { Disabled, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import type { ReactNode } from 'react';
 
 type Props = {
   /** Leading glyph (semantic name from the icon registry). */
   icon?: IconName;
+  /** A leading mark drawn in the glyph's place: the account row's photo. */
+  leading?: ReactNode;
   label: string;
   /** Secondary line under the label. */
   sublabel?: string;
@@ -16,6 +22,11 @@ type Props = {
   value?: string;
   /** Show a chevron — for rows that navigate to another screen. */
   showChevron?: boolean;
+  /** The row opens a menu of the values it can hold ({@link SettingsMenuRow}): up-and-down arrows
+   *  in place of the chevron, which would promise a screen. */
+  menu?: boolean;
+  /** Spoken instead of the row's own words, when they don't say what the row is. */
+  accessibilityLabel?: string;
   onPress?: () => void;
   /** Tint the icon + label with the danger color (destructive actions). */
   destructive?: boolean;
@@ -42,10 +53,13 @@ type Props = {
  */
 export function SettingsRow({
   icon,
+  leading,
   label,
   sublabel,
   value,
   showChevron,
+  menu,
+  accessibilityLabel,
   onPress,
   destructive,
   busy,
@@ -56,59 +70,66 @@ export function SettingsRow({
   const labelColor = destructive ? theme.danger : theme.text;
   const iconColor = destructive ? theme.danger : theme.textSecondary;
 
+  // Everything the row says, spoken as one ("Hijri date, one day earlier") rather than left to be
+  // discovered as a second element.
+  const spoken = accessibilityLabel ?? [label, sublabel, value].filter(Boolean).join(', ');
+
   const content = (
     <>
+      {leading}
       {icon ? <AppIcon name={icon} color={iconColor} /> : null}
       <View style={styles.labels}>
-        <ThemedText type="rowTitle" style={{ color: labelColor }} numberOfLines={switchValue !== undefined ? 2 : 1}>
+        <ThemedText type="rowTitle" style={{ color: labelColor }}>
           {label}
         </ThemedText>
         {sublabel ? (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          <ThemedText type="small" themeColor="textSecondary">
             {sublabel}
           </ThemedText>
         ) : null}
       </View>
       {switchValue !== undefined ? (
-        // No app haptic here: a `Switch` is a native control and the OS already vibrates for it
+        // No app haptic here: a switch is a native control and the OS already vibrates for it
         // (see the haptics vocabulary).
-        <Switch
-          value={switchValue}
-          onValueChange={onSwitchChange}
-          trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
-          ios_backgroundColor={theme.backgroundSelected}
-          accessibilityLabel={label}
-        />
+        <AppSwitch value={switchValue} onValueChange={(next) => onSwitchChange?.(next)} label={label} />
       ) : busy ? (
         <ActivityIndicator color={iconColor} />
-      ) : value || showChevron ? (
+      ) : value || showChevron || menu ? (
         // A row that opens something keeps its chevron even when it states a value — the iOS
         // Settings idiom ("Hijri date  As calculated  ›"). The value used to win outright, so the
         // two rows that both state and open looked like read-outs nobody could tap. One group that
         // never shrinks, so the label beside it is what gives way.
         <View style={styles.trailing}>
           {value ? (
-            <ThemedText type="small" themeColor="textSecondary">
+            <ThemedText type="small" themeColor="textSecondary" style={styles.value}>
               {value}
             </ThemedText>
           ) : null}
           {showChevron ? <AppIcon name="chevronRight" size={16} color={theme.textSecondary} /> : null}
+          {menu ? <AppIcon name="unfoldMore" size={16} color={theme.textSecondary} /> : null}
         </View>
       ) : null}
     </>
   );
 
-  if (!onPress || switchValue !== undefined) return <View style={styles.row}>{content}</View>;
+  if (!onPress || switchValue !== undefined) {
+    // On iOS a menu row's press belongs to the menu around it, so the row has to say what it is.
+    const button = menu ? ({ accessible: true, accessibilityRole: 'button', accessibilityLabel: spoken } as const) : null;
+    return (
+      <View {...button} style={styles.row}>
+        {content}
+      </View>
+    );
+  }
 
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={ListPressDelay}
       disabled={busy}
       android_ripple={{ color: theme.backgroundSelected }}
       accessibilityRole="button"
-      // The trailing value is part of what the row says ("Hijri date, one day earlier"), so it is
-      // spoken with the label rather than left to be discovered as a second element.
-      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityLabel={spoken}
       accessibilityState={{ disabled: !!busy, busy: !!busy }}
       // A background highlight, not a dim: the press every other list row in the app gives
       // (`SheetRow`, the day's rows), and the one the platform's own grouped lists use.
@@ -119,18 +140,17 @@ export function SettingsRow({
 }
 
 const styles = StyleSheet.create({
-  // The iOS-standard grouped-list row: 44pt (the platform's row height + minimum tap target), with
-  // tight vertical padding so a single-line row sits at 44 and a two-line (sublabel) row grows just
-  // enough — closer to a native Settings list than the app's old roomier 48/62 rows.
+  // Single-line rows use the platform minimum. Longer labels and values grow in place.
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
-    paddingVertical: Spacing.one,
+    minHeight: TouchTarget,
+    paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    gap: Spacing.three,
+    gap: Spacing.medium,
   },
   labels: { flex: 1, gap: Spacing.half },
-  trailing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexShrink: 0 },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, maxWidth: '50%' },
+  value: { flexShrink: 1, textAlign: 'right' },
   faded: { opacity: Disabled },
 });

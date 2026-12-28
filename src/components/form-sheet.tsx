@@ -7,6 +7,7 @@ import { SeparatedRows } from '@/components/separated-rows';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import type { IconName } from '@/constants/icons';
+import { ListPressDelay } from '@/constants/motion';
 import { Pressed, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -24,7 +25,7 @@ import type { ReactNode } from 'react';
  * has to be added by hand or the last row sits under the home indicator. Android's own
  * `BottomSheetDialog` already avoids the bottom inset itself (see react-native-screens'
  * `BottomSheetWindowInsetListenerChain`) — adding it again here double-counted it, leaving a
- * dead gap between the sheet and the tab bar below it.
+ * dead gap under the last row.
  */
 export function FormSheet({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -79,6 +80,7 @@ function SheetRow({
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={ListPressDelay}
       android_ripple={{ color: theme.backgroundSelected }}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -145,7 +147,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: Spacing.medium,
     minHeight: 48, // Android's Material minimum tap target (also clears iOS's 44pt)
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,

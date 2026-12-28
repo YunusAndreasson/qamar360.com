@@ -34,8 +34,8 @@ const SkyContext = createContext<SkyEngine | null>(null);
 /**
  * The one night sky, for the whole app.
  *
- * Every screen that paints a sky used to run its own copy of this machinery, and under
- * `NativeTabs` all three tabs are mounted eagerly and never unmount — so the app opened three
+ * Every screen that paints a sky used to run its own copy of this machinery, and with three of them
+ * mounted at once the app opened three
  * gravity sensors and nine perpetual twinkle loops and kept them all running for its entire
  * lifetime, to show one sky at a time. Worse, each `useAnimatedSensor` allocates its own
  * `CMMotionManager` and starts device-motion updates onto the main queue, which Apple explicitly
@@ -148,7 +148,7 @@ function GravityDrive({ shiftX, shiftY }: SkyTilt) {
       const dy = Math.min(1, Math.max(-1, (ny - baseY.get()) / Parallax.range));
       // Only re-issue a spring once the target has moved somewhere a pixel could follow. A 700 ms
       // spring restarted every sample never converges, and an animation that never converges keeps
-      // the frame loop — and everything it drives, up to and including the blur behind the tab bar
+      // the frame loop — and everything it drives, up to and including the glass in the header
       // — alive for as long as the app is open, on a phone lying still on a table. Below the
       // deadzone the spring already in flight is left alone to land and stop. The baseline keeps
       // easing underneath either way, so the drift measured against the last committed target

@@ -8,8 +8,8 @@ import {
   Shader,
   Skia,
   useImage,
+  type SkImage,
   vec,
-  type AnimatedProp,
 } from '@shopify/react-native-skia';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -21,7 +21,7 @@ import { sunDirection } from '@/lib/moon';
  * `scripts/gen-moon-texture.mjs`: its surface brightness in red, and in green and blue how its
  * craters and mountains tilt the ground (see the script).
  */
-const NEAR_SIDE = require('../../assets/images/moon/near-side.png');
+export const NEAR_SIDE = require('../../assets/images/moon/near-side.png');
 
 /** The relief channels hold a tilt of ±this; mirrors `RELIEF_RANGE` in the bake. */
 const RELIEF_RANGE = 0.5;
@@ -146,9 +146,6 @@ type MoonBodyProps = {
   night: string;
   /** Glow into the sky round the lit limb. Needs room past the disc, so not on a moon-sized canvas. */
   aura?: boolean;
-  /** A slow luminance dip for a moon that breathes. It dims the sunlight, never the backing, so
-   *  the moon stays an opaque object while it does. */
-  glow?: AnimatedProp<number>;
 };
 
 /**
@@ -163,7 +160,14 @@ type MoonBodyProps = {
  * or alone ({@link LargeMoon}). Until the texture has decoded (a frame or two), only the backing
  * disc is drawn.
  */
-export function MoonBody({
+export function MoonBody(props: MoonBodyProps) {
+  const surface = useImage(NEAR_SIDE);
+  return <MoonSurface {...props} surface={surface} />;
+}
+
+// Offscreen widget rendering supplies an already decoded texture. It cannot wait for useImage.
+export function MoonSurface({
+  surface,
   cx,
   cy,
   size,
@@ -173,9 +177,7 @@ export function MoonBody({
   light,
   night,
   aura = false,
-  glow = 1,
-}: MoonBodyProps) {
-  const surface = useImage(NEAR_SIDE);
+}: MoonBodyProps & { surface: SkImage | null }) {
   const r = size / 2;
   const uniforms = {
     center: vec(cx, cy),
@@ -207,7 +209,7 @@ export function MoonBody({
       ) : null}
       <Circle cx={cx} cy={cy} r={r} color={night} />
       {surface ? (
-        <Circle cx={cx} cy={cy} r={r} opacity={glow}>
+        <Circle cx={cx} cy={cy} r={r}>
           <Shader source={MOON_SHADER} uniforms={uniforms}>
             {texture}
           </Shader>

@@ -3,7 +3,7 @@ import { AccessibilityInfo, Platform, StyleSheet, type StyleProp, type ViewStyle
 
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** How long a transient error lingers before it auto-dismisses. */
@@ -54,6 +54,8 @@ export function ErrorBanner({ message, onDismiss, style }: Props) {
 
 const styles = StyleSheet.create({
   banner: {
+    minHeight: TouchTarget,
+    justifyContent: 'center',
     marginBottom: Spacing.two,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,

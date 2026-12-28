@@ -30,10 +30,10 @@ type ProgressData = {
 };
 
 /**
- * Read-only view of the user's whole habit history. Independent of `HabitsProvider` (which lives
- * only on the Habits tab and loads today alone): this pulls every completion on record — "This
+ * Read-only view of the user's whole habit history. Independent of `HabitsProvider` (which loads
+ * today alone): this pulls every completion on record — "This
  * life" is measured in Hijri years, so a window would cut the record off — and refetches whenever
- * the Progress tab regains focus, so ticks made elsewhere show up on return.
+ * the screen regains focus, so ticks made elsewhere show up on return.
  */
 export function useProgress(): ProgressData {
   const { user } = useAuth();
@@ -44,7 +44,7 @@ export function useProgress(): ProgressData {
     `${userId}`,
     fetchProgressWindow,
     { habits: [], completions: [] },
-    'Could not load your progress. Pull down to try again.',
+    'Could not update your progress. Check your connection.',
   );
   const { habits, completions } = data;
 

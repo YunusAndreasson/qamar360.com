@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { rateOf, replaceDay, rowsForDay } from '@/lib/day-record';
+import { buildDayRecord, rateOf, replaceDay, rowsForDay } from '@/lib/day-record';
 import { tallyDays, type CompletionRow, type ProgressHabit } from '@/lib/progress';
 
 const DAY = '2026-10-20';
@@ -47,11 +47,17 @@ describe('replaceDay', () => {
       { habit_id: 'a', completed_at: '2026-10-19', status: 'done', count: null },
       { habit_id: 'a', completed_at: DAY, status: 'done', count: null },
     ];
-    const after = replaceDay(before, DAY, [{ habit_id: 'b', completed_at: DAY, status: 'done', count: null }]);
-    expect(after).toEqual([
-      { habit_id: 'a', completed_at: '2026-10-19', status: 'done', count: null },
-      { habit_id: 'b', completed_at: DAY, status: 'done', count: null },
-    ]);
+    const from = '2026-10-19';
+    const habits = [daily('a'), daily('b', 5)];
+    const original = buildDayRecord({ habits, from, today: DAY, hijriOffset: 0 }, before);
+    const updated: CompletionRow[] = [{ habit_id: 'b', completed_at: DAY, status: 'partial', count: 2 }];
+    const after = replaceDay(original, DAY, updated);
+    expect(after.byDay.get(from)).toBe(original.byDay.get(from));
+    expect(after.tallies.get(from)).toBe(original.tallies.get(from));
+    expect(after.tallies).toEqual(tallyDays(habits, [before[0]!, ...updated], from, DAY));
+    expect(original.tallies.get(DAY)?.done).toBe(1);
+    expect(replaceDay(after, DAY, []).tallies.get(DAY)?.done).toBe(0);
+    expect(replaceDay(after, '2026-10-21', [])).toBe(after);
   });
 });
 

@@ -25,12 +25,12 @@ export function useAppForeground(): boolean {
  * The app's ambient animations — the sky's tilt drift and star twinkle, the Progress moon's breath
  * — have no end condition, and Reanimated has no notion of visibility: an animation on a screen
  * that has been scrolled off, switched away from, or backgrounded goes on evaluating and writing
- * view properties every frame. Under `NativeTabs` every tab is mounted eagerly and never
- * unmounts, so without this gate the app pays for three skies' worth of per-frame work from
- * launch while only ever showing one. Gate every never-ending animation on it.
+ * view properties every frame. The day stays mounted under everything opened over it, so without
+ * this gate the app pays for every sky in the pile while only ever showing the top one. Gate every
+ * never-ending animation on it.
  *
  * Starts `false` and is raised by the first focus, because a screen that has never been focused
- * never runs `useFocusEffect` at all — the eagerly-mounted tabs you have not visited.
+ * (one mounted beneath a link's target, say) never runs `useFocusEffect` at all.
  */
 export function useOnStage(): boolean {
   const foreground = useAppForeground();

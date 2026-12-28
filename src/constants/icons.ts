@@ -5,8 +5,7 @@ import type { SFSymbol } from 'expo-symbols';
 
 /**
  * A glyph named once, resolved per platform — an SF Symbol on iOS, a Material Symbol on Android —
- * so every icon is native to the OS it renders on, and in the same family as the tab bar and nav
- * headers. Render one through {@link AppIcon} (in-content) or {@link HeaderIconButton} (nav bars).
+ * so every icon is native to the OS it renders on, and in the same family as the nav headers. Render one through {@link AppIcon} (in-content) or {@link HeaderIconButton} (nav bars).
  *
  * Both names are checked at compile time: every `sf` against the SF Symbols catalog, and every `md`
  * against the generated glyph map (`material-glyphs.ts`, from expo-symbols' own Material Symbols
@@ -14,7 +13,7 @@ import type { SFSymbol } from 'expo-symbols';
  * not have yet means `npm run gen:glyphs`.
  *
  * Android used to draw from the classic Material Icons font, with a few Community icons for the
- * sun's positions, while the SDK 58 tab bar drew Material Symbols: two families on one screen.
+ * sun's positions, beside system chrome in Material Symbols: two families on one screen.
  * Material Symbols has no separate sunrise and sunset glyphs, so a few moments share one across
  * groups (morning ↔ Fajr, evening ↔ Maghrib) — the same twinning iOS already does for midday ↔
  * Dhuhr and evening ↔ Maghrib, since they name the same solar moment.
@@ -24,6 +23,8 @@ export type IconGlyph = { sf: SFSymbol; md: MaterialGlyphName };
 /** The app's full icon set, by semantic name. Add new icons here, never inline a raw glyph name. */
 export const Icons = {
   // ── Navigation / chrome ────────────────────────────────────────────────
+  settings: { sf: 'gearshape', md: 'settings' },
+  widgets: { sf: 'square.grid.2x2', md: 'widgets' },
   close: { sf: 'xmark', md: 'close' },
   add: { sf: 'plus', md: 'add' },
   check: { sf: 'checkmark', md: 'check' },
@@ -31,6 +32,8 @@ export const Icons = {
   chevronRight: { sf: 'chevron.right', md: 'chevron_right' },
   expandMore: { sf: 'chevron.down', md: 'expand_more' },
   expandLess: { sf: 'chevron.up', md: 'expand_less' },
+  // A row that opens a menu of the values it can hold, where a chevron would promise a screen.
+  unfoldMore: { sf: 'chevron.up.chevron.down', md: 'unfold_more' },
   ellipsis: { sf: 'ellipsis', md: 'more_horiz' },
   // ── Stacks / links ─────────────────────────────────────────────────────
   link: { sf: 'link', md: 'link' },
@@ -94,6 +97,7 @@ export const Icons = {
   // "More about what you're looking at" — distinct from `help`, which offers assistance. The
   // Progress hero wears this to say the orbit can be read, and that a reading is available.
   info: { sf: 'info.circle', md: 'info' },
+  star: { sf: 'star', md: 'star' },
   reset: { sf: 'arrow.counterclockwise', md: 'restart_alt' },
   calendar: { sf: 'calendar', md: 'calendar_today' },
   // The account photo — a picture, not a camera: the app opens the library, it never takes a shot.

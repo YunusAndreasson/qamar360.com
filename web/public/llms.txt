@@ -1,0 +1,14 @@
+# Qamar360
+
+> Qamar360 is a Sunnah habit tracker. Users choose small acts to practise alongside daily prayers and review their progress over a Hijri month.
+
+## App and support
+
+- [How Qamar360 works](https://qamar360.com/): Prayer-linked habits, monthly progress, reminders and current app availability.
+- [Support and frequently asked questions](https://qamar360.com/support): Help with the app and how to contact its maker.
+- [Privacy](https://qamar360.com/privacy): Stored information, data handling and deletion.
+- [Terms](https://qamar360.com/terms): Terms of use.
+
+## Optional
+
+- [Sitemap](https://qamar360.com/sitemap.xml)

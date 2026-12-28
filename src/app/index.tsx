@@ -1,4 +1,5 @@
-import { Redirect } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 
 import { useAuth } from '@/hooks/use-auth';
 
@@ -8,6 +9,17 @@ import { useAuth } from '@/hooks/use-auth';
 // groups themselves protected.
 export default function Index() {
   const { session, initialized } = useAuth();
-  if (!initialized) return null;
-  return <Redirect href={session ? '/habits' : '/sign-in'} />;
+  const router = useRouter();
+  const href = session ? '/habits' : '/sign-in';
+
+  // Also the landing when a sign-in or sign-out flips those guards, and then this screen
+  // mounts in the same commit that changes the navigator. `<Redirect>` navigates from that
+  // commit and the move is dropped, leaving a blank screen; one tick later it lands.
+  useEffect(() => {
+    if (!initialized) return;
+    const timer = setTimeout(() => router.replace(href), 0);
+    return () => clearTimeout(timer);
+  }, [initialized, href, router]);
+
+  return null;
 }

@@ -142,8 +142,7 @@ function applySideEffects(key: PreferenceKey): void {
   if (key === 'hijriOffset') setHijriOffset(read('hijriOffset'));
   // The appearance is handed to the OS too, not only to the app's own colours. The JS theme has
   // always followed the in-app choice (`useEffectiveScheme`), but everything the system draws —
-  // alerts, the keyboard, native menus and pickers, and on iOS 26 the tab bar itself, whose
-  // `blurEffect` the system now ignores — followed the phone's setting instead, so "Dark" on a
+  // alerts, the keyboard, native menus and pickers, and on iOS 26 the glass in the header — followed the phone's setting instead, so "Dark" on a
   // light phone put light chrome over a dark app. `setColorScheme` overrides the window's style
   // (iOS) and the night mode (Android; MainActivity handles `uiMode`, so nothing restarts), and
   // `useColorScheme` then reports the same answer the preference gives.

@@ -74,8 +74,8 @@ export function GeometricBackdrop({ variant }: { variant: Variant }) {
  * phone's tilt ({@link useSkyTilt}), each layer at its own depth so the sky reads dimensional,
  * not flat.
  *
- * Under `NativeTabs` all three tabs are mounted eagerly and never unmount, so three of these
- * exist for the whole life of the app while at most one is ever visible. The moving parts are
+ * The day's sky stays mounted for the whole life of the app, under whatever is open over it, and
+ * most of what opens brings a sky of its own: several can exist while one is visible. The moving parts are
  * therefore shared (one gravity sensor, one set of twinkle clocks — see `use-sky.tsx`) and every
  * animated layer here is gated on {@link useOnStage}: off stage, or with the app out of the
  * foreground, this sky stops writing to its views entirely and simply hangs there, still — as
@@ -90,12 +90,12 @@ function ScreenSky() {
   const tilt = useSkyTilt();
   const onStage = useOnStage();
   // Parked off stage. Every animated layer below already takes `onStage`, but the CLOCK that
-  // feeds them did not: it ticked in every eagerly-mounted tab at once, and each tick recomputed
+  // feeds them did not: it ticked in every mounted sky at once, and each tick recomputed
   // `stars` and re-rendered the whole field behind skies nobody was looking at.
   const now = useMinuteTick(onStage);
 
-  // The phase is derived from the tick's day, NOT frozen at mount: this sky lives inside the
-  // eager-mounted tabs and can stay mounted for days — a mount-time snapshot would keep painting
+  // The phase is derived from the tick's day, NOT frozen at mount: the day's sky never unmounts
+  // and can stay up for days — a mount-time snapshot would keep painting
   // a stale Hijri day's bloom and washout after midnight while the stars beside it move on.
   const dayISO = todayLocalISO(now);
   const illumination = useMemo(() => {
@@ -111,15 +111,6 @@ function ScreenSky() {
   // minute as the sky turns; the designed field is the graceful fallback if location or the
   // astronomy ever throws, so the backdrop never breaks.
   const { lat, lon } = deviceLocation();
-  const stars = useMemo(() => {
-    try {
-      const moon = moonHorizontal(now, lat, lon);
-      return realSkyField({ lat, lon, date: now, moon });
-    } catch {
-      return starField();
-    }
-  }, [now, lat, lon]);
-
   // The real sun over the same observer, on the same minute clock. If the astronomy ever
   // throws, the sky fails into full night — the backdrop's familiar look, never a blank.
   let sun: { alt: number; az: number };
@@ -129,10 +120,23 @@ function ScreenSky() {
     sun = { alt: -18, az: 180 };
   }
 
+  // The bright tier is the last to disappear. In full daylight the light theme needs
+  // neither a moon position nor a projected star field. Dark mode retains its daylight floor.
+  const showStars = scheme === 'dark' || starVisibility('bright', sun.alt, 'literal') > 0;
+  const stars = useMemo(() => {
+    if (!showStars) return null;
+    try {
+      const moon = moonHorizontal(now, lat, lon);
+      return realSkyField({ lat, lon, date: now, moon });
+    } catch {
+      return starField();
+    }
+  }, [now, lat, lon, showStars]);
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <OverheadGlow illumination={illumination} sunAlt={sun.alt} tilt={tilt} onStage={onStage} />
-      <StarField stars={stars} illumination={illumination} sunAlt={sun.alt} tilt={tilt} onStage={onStage} />
+      {stars ? <StarField stars={stars} illumination={illumination} sunAlt={sun.alt} tilt={tilt} onStage={onStage} /> : null}
       <CornerBloom illumination={illumination} dim={dim} tilt={tilt} onStage={onStage} />
       {/* A meteor nobody can see is a timer and an animation for nothing — the streak only ever
           reads on the sky you are actually looking at. */}
@@ -371,7 +375,7 @@ function ScreenVignette() {
  * eye reads as depth, so the page ends in atmosphere instead of on a flat fill.
  *
  * Two passes, because the only sky a full screen actually leaves visible is a narrow strip — the
- * content margins and the exhale above the tab bar:
+ * content margins and the exhale under the last card:
  *
  *  - a full-width vertical ramp, so the lift reaches those very edges (a lone bottom-centred
  *    dome decays to ~1% of its peak by the screen sides — invisible exactly where it is needed);
@@ -398,12 +402,6 @@ function ScreenVignette() {
 const HORIZON_BAND_OPACITY = 0.08;
 const HORIZON_DOME_OPACITY = 0.07;
 
-/** Where the tab bar's opaque edge cuts the sky off, as a fraction of screen height — the last
- *  line of sky the eye actually reads, so the lift is shaped to arrive there rather than at the
- *  literal bottom. Approximate by design: it only weights a gradient stop, so a few points of
- *  drift across devices costs nothing. */
-const TAB_BAR_EDGE = '0.89';
-
 function HorizonGlow({ sunAlt }: { sunAlt: number }) {
   const scheme = useEffectiveScheme();
   const uid = useId();
@@ -418,15 +416,12 @@ function HorizonGlow({ sunAlt }: { sunAlt: number }) {
   return (
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
       <Defs>
-        {/* Nothing above the 40% line — the sky up there belongs to the stars — then a ramp
-            weighted so ~90% of the lift is reached by {@link TAB_BAR_EDGE}: the bottom tenth of
-            the screen is behind an opaque tab bar, and a ramp that saved its climb for the true
-            edge would spend it where nobody can see it, leaving the visible strip flat. */}
+        {/* Nothing above the 40% line — the sky up there belongs to the stars — then a ramp that
+            climbs all the way to the screen's own edge. */}
         <LinearGradient id={bandId} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0.4" stopColor={GLOW_COLOR} stopOpacity="0" />
           <Stop offset="0.68" stopColor={GLOW_COLOR} stopOpacity={band * 0.22} />
           <Stop offset="0.82" stopColor={GLOW_COLOR} stopOpacity={band * 0.55} />
-          <Stop offset={TAB_BAR_EDGE} stopColor={GLOW_COLOR} stopOpacity={band * 0.9} />
           <Stop offset="1" stopColor={GLOW_COLOR} stopOpacity={band} />
         </LinearGradient>
         {/* Stretched by the square→screen aspect into a wide, shallow dome on the bottom edge —

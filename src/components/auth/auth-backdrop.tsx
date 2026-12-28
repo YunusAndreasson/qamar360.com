@@ -12,7 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
  * (buttons, fields) need no on-photo restyling of their own — only the fixed wordmark above
  * this, which sits directly on the photo, needs that treatment (see sign-in.tsx).
  */
-export function AuthBackdrop() {
+export function AuthBackdrop({ form = false }: { form?: boolean }) {
   const theme = useTheme();
   const uid = useId();
   const id = `auth-backdrop-scrim-${uid}`;
@@ -26,10 +26,12 @@ export function AuthBackdrop() {
       />
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
         <Defs>
+          {/* The form and its messages climb far higher than the two buttons, so behind it the
+              photo recedes: small grey text is unreadable on the bare picture. */}
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={theme.background} stopOpacity="0" />
-            <Stop offset="0.46" stopColor={theme.background} stopOpacity="0" />
-            <Stop offset="0.64" stopColor={theme.background} stopOpacity="0.7" />
+            <Stop offset="0" stopColor={theme.background} stopOpacity={form ? 0.25 : 0} />
+            <Stop offset={form ? 0.22 : 0.46} stopColor={theme.background} stopOpacity={form ? 0.8 : 0} />
+            <Stop offset={form ? 0.4 : 0.64} stopColor={theme.background} stopOpacity={form ? 0.94 : 0.7} />
             <Stop offset="0.76" stopColor={theme.background} stopOpacity="1" />
             <Stop offset="1" stopColor={theme.background} stopOpacity="1" />
           </LinearGradient>

@@ -224,6 +224,14 @@ describe('displayDateISO', () => {
     expect(displayDateISO(localDate('2026-07-19', 0, 30), STOCKHOLM.lat, STOCKHOLM.lon)).toBe('2026-07-19');
   });
 
+  it('stays on today where the sun sets after midnight', () => {
+    // As in Reykjavik in June, whose clock runs ahead of its sun: here the sun sets around 00:20.
+    const [lat, lon] = [60, -15];
+    expect(displayDateISO(localDate('2027-06-20', 12, 0), lat, lon)).toBe('2027-06-20');
+    expect(displayDateISO(localDate('2027-06-20', 23, 50), lat, lon)).toBe('2027-06-20');
+    expect(displayDateISO(localDate('2027-06-21', 0, 30), lat, lon)).toBe('2027-06-21');
+  });
+
   it('never flips where no sunset exists (polar) — honest degradation', () => {
     expect(displayDateISO(localDate('2026-06-21', 20, 0), TROMSO.lat, TROMSO.lon)).toBe('2026-06-21');
   });
