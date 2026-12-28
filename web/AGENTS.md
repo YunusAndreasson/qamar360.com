@@ -42,9 +42,9 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   slow: a seeded blue-noise tile in three depths, moving with the scroll, a slow drift and a
   twinkle on the faint stars. It renders every frame only while easing, about 15 a second at rest,
   and one still frame under reduced motion. No second moon in it (the app's rule). Because it lies
-  under the content, no page or section may paint an opaque night background. - Motion: the opening arrives once, in CSS; after that things move only when
-  touched. The tokens (`--ease`, `--rise`, the `--t-*` paces) sit in `:root`; never
-  write a literal duration or curve.
+  under the content, no page or section may paint an opaque night background.
+- Motion: the opening arrives once, in CSS; after that things move only when
+  touched. The tokens (`--ease`, `--rise`, the `--t-*` paces) sit in `:root`.
 - `src/fonts/inter-4.1.1.woff2`: the text font (fingerprinted by Vite, so cached for good), Inter 4.1 variable (optical size + weight) cut by
   `scripts/subset-font.sh` to Latin, the transliteration letters (ā ī ū ḍ ḥ ṣ ṭ ẓ ʾ ʿ) and the
   OpenType features the CSS uses; preloaded from `__root.tsx`. A copy character outside that set
@@ -53,7 +53,7 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
 - `src/fonts/honorific.woff2`: the one Arabic sign the site sets, ﷺ after the Prophet's name, cut
   from Noto Sans Arabic by the same script. Its `@font-face` (`'Honorific'`, first in `--font`) has
   `unicode-range: U+FDFA`, so it is fetched only where the sign appears, sized a fifth over the text
-  with Inter's line metrics divided to match. Write `Prophet\u00a0ﷺ` so it never wraps alone.
+  with Inter's line metrics divided to match.
 - Icons, all from the app's `assets/logo/qamar-icon.svg` (a white Q on the night
   `#060910`): `favicon.svg` (tabs; drawn for a tab's pixel grid: stroke 112 for the app's 40,
   the ring's outer edge on whole pixels at 16/32/48 and a longer tail, so 16px reads as a Q and
@@ -153,8 +153,7 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
 
 ## Copy
 
-The app's copy rules apply (no em dash as a connector, objects don't want
-things, no templated phrases). Never uppercase "iPhone".
+The app's copy rules apply (objects don't want things, no templated phrases). Never uppercase "iPhone".
 
 ## Commands
 
