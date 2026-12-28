@@ -45,7 +45,12 @@ export function FormScreen({
         keyboardDismissMode="on-drag"
         style={[styles.container, { backgroundColor: theme.background }, style]}
         // By hand on both platforms: this scroll view doesn't opt in to iOS's automatic inset.
-        contentContainerStyle={[formContentStyle, { paddingBottom: insets.bottom + Spacing.five }, contentContainerStyle]}
+        contentContainerStyle={[
+          styles.content,
+          formContentStyle,
+          { paddingBottom: insets.bottom + Spacing.five },
+          contentContainerStyle,
+        ]}
         keyboardShouldPersistTaps="handled"
         {...props}>
         {/* Same lunar-sky backdrop every other screen carries, so the editors aren't the odd
@@ -60,4 +65,6 @@ export function FormScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  // The sky is as tall as the content: without this it ends in a hard edge under a short form.
+  content: { flexGrow: 1 },
 });
