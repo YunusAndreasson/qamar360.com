@@ -3,3 +3,6 @@ allowBuilds:
   # The site does not use Miniflare's optional image processing.
   sharp: false
   workerd: true
+
+# Skip releases younger than 3 days (in minutes).
+minimumReleaseAge: 4320
