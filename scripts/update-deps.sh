@@ -55,6 +55,9 @@ if [ "$LATEST" -eq 1 ]; then
   #                  `tsc --noEmit` itself passes on 7.0. scripts/check-deprecated-apis.mjs
   #                  and font-contract.test.ts use the API too
   #                  (@typescript/typescript6 has it, once lint can move).
+  # package.json also overrides css-select, css-what and domutils: react-native-svg
+  # still asks for css-select 5, which needs a vulnerable domutils. Drop the three
+  # when react-native-svg asks for css-select 7.
   # Keep React types and the Jest toolchain on the lines used by the SDK.
   npx --yes npm-check-updates --upgrade \
     --reject "$managed,expo,typescript,@types/react,jest,@types/jest,@jest/globals"

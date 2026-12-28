@@ -69,7 +69,10 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0"
   },
   "scripts": {
     "start": "expo start",
