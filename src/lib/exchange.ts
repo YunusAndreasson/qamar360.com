@@ -23,10 +23,11 @@
  * {@link stackHeaderContract} lives outside `StackCard`.
  */
 
+import type { Tables } from '@/lib/database.types';
 import type { LooseRowContract } from '@/lib/loose-row';
 
 /** The only field the discriminator needs — `Habit` satisfies it structurally. */
-export type Exchangeable = { instead_of: string | null };
+export type Exchangeable = Pick<Tables<'habits'>, 'instead_of'>;
 
 /**
  * Is this habit an exchange rather than an ordinary act? Empty counts as absent: a blank

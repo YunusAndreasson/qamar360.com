@@ -55,7 +55,7 @@ const fonts = new Map(
 );
 
 function os2Weight(font: Font): number {
-  return (font as unknown as { 'OS/2': { usWeightClass: number } })['OS/2'].usWeightClass;
+  return font['OS/2'].usWeightClass;
 }
 
 function* walkSources(dir: string): Generator<string> {

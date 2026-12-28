@@ -1,5 +1,6 @@
 import { CURATED_STACKS, type CuratedStack } from '@/constants/curated-stacks';
 import type { SunnahPreset } from '@/constants/sunnah-habits';
+import type { Tables } from '@/lib/database.types';
 import type { HijriSchedule } from '@/lib/dates';
 import type { MomentKey } from '@/lib/moments';
 import { normalizeName } from '@/lib/names';
@@ -30,7 +31,7 @@ export type HabitInput = {
 type PlannedAct = { kind: 'own'; habitId: string } | { kind: 'new'; input: HabitInput };
 
 /** The habits the planner reads: identity, the name it dedupes on, and where the act sits today. */
-export type OwnedHabit = { id: string; name: string; stack_id: string | null };
+export type OwnedHabit = Pick<Tables<'habits'>, 'id' | 'name' | 'stack_id'>;
 
 export type CuratedPlan = {
   /** The stack name to create — or that matched `existingStackId`. */

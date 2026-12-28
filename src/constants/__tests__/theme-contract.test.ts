@@ -16,6 +16,8 @@ import { Colors, type ThemeColor } from '@/constants/theme';
 
 import appJson from '../../../app.json';
 
+import type { ExpoConfig } from 'expo/config';
+
 type Scheme = 'light' | 'dark';
 const SCHEMES: Scheme[] = ['light', 'dark'];
 const SCALES = ['night', 'steel', 'moon', 'ember'] as const;
@@ -151,7 +153,7 @@ describe('native launch sync', () => {
     // A flat background is the colour above, never an image that silently overrides it (an image
     // wins over `backgroundColor`, which is how a stale #10131B tile outlived a retune).
     expect('backgroundImage' in appJson.expo.android.adaptiveIcon).toBe(false);
-    const plugins = appJson.expo.plugins as unknown as (string | [string, Record<string, unknown>])[];
+    const plugins = appJson.expo.plugins as NonNullable<ExpoConfig['plugins']>;
     const splash = plugins.find(
       (p): p is [string, { backgroundColor: string; dark: { backgroundColor: string } }] =>
         Array.isArray(p) && p[0] === 'expo-splash-screen',
@@ -166,7 +168,7 @@ describe('native launch sync', () => {
   });
 
   it('app.json notification tint matches the dark accent (a palette retune must not strand it)', () => {
-    const plugins = appJson.expo.plugins as unknown as (string | [string, Record<string, unknown>])[];
+    const plugins = appJson.expo.plugins as NonNullable<ExpoConfig['plugins']>;
     const notifications = plugins.find(
       (p): p is [string, { color: string; icon: string }] => Array.isArray(p) && p[0] === 'expo-notifications',
     );
