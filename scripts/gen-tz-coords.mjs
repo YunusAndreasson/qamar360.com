@@ -1,11 +1,11 @@
 // IANA timezone → coordinates generator — the app's zero-permission location source.
 //
-// The night sky depends on *where* you are, but a habit tracker shouldn't ask for GPS just
-// to draw a backdrop. The device timezone (Intl.DateTimeFormat().resolvedOptions().timeZone,
-// which Hermes supports — see src/lib/dates.ts) already places the user to within a zone's
-// spread — plenty for a decorative sky. This maps each IANA zone to its representative city's
-// coordinates, straight from the tz database's own `zone1970.tab` (ISO 6709), and folds in the
-// `backward` link aliases so legacy zone names (Asia/Calcutta, Europe/Kiev …) still resolve.
+// The night sky and the sunset that turns the Hijri date depend on *where* you are, but a habit
+// tracker shouldn't ask for GPS. The device timezone (Intl.DateTimeFormat().resolvedOptions()
+// .timeZone, which Hermes supports — see src/lib/dates.ts) already places the user to within a
+// zone's spread. This maps each IANA zone to its representative city's coordinates, straight
+// from the tz database's own `zone.tab` (ISO 6709), and folds in the `backward` link aliases so
+// legacy zone names (Asia/Calcutta, Europe/Kiev …) still resolve.
 //
 // Emits src/constants/tz-coords.ts (checked in), consumed by src/lib/geo.ts.
 //
@@ -17,14 +17,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Primary coordinates come from the *pre-merge* 2021e release: in 2022 the tz database
-// collapsed dozens of European zones into a few (Europe/Stockholm, /Oslo, /Amsterdam … became
-// links to Europe/Berlin), which would place a Stockholm user 7° of latitude too far south.
-// 2021e still lists each zone with its own city's coordinates. We then overlay the current
-// release for genuinely new zones (Europe/Kyiv, America/Ciudad_Juarez …) and its `backward`
-// links for legacy aliases.
-const ZONE_TAB_PRIMARY = 'https://raw.githubusercontent.com/eggert/tz/2021e/zone1970.tab';
-const ZONE_TAB_CURRENT = 'https://raw.githubusercontent.com/eggert/tz/main/zone1970.tab';
+// `zone.tab`, not `zone1970.tab`: the latter keeps one city for every country whose clocks have
+// agreed since 1970, so Dakar got Abidjan's coordinates and a sunset 71 minutes early. `zone.tab`
+// has a city for each country. The 2021e release fills in the zones that have been merged into a
+// neighbour inside their own country since (America/Yellowknife …), and `backward` the aliases.
+const ZONE_TAB = 'https://raw.githubusercontent.com/eggert/tz/main/zone.tab';
+const ZONE_TAB_2021 = 'https://raw.githubusercontent.com/eggert/tz/2021e/zone.tab';
 const BACKWARD = 'https://raw.githubusercontent.com/eggert/tz/main/backward';
 
 /** ISO 6709 `±DDMM[SS]±DDDMM[SS]` → [lat, lon] in degrees. */
@@ -46,13 +44,13 @@ async function fetchText(url) {
   return res.text();
 }
 
-const [primaryTab, currentTab, backward] = await Promise.all([
-  fetchText(ZONE_TAB_PRIMARY),
-  fetchText(ZONE_TAB_CURRENT),
+const [currentTab, tab2021, backward] = await Promise.all([
+  fetchText(ZONE_TAB),
+  fetchText(ZONE_TAB_2021),
   fetchText(BACKWARD),
 ]);
 
-/** zone → [lat, lon]. Fill from `tab`, keeping any coordinates already set (primary wins). */
+/** zone → [lat, lon]. Fill from `tab`, keeping any coordinates already set (the current release wins). */
 const coords = {};
 function ingest(tab) {
   for (const line of tab.split('\n')) {
@@ -62,8 +60,8 @@ function ingest(tab) {
     if (parsed && zone && !coords[zone]) coords[zone] = parsed;
   }
 }
-ingest(primaryTab); // 2021e — real per-city coordinates
-ingest(currentTab); // adds zones introduced after 2021e (Europe/Kyiv, America/Ciudad_Juarez …)
+ingest(currentTab);
+ingest(tab2021);
 
 // Fold in aliases: each `Link TARGET LINKNAME` inherits the target's coordinates.
 let aliases = 0;
@@ -86,8 +84,9 @@ const rows = Object.keys(coords)
 const file = `// GENERATED — do not hand-edit. Run \`npm run gen:tz-coords\` (source: scripts/gen-tz-coords.mjs).
 //
 // IANA timezone → [latitude, longitude] of the zone's representative city (tz database
-// zone1970.tab, ISO 6709), plus backward-compatible zone aliases. Consumed by src/lib/geo.ts
-// to place the observer for the real-sky backdrop without a location permission.
+// zone.tab, ISO 6709), plus backward-compatible zone aliases. Consumed by src/lib/geo.ts
+// to place the observer for the sky and for sunset, which turns the Hijri date, without a
+// location permission.
 
 export const TZ_COORDS: Record<string, readonly [number, number]> = {
 ${rows}
