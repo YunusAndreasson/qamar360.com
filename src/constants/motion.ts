@@ -104,8 +104,12 @@ export const Collapse = { duration: Duration.slow, lead: Tick.settleDelay + Tick
  * pattern). `half` follows the `Duration.breath` convention: one `withTiming` half-cycle,
  * auto-reversed by `withRepeat(-1, true)`. `floor` is the dimmest a layer ever gets (× its
  * base opacity) — stars soften, they never wink out.
+ *
+ * `steps` is how many opacities lie between full and floor. A breathing star is drawn at 0.4 or
+ * less, so the whole breath moves it by under 30 of the screen's 256 levels: a finer step changes
+ * no pixel, but it is a new value every frame, and each one redraws the sky.
  */
-export const Twinkle = { half: [7000, 11000, 17000], floor: 0.7 } as const;
+export const Twinkle = { half: [7000, 11000, 17000], floor: 0.7, steps: 30 } as const;
 
 /**
  * The sky's parallax — the whole night field drifts a few pixels as the phone tilts, read from

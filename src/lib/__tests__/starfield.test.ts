@@ -1,6 +1,12 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 
-import { glintPath, STAR_FIELD, starField, starOpacity } from '@/lib/starfield';
+import { Twinkle } from '@/constants/motion';
+import { glintPath, STAR_FIELD, starField, starOpacity, twinkleOpacity } from '@/lib/starfield';
+
+// Only the curves in the motion constants need Reanimated, whose native half is not here.
+jest.mock('react-native-reanimated', () => ({
+  Easing: { out: () => null, inOut: () => null, cubic: null, quad: null, sin: null },
+}));
 
 const MIN_DIST = 28;
 const EDGE_MARGIN = 12;
@@ -146,6 +152,24 @@ describe('starOpacity', () => {
     const faintSurvives = starOpacity('faint', 1) / starOpacity('faint', 0);
     const midSurvives = starOpacity('mid', 1) / starOpacity('mid', 0);
     expect(faintSurvives).toBeLessThan(midSurvives);
+  });
+});
+
+describe('twinkleOpacity', () => {
+  // Sampled as the screen does: every frame of the slowest layer's half-breath.
+  const breath = Array.from({ length: 1021 }, (_, i) => twinkleOpacity(i / 1020, Twinkle));
+
+  it('breathes from full down to the floor', () => {
+    expect(breath[0]).toBe(1);
+    expect(breath.at(-1)).toBeCloseTo(Twinkle.floor);
+  });
+
+  it('redraws the sky only for a change the screen can show', () => {
+    expect(new Set(breath).size).toBe(Twinkle.steps + 1);
+    // The strongest breathing star, white on black, in the screen's 256 levels.
+    const strongest = starOpacity('mid', 0) * 255;
+    const jumps = breath.slice(1).map((value, i) => Math.abs(value - breath[i]!) * strongest);
+    expect(Math.max(...jumps)).toBeLessThan(1.1);
   });
 });
 

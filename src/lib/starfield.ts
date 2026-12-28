@@ -200,6 +200,12 @@ export function starOpacity(tier: StarTier, illumination: number): number {
   return 0.3 * (1 - 0.65 * illumination);
 }
 
+/** A breathing layer's opacity at `breath` (0–1): from full to `floor`, in `steps` the screen can show. */
+export function twinkleOpacity(breath: number, { floor, steps }: { floor: number; steps: number }): number {
+  'worklet';
+  return 1 - (Math.round(breath * steps) / steps) * (1 - floor);
+}
+
 /**
  * A 4-point glint for the brightest stars: two perpendicular hairlines through the point —
  * the diffraction spike of astrophotography, in the ornament's own compass-line weight.

@@ -5,7 +5,14 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Parallax, Twinkle } from '@/constants/motion';
 import { useTwinkleBreath, type SkyTilt } from '@/hooks/use-sky';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
-import { glintPath, STAR_FIELD, starOpacity, type Star, type StarTier } from '@/lib/starfield';
+import {
+  glintPath,
+  STAR_FIELD,
+  starOpacity,
+  twinkleOpacity,
+  type Star,
+  type StarTier,
+} from '@/lib/starfield';
 import { starVisibility, type DaylightStarsMode } from '@/lib/sun';
 
 import type { ReactNode } from 'react';
@@ -94,6 +101,9 @@ export function StarField({
           tilt={tilt}
           depth={Parallax.depth.dust[i]!}
           onStage={onStage}
+          // By light these stars are drawn at 0.06: a breath would move them by two levels of 256,
+          // which no eye finds, and still redraw the sky for as long as the app is open.
+          breathing={onStage && scheme === 'dark'}
         />
       ))}
     </View>
@@ -179,16 +189,17 @@ function TwinkleLayer({
   tilt,
   depth,
   onStage,
-}: LayerProps & { clock: number; tilt: SkyTilt; depth: number; onStage: boolean }) {
+  breathing,
+}: LayerProps & { clock: number; tilt: SkyTilt; depth: number; onStage: boolean; breathing: boolean }) {
   const empty = stars.length === 0;
-  const breath = useTwinkleBreath(clock, onStage && !empty);
-  const twinkle = useAnimatedStyle(() => ({ opacity: 1 - breath.get() * (1 - Twinkle.floor) }));
+  const breath = useTwinkleBreath(clock, breathing && !empty);
+  const twinkle = useAnimatedStyle(() => ({ opacity: twinkleOpacity(breath.get(), Twinkle) }));
 
   if (empty) return null;
   return (
     <ParallaxLayer tilt={tilt} depth={depth} onStage={onStage}>
       <Animated.View
-        style={[StyleSheet.absoluteFill, onStage ? twinkle : TWINKLE_PARKED]}
+        style={[StyleSheet.absoluteFill, breathing ? twinkle : TWINKLE_PARKED]}
         pointerEvents="none">
         <StarsSvg stars={stars} illumination={illumination} dim={dim} floor={floor} />
       </Animated.View>
