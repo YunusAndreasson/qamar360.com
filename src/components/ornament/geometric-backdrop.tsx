@@ -1,7 +1,7 @@
 import { useId, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, LinearGradient, Mask, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Mask, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Meteors } from '@/components/ornament/meteors';
 import { StarField } from '@/components/ornament/star-field';
@@ -10,6 +10,7 @@ import { useMinuteTick } from '@/hooks/use-minute-tick';
 import { useOnStage } from '@/hooks/use-on-stage';
 import { useSkyTilt, type SkyTilt } from '@/hooks/use-sky';
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
+import { withAlpha } from '@/lib/color';
 import { hijriMonthRange, hijriParts, todayLocalISO } from '@/lib/dates';
 import { deviceLocation } from '@/lib/geo';
 import { flowerOfLife, type GCircle } from '@/lib/geometry';
@@ -141,11 +142,25 @@ function ScreenSky() {
       {/* A meteor nobody can see is a timer and an animation for nothing — the streak only ever
           reads on the sky you are actually looking at. */}
       {onStage ? <Meteors sunAlt={sun.alt} /> : null}
-      <HorizonTint sunAlt={sun.alt} sunAz={sun.az} />
-      <ScreenVignette />
-      <HorizonGlow sunAlt={sun.alt} />
+      <EdgeLights sunAlt={sun.alt} sunAz={sun.az} />
     </View>
   );
+}
+
+// The sky's lights are React Native's own gradients, not SVG: Android gives every `<Svg>` a bitmap
+// of its size and paints it on the main thread, and four full-screen ones held up each screen
+// that opens with a sky of its own.
+type Gradient = Exclude<ViewStyle['backgroundImage'], string | undefined>[number];
+type ColorStop = Gradient['colorStops'][number];
+
+/** `color` at `opacity`, `at` percent of the way along. */
+function stop(color: string, opacity: number, at: number): ColorStop {
+  return { color: withAlpha(color, opacity), positions: [`${at}%`] };
+}
+
+/** A radial light whose radius is `r` of the width across and `r` of the height down. */
+function ellipse(left: string, top: string, r: string, colorStops: ColorStop[]): Gradient {
+  return { type: 'radial-gradient', shape: 'ellipse', size: { x: r, y: r }, position: { left, top }, colorStops };
 }
 
 // The overhead galactic glow — a broad, soft, cool dome of light gathered at the very top of the
@@ -154,7 +169,7 @@ function ScreenSky() {
 // full moon like the faint stars beneath it, and — being night-sky light itself — fades in step
 // with the first stars as the real sun rises.
 //
-// One colour serves both of the sky's diffuse lights (this dome and the {@link HorizonGlow}
+// One colour serves both of the sky's diffuse lights (this dome and the {@link horizonGlow}
 // rising off the bottom edge), so the screen reads as a single atmosphere lit from two ends
 // rather than two unrelated washes.
 const GLOW_COLOR = '#1E2A52';
@@ -181,14 +196,14 @@ function OverheadGlow({
   onStage: boolean;
 }) {
   const scheme = useEffectiveScheme();
-  const uid = useId();
-  const id = `bd-glow-${uid}`;
   // Strongest at the new moon, washed toward the full — the same "moonlight drowns starlight"
   // coupling the faint stars use — and gated by the sun on the bright tier's curve (with its
   // dark-mode floor), so the dome arrives with the anchors, never before them.
   const mode: DaylightStarsMode = scheme === 'dark' ? 'inspired' : 'literal';
   const dim = scheme === 'light' ? GLOW_LIGHT_DIM : 1;
   const peak = GLOW_OPACITY * (1 - 0.6 * illumination) * dim * starVisibility('bright', sunAlt, mode);
+  // Stretched by the screen's aspect into a wide, shallow overhead ellipse.
+  const glow = ellipse('46%', '2%', '72%', [stop(GLOW_COLOR, peak, 0), stop(GLOW_COLOR, peak * 0.35, 55), stop(GLOW_COLOR, 0, 100)]);
   const drift = useAnimatedStyle(() => ({
     transform: [
       { translateX: tilt.shiftX.get() * Parallax.maxShift * Parallax.depth.glow },
@@ -197,19 +212,10 @@ function OverheadGlow({
   }));
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, GLOW_OVERSCAN, onStage ? drift : null]} pointerEvents="none">
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <Defs>
-          {/* Stretched by the square→screen aspect into a wide, shallow overhead ellipse. */}
-          <RadialGradient id={id} cx="46%" cy="2%" r="72%">
-            <Stop offset="0" stopColor={GLOW_COLOR} stopOpacity={peak} />
-            <Stop offset="0.55" stopColor={GLOW_COLOR} stopOpacity={peak * 0.35} />
-            <Stop offset="1" stopColor={GLOW_COLOR} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100" height="100" fill={`url(#${id})`} />
-      </Svg>
-    </Animated.View>
+    <Animated.View
+      style={[StyleSheet.absoluteFill, GLOW_OVERSCAN, { backgroundImage: [glow] }, onStage ? drift : null]}
+      pointerEvents="none"
+    />
   );
 }
 
@@ -326,22 +332,16 @@ function CornerBloom({
  * thresholds are the sun positions the prayer day is built around, not clock hours. Kept ≤8% so
  * it is felt over hours, never seen as a tint.
  */
-function HorizonTint({ sunAlt, sunAz }: { sunAlt: number; sunAz: number }) {
-  const uid = useId();
-  const id = `bd-tint-${uid}`;
+function horizonTintWash(sunAlt: number, sunAz: number): Gradient[] {
   const tint = horizonTint(sunAlt, sunAz);
-  if (!tint) return null; // full day / deep night: pure cold base, no wash
-  return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={tint.color} stopOpacity={tint.opacity} />
-          <Stop offset="0.55" stopColor={tint.color} stopOpacity="0" />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100" height="100" fill={`url(#${id})`} />
-    </Svg>
-  );
+  if (!tint) return []; // full day / deep night: pure cold base, no wash
+  return [
+    {
+      type: 'linear-gradient',
+      direction: 'to bottom',
+      colorStops: [stop(tint.color, tint.opacity, 0), stop(tint.color, 0, 55)],
+    },
+  ];
 }
 
 /**
@@ -349,23 +349,9 @@ function HorizonTint({ sunAlt, sunAz }: { sunAlt: number; sunAz: number }) {
  * a lit room rather than on a flat fill. A real corner-fall in dark, barely there in light (a heavy
  * vignette on a light page reads as dirt). Centre-high, tracking the moon's glow in the upper sky.
  */
-function ScreenVignette() {
-  const scheme = useEffectiveScheme();
-  const uid = useId();
-  const id = `bd-vignette-${uid}`;
+function vignette(scheme: 'light' | 'dark'): Gradient {
   const edge = scheme === 'dark' ? 0.4 : 0.05;
-  return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <Defs>
-        <RadialGradient id={id} cx="50%" cy="36%" r="80%">
-          <Stop offset="0" stopColor="#000" stopOpacity="0" />
-          <Stop offset="0.6" stopColor="#000" stopOpacity="0" />
-          <Stop offset="1" stopColor="#000" stopOpacity={edge} />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100" height="100" fill={`url(#${id})`} />
-    </Svg>
-  );
+  return ellipse('50%', '36%', '80%', [stop('#000000', 0, 0), stop('#000000', 0, 60), stop('#000000', edge, 100)]);
 }
 
 /**
@@ -390,7 +376,7 @@ function ScreenVignette() {
  * The sun still governs it — it fades with the stars by day, on the bright tier's curve, and
  * holds the dark scheme's night-sky floor.
  *
- * Painted last, over {@link ScreenVignette} — which is what shapes it: the vignette keeps the
+ * Painted last, over {@link vignette} — which is what shapes it: the vignette keeps the
  * bottom corners falling away while this lifts the centre, so the result reads as light rising
  * from a horizon. Static on purpose (no tilt drift): this is the frame's own edge-light, the
  * fixed thing the parallax layers move against.
@@ -402,39 +388,41 @@ function ScreenVignette() {
 const HORIZON_BAND_OPACITY = 0.08;
 const HORIZON_DOME_OPACITY = 0.07;
 
-function HorizonGlow({ sunAlt }: { sunAlt: number }) {
-  const scheme = useEffectiveScheme();
-  const uid = useId();
-  const bandId = `bd-horizon-band-${uid}`;
-  const domeId = `bd-horizon-dome-${uid}`;
+function horizonGlow(scheme: 'light' | 'dark', sunAlt: number): Gradient[] {
   const mode: DaylightStarsMode = scheme === 'dark' ? 'inspired' : 'literal';
   const dim = scheme === 'light' ? GLOW_LIGHT_DIM : 1;
   const light = dim * starVisibility('bright', sunAlt, mode);
   const band = HORIZON_BAND_OPACITY * light;
   const dome = HORIZON_DOME_OPACITY * light;
+  return [
+    // Stretched by the screen's aspect into a wide, shallow dome on the bottom edge — the mirror
+    // of the overhead glow's ellipse, dying out just past mid-screen.
+    ellipse('50%', '100%', '55%', [stop(GLOW_COLOR, dome, 0), stop(GLOW_COLOR, dome * 0.45, 45), stop(GLOW_COLOR, 0, 100)]),
+    // Nothing above the 40% line — the sky up there belongs to the stars — then a ramp that
+    // climbs all the way to the screen's own edge.
+    {
+      type: 'linear-gradient',
+      direction: 'to bottom',
+      colorStops: [
+        stop(GLOW_COLOR, 0, 40),
+        stop(GLOW_COLOR, band * 0.22, 68),
+        stop(GLOW_COLOR, band * 0.55, 82),
+        stop(GLOW_COLOR, band, 100),
+      ],
+    },
+  ];
+}
 
+/** The still lights over the stars, in one view. The first gradient is painted on top. */
+function EdgeLights({ sunAlt, sunAz }: { sunAlt: number; sunAz: number }) {
+  const scheme = useEffectiveScheme();
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <Defs>
-        {/* Nothing above the 40% line — the sky up there belongs to the stars — then a ramp that
-            climbs all the way to the screen's own edge. */}
-        <LinearGradient id={bandId} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0.4" stopColor={GLOW_COLOR} stopOpacity="0" />
-          <Stop offset="0.68" stopColor={GLOW_COLOR} stopOpacity={band * 0.22} />
-          <Stop offset="0.82" stopColor={GLOW_COLOR} stopOpacity={band * 0.55} />
-          <Stop offset="1" stopColor={GLOW_COLOR} stopOpacity={band} />
-        </LinearGradient>
-        {/* Stretched by the square→screen aspect into a wide, shallow dome on the bottom edge —
-            the mirror of the overhead glow's ellipse, dying out just past mid-screen. */}
-        <RadialGradient id={domeId} cx="50%" cy="100%" r="55%">
-          <Stop offset="0" stopColor={GLOW_COLOR} stopOpacity={dome} />
-          <Stop offset="0.45" stopColor={GLOW_COLOR} stopOpacity={dome * 0.45} />
-          <Stop offset="1" stopColor={GLOW_COLOR} stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100" height="100" fill={`url(#${bandId})`} />
-      <Rect width="100" height="100" fill={`url(#${domeId})`} />
-    </Svg>
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundImage: [...horizonGlow(scheme, sunAlt), vignette(scheme), ...horizonTintWash(sunAlt, sunAz)] },
+      ]}
+    />
   );
 }
 
