@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
 import {
   addDaysISO,
@@ -125,6 +125,39 @@ describe('scheduledOn', () => {
     expect(scheduledOn({ created_at: null, schedule_days: [], hijri_schedule: { monthDays: [otherDay] } }, iso)).toBe(false);
   });
 });
+
+describe('hijriParts', () => {
+  // The published Umm al-Qura calendar, not this runtime's: R.H. van Gent, Utrecht,
+  // webspace.science.uu.nl/~gent0113/islam/ummalqura_principal.htm. The civil Islamic calendar is a
+  // day off on eight of these. No guard for a runtime without the calendar: here it has to fail, or every
+  // test below that skips itself would pass with nothing checked.
+  it.each([
+    ['2025-06-26', 1, 1, 1447], ['2025-09-04', 12, 3, 1447], ['2026-02-18', 1, 9, 1447], ['2026-03-20', 1, 10, 1447], ['2026-05-27', 10, 12, 1447],
+    ['2026-06-16', 1, 1, 1448], ['2026-08-25', 12, 3, 1448], ['2027-02-08', 1, 9, 1448], ['2027-03-09', 1, 10, 1448], ['2027-05-16', 10, 12, 1448],
+    ['2027-06-06', 1, 1, 1449], ['2027-08-14', 12, 3, 1449], ['2028-01-28', 1, 9, 1449], ['2028-02-26', 1, 10, 1449], ['2028-05-05', 10, 12, 1449],
+  ])('dates %s as the published calendar does', (iso, day, month, year) => {
+    expect(hijriParts(iso)).toMatchObject({ day, month, year });
+  });
+
+  it('keeps the date after a flight east of the zone the app was started in', () => {
+    const { DateTimeFormat } = Intl;
+    const abroad = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+      // A formatter keeps the zone it was built in: New York here, while the clock is Stockholm's.
+      ((locale: string, options: Intl.DateTimeFormatOptions) =>
+        new DateTimeFormat(locale, { timeZone: 'America/New_York', ...options })) as typeof Intl.DateTimeFormat,
+    );
+    try {
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports
+        const fresh = require('@/lib/dates') as typeof import('@/lib/dates');
+        expect(fresh.hijriParts('2027-02-08')).toMatchObject({ day: 1, month: 9, year: 1448 });
+      });
+    } finally {
+      abroad.mockRestore();
+    }
+  });
+});
+
 describe('describeHijriSchedule', () => {
   it('names the White Days', () => {
     expect(describeHijriSchedule({ monthDays: [13, 14, 15] })).toBe('White Days (13–15)');

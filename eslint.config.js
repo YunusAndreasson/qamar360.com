@@ -187,6 +187,13 @@ module.exports = defineConfig([
           selector: "VariableDeclaration[kind='await using']",
           message: `\`await using\`: ${HERMES_V1_MISSING} use try/finally.`,
         },
+        // Not Hermes: a formatter keeps the time zone it was built in, while `Date` follows the
+        // phone, so a kept one dates a day wrong after a flight.
+        {
+          selector:
+            "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']:not(:has(Property[key.name='timeZone']))",
+          message: 'Pass timeZone: a kept formatter stays in the zone it was built in when the phone changes zone.',
+        },
       ],
     },
   },

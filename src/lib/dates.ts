@@ -155,6 +155,10 @@ export const HIJRI_MONTHS = [
  * render. `null` = this runtime's `Intl` lacks the Islamic calendar (it silently resolves to
  * `gregory`); `undefined` = not yet probed. The formatter is stateless across dates, so reusing
  * it for many `formatToParts` calls is safe (and the recommended pattern).
+ *
+ * Pinned to UTC and only handed UTC noons. A formatter keeps the zone it was built in, so one
+ * left on the device's zone would read a local midnight as the evening before after a flight
+ * east, and put every Hijri date a day behind until the app restarts.
  */
 let hijriFormatter: Intl.DateTimeFormat | null | undefined;
 function getHijriFormatter(): Intl.DateTimeFormat | null {
@@ -164,6 +168,7 @@ function getHijriFormatter(): Intl.DateTimeFormat | null {
       day: 'numeric',
       month: 'numeric',
       year: 'numeric',
+      timeZone: 'UTC',
     });
     hijriFormatter = fmt.resolvedOptions().calendar.startsWith('islamic') ? fmt : null;
   } catch {
@@ -228,8 +233,8 @@ export function hijriParts(
   try {
     // The adjustment lands here and nowhere else: shift the day handed to the formatter, and
     // every function built on this one — month ranges, year starts, `scheduledOn` — follows.
-    const date = localDate(offset === 0 ? iso : addDaysISO(iso, offset));
-    const parts = fmt.formatToParts(date);
+    const shifted = offset === 0 ? iso : addDaysISO(iso, offset);
+    const parts = fmt.formatToParts(new Date(`${shifted}T12:00:00Z`));
     const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
     const day = Number(pick('day'));
     const month = Number(pick('month'));
