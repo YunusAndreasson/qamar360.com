@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
@@ -80,7 +80,9 @@ export function Segmented<T extends string>({
     if (remeasured || reduceMotion) x.set(targetX);
     else x.set(withSpring(targetX, Spring.settle));
   }, [targetX, segmentWidth, reduceMotion, x]);
-  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  // React Native turns `left` into `right` in a right-to-left layout, but leaves `translateX` alone.
+  const direction = I18nManager.isRTL ? -1 : 1;
+  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: direction * x.get() }] }));
 
   return (
     <View

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { I18nManager, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { SelectablePill } from '@/components/selectable-pill';
@@ -80,5 +80,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.one,
   },
   chip: { minHeight: TouchTarget },
-  fade: { position: 'absolute', top: 0, bottom: 0, right: 0, width: FADE_W },
+  // Right-to-left puts the view on the other edge but does not turn the gradient in it.
+  fade: { position: 'absolute', top: 0, bottom: 0, right: 0, width: FADE_W, transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] },
 });

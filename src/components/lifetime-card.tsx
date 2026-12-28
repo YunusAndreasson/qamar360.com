@@ -595,7 +595,8 @@ const styles = StyleSheet.create({
   captionLabel: { flexShrink: 1 },
   // Tabular, so the date beside it does not shuffle sideways as the digits change under a finger.
   captionValue: { fontVariant: ['tabular-nums'] },
-  chart: { width: '100%', height: BOX.height },
+  // SVG draws from left to right in every language, so what is placed over it must too.
+  chart: { width: '100%', height: BOX.height, direction: 'ltr' },
   averageLabel: {
     position: 'absolute',
     paddingHorizontal: Spacing.one,

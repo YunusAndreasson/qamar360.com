@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { DayMark, WeekdayLabel, dayAccessibilityLabel } from '@/components/day-mark';
@@ -49,6 +49,10 @@ export function WeekBar({ style }: { style?: StyleProp<ViewStyle> }) {
   const weeks: string[] = [];
   for (let start = weekStartISO(minViewDate); start <= today; start = addDaysISO(start, 7)) weeks.push(start);
   const page = Math.max(0, weeks.indexOf(weekStartISO(viewDate)));
+  // In a right-to-left layout the weeks run from the right, while the scroll offset still counts
+  // from the left. Turns a week into its place from the left, and back.
+  const mirrored = (index: number) => (I18nManager.isRTL ? weeks.length - 1 - index : index);
+  const position = mirrored(page);
   // The page in view, for the screen reader: only its seven days are announced, so swiping through
   // the bar is a week and not every week the bar can hold. A swipe is remembered against the page
   // it left, so the moment the day moves to another week the bar is back on the day's own.
@@ -60,8 +64,8 @@ export function WeekBar({ style }: { style?: StyleProp<ViewStyle> }) {
 
   useEffect(() => {
     if (width === 0 || !placed.current) return;
-    pager.current?.scrollTo({ x: page * width, animated: true });
-  }, [page, width]);
+    pager.current?.scrollTo({ x: position * width, animated: true });
+  }, [position, width]);
 
   const pick = (iso: string) => {
     if (iso === viewDate) return;
@@ -77,17 +81,18 @@ export function WeekBar({ style }: { style?: StyleProp<ViewStyle> }) {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          contentOffset={{ x: page * width, y: 0 }}
+          // Unlike `scrollTo` and the scroll events, iOS counts this prop from the right in RTL.
+          contentOffset={{ x: (Platform.OS === 'ios' ? page : position) * width, y: 0 }}
           onContentSizeChange={() => {
             if (placed.current) return;
-            pager.current?.scrollTo({ x: page * width, animated: false });
+            pager.current?.scrollTo({ x: position * width, animated: false });
             placed.current = true;
           }}
           onScrollBeginDrag={() => {
             dragged.current = true;
           }}
           onMomentumScrollEnd={(e) => {
-            const to = Math.round(e.nativeEvent.contentOffset.x / width);
+            const to = mirrored(Math.round(e.nativeEvent.contentOffset.x / width));
             // A week locking into place is felt once, as it lands: the lightest tick, the same as
             // picking a day. A swipe that springs back to the week it left has nothing to report.
             if (dragged.current && to !== shown) haptics.selection();
@@ -193,7 +198,9 @@ function SelectionTile({ index, column }: { index: number; column: number }) {
   useEffect(() => {
     x.set(reduceMotion ? target : withSpring(target, Spring.settle));
   }, [target, reduceMotion, x]);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  // React Native turns `left` into `right` in a right-to-left layout, but leaves `translateX` alone.
+  const direction = I18nManager.isRTL ? -1 : 1;
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: direction * x.get() }] }));
   return (
     <Animated.View
       pointerEvents="none"

@@ -1,5 +1,5 @@
 import { useEffect, useId } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { I18nManager, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Stop } from 'react-native-svg';
 
@@ -68,13 +68,15 @@ export function Meteors({ sunAlt }: { sunAlt: number }) {
     };
   }, [active, width, height, progress, baseLeft, baseTop, angle, distance]);
 
+  // The streak's `left: 0` becomes `right: 0` in a right-to-left layout; `translateX` doesn't follow.
+  const direction = I18nManager.isRTL ? -1 : 1;
   const style = useAnimatedStyle(() => {
     const p = progress.get();
     return {
       // Fade in to peak at mid-flight, then out — the streak is never fully lit at its edges.
       opacity: Math.sin(Math.PI * p) * PEAK,
       transform: [
-        { translateX: baseLeft.get() },
+        { translateX: direction * baseLeft.get() },
         { translateY: baseTop.get() },
         { rotate: `${angle.get()}rad` },
         { translateX: p * distance.get() }, // travel along the streak's own axis
