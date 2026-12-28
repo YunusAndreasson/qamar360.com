@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 
 import { AppIcon } from '@/components/app-icon';
 import { FadeInView } from '@/components/fade-in-view';
@@ -134,7 +135,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
   // same positive note the completion rings use; danger stays red.
   const tint = toast.variant === 'success' ? theme.complete : theme.danger;
 
-  return (
+  const content = (
     <View
       pointerEvents="box-none"
       // Float just above the home indicator, or Android's navigation bar.
@@ -192,6 +193,15 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
         </Plate>
       </FadeInView>
     </View>
+  );
+
+  // iOS presents modal routes above the root view, so a toast drawn there is hidden behind them
+  // and its "Undo" can't be reached. The overlay draws it on the window instead. It is modal to
+  // VoiceOver unless told otherwise, which would shut the screen off for as long as a toast shows.
+  return Platform.OS === 'ios' ? (
+    <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{content}</FullWindowOverlay>
+  ) : (
+    content
   );
 }
 
