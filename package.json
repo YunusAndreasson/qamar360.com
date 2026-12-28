@@ -1,6 +1,6 @@
 {
   "name": "qamar360",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "version": "1448.7.18",
   "dependencies": {
     "@expo/ui": "~58.2.1",
