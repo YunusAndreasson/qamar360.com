@@ -65,6 +65,9 @@ example
 /ios
 /android
 
+# Gradle output from local native modules
+/modules/*/android/build
+/modules/*/android/.cxx
 # @generated expo skills start
 .claude/skills/dotenv
 .claude/skills/dotenvx
