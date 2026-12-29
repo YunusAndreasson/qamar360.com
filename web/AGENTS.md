@@ -66,9 +66,9 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
   changes its icon, regenerate these with `rsvg-convert`.
 - `public/images`: `moon-hero-*`, `hero-screen-*` and the store badge are what the page
   uses. The scene photographs (`hero-wide`, `maghrib`, `rooftop`, `fajr` and the
-  rest), `public/moon/` and `public/sun/` left the page on 2026-12-21; the files are
-  kept, and the notes on them below apply only if one comes back. No churches
-  anywhere: no spires, steeples, domes or crosses.
+  rest), the old moon and the sun left the page on 2026-12-21 and the repo on
+  2026-12-29. Git has them (`git log --diff-filter=D -- web/public/images`), and the
+  notes on them below apply only if one comes back. No churches anywhere: no spires, steeples, domes or crosses.
 - Every photograph is graded into the app's palette by `scripts/grade-photo.py`
   (CIE Lab): shadows to the night `#060910` and its indigo, sodium orange
   calmed toward moonglow `#F4EACB`, skies off royal navy, the generated
