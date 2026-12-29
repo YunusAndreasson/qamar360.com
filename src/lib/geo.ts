@@ -25,9 +25,28 @@ function deviceTimeZone(): string | null {
   }
 }
 
-/** The observer's approximate location from the device timezone; {@link FALLBACK} on any miss. */
-export function deviceLocation(): GeoLocation {
+/** The regions whose zones are named after a place in them; the rest are old names for a country. */
+const REGIONS = /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)\//;
+/** Old Australian zone names that are a state, not a town. */
+const STATES = /\/(ACT|LHI|NSW|North|Queensland|South|Tasmania|Victoria|West|Yancowinna)$/;
+
+/** The place a zone is named after ("America/Argentina/Buenos_Aires" → "Buenos Aires"), or `null`. */
+export function zoneCity(zone: string): string | null {
+  if (!REGIONS.test(zone) || STATES.test(zone)) return null;
+  return zone.slice(zone.lastIndexOf('/') + 1).replaceAll('_', ' ');
+}
+
+/** {@link deviceLocation} with its name, for a screen that says where its figures are for: `city` is
+ *  `null` when the zone isn't named after one, `known` false when it is the fallback. */
+export function devicePlace(): GeoLocation & { city: string | null; known: boolean } {
   const zone = deviceTimeZone();
   const coords = zone ? TZ_COORDS[zone] : undefined;
-  return coords ? { lat: coords[0], lon: coords[1] } : FALLBACK;
+  if (!zone || !coords) return { ...FALLBACK, city: 'Mecca', known: false };
+  return { lat: coords[0], lon: coords[1], city: zoneCity(zone), known: true };
+}
+
+/** The observer's approximate location from the device timezone; {@link FALLBACK} on any miss. */
+export function deviceLocation(): GeoLocation {
+  const { lat, lon } = devicePlace();
+  return { lat, lon };
 }

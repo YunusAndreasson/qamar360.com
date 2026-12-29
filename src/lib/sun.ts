@@ -90,7 +90,7 @@ export function starVisibility(tier: StarTier, sunAltDeg: number, mode: Daylight
 // completion gold (`complete` = bronze; warm-gold means DONE in this app) and the star-amber
 // STAR_WARM, so the sky's warmth can never read as achievement. Cool is the dawn steel-blue
 // the old clock-hour tint used.
-const SUN_WARM = '#E4A97D';
+export const SUN_WARM = '#E4A97D';
 const SUN_COOL = '#A9C2E8';
 
 /** Peak wash opacity — felt over hours, never seen as a tint (the old ScreenTint's discipline). */

@@ -1,7 +1,7 @@
 /** Sunset at this place turns the Hijri date, so a phone placed in the wrong city changes day too early or too late. */
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
-import { deviceLocation } from '@/lib/geo';
+import { deviceLocation, devicePlace, zoneCity } from '@/lib/geo';
 
 function inZone(timeZone: string) {
   jest.spyOn(Intl, 'DateTimeFormat').mockReturnValue({ resolvedOptions: () => ({ timeZone }) } as Intl.DateTimeFormat);
@@ -24,5 +24,18 @@ describe('deviceLocation', () => {
     const place = inZone(zone);
     expect(Math.abs(place.lat - lat)).toBeLessThan(0.5);
     expect(Math.abs(place.lon - lon)).toBeLessThan(0.5);
+  });
+});
+
+describe('the name of the place', () => {
+  it.each([
+    ['Europe/Stockholm', 'Stockholm'], ['America/Argentina/Buenos_Aires', 'Buenos Aires'], ['Africa/Dar_es_Salaam', 'Dar es Salaam'],
+    // Old names that stand for a country or a state have no town to give.
+    ['US/Eastern', null], ['Turkey', null], ['Australia/NSW', null],
+  ])('%s is %s', (zone, city) => expect(zoneCity(zone)).toBe(city));
+
+  it('says when it is only the fallback', () => {
+    inZone('Etc/Unknown');
+    expect(devicePlace()).toMatchObject({ city: 'Mecca', known: false });
   });
 });
