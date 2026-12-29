@@ -23,7 +23,7 @@ luma = img @ np.array([0.0722, 0.7152, 0.2126], np.float32)  # BGR weights
 
 # The disc: everything brighter than the dark sky, as one circle.
 mask = (luma > 0.08).astype(np.uint8)
-n, labels, stats, centroids = cv2.connectedComponentsWithStats(mask)
+_, _, stats, centroids = cv2.connectedComponentsWithStats(mask)
 disc = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
 cx, cy = centroids[disc]
 r = np.sqrt(stats[disc, cv2.CC_STAT_AREA] / np.pi)

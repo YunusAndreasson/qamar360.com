@@ -267,7 +267,6 @@ type HabitsTaskBridgeContextValue = {
 
 type HabitsSummaryContextValue = {
   remainingToday: number;
-  hasHabits: boolean;
 };
 
 const HabitsTaskBridgeContext = createContext<HabitsTaskBridgeContextValue | null>(null);
@@ -2100,8 +2099,8 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     [viewDate, today, getDayCloseSnapshot],
   );
   const summaryValue = useMemo<HabitsSummaryContextValue>(
-    () => ({ remainingToday, hasHabits: habits.length > 0 }),
-    [remainingToday, habits.length],
+    () => ({ remainingToday }),
+    [remainingToday],
   );
 
   return (

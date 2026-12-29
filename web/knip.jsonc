@@ -1,0 +1,4 @@
+{
+  // TanStack Start, Vite, Vitest and cf's config are found by knip's own plugins.
+  "$schema": "https://unpkg.com/knip@6/schema.json"
+}

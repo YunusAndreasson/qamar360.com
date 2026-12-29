@@ -31,7 +31,6 @@ export function DisclosureRow({
   accessibilityLabel,
   expandHint,
   collapseHint,
-  initiallyExpanded = false,
   dense = false,
   children,
 }: {
@@ -40,9 +39,6 @@ export function DisclosureRow({
   accessibilityLabel?: string;
   expandHint: string;
   collapseHint: string;
-  /** Opens on its first render — for content the user already filled in, which a closed row would
-   *  hide from the very person who wrote it. Read once; after that the row owns its state. */
-  initiallyExpanded?: boolean;
   /** Keep the full target but let it overlap its neighbours' air rather than add to it — for the
    *  last line of a card, where the row's own 10pt above and below its label otherwise doubled the
    *  gap under the line before it and left the card a deep empty foot. */
@@ -50,7 +46,7 @@ export function DisclosureRow({
   children: ReactNode;
 }) {
   const theme = useTheme();
-  const [expanded, setExpanded] = useState(initiallyExpanded);
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <>

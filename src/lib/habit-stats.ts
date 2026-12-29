@@ -42,8 +42,6 @@ export type WeekdayStat = {
 
 /** One sampled point of the over-time trend line. */
 export type TrendPoint = {
-  /** The day this sample ends on (`YYYY-MM-DD`), newest sample = today. */
-  weekEndISO: string;
   /** Trailing {@link TREND_ROLL_DAYS}-day completion rate at that point, 0–1. */
   rate: number;
   /** Scheduled (non-excused, closed) days inside the sample's window — the sample size. 0 means
@@ -188,7 +186,7 @@ export function statsFromDailyCredit(
       wScheduled += 1;
       wDone += credit;
     }
-    trend.push({ weekEndISO: weekEnd, rate: wScheduled > 0 ? wDone / wScheduled : 0, scheduledCount: wScheduled });
+    trend.push({ rate: wScheduled > 0 ? wDone / wScheduled : 0, scheduledCount: wScheduled });
   }
 
   return {

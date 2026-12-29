@@ -15,7 +15,8 @@
     "cf-typegen": "cf workers types",
     "test": "vitest run",
     "typecheck": "pnpm cf-typegen && tsc --noEmit",
-    "verify": "pnpm test && pnpm typecheck && pnpm build"
+    "deadcode": "knip",
+    "verify": "pnpm test && pnpm typecheck && pnpm run deadcode && pnpm build"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.172.1",
@@ -31,6 +32,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "cf": "^1.4.0",
+    "knip": "6.58.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

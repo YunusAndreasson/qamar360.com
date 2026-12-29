@@ -156,7 +156,6 @@ type DragState = {
   finishBetween: (draggedKey: string, beforeKey: string) => void;
   finishInto: (draggedKey: string, stackId: string) => void;
   finishReorder: (draggedKey: string, stackId: string, index: number) => void;
-  hoverTick: () => void;
 };
 
 const HabitDragContext = createContext<DragState | null>(null);
@@ -467,10 +466,10 @@ export function HabitDragProvider({
     grabY, lastTranslationY, pointerAbsoluteY, scrollAtGrab, viewportTop, viewportH, gridTop, gridH,
     minOffset, frames, order, memberFrames, memberOrder, memberMeasurers, remeasureMembers,
     reorderStackId, memberDragIndex, memberInsertIndex, scrollOffset, scrollRef, reduceMotion,
-    onDragActive: setDragActive, finishBetween, finishInto, finishReorder, hoverTick,
+    onDragActive: setDragActive, finishBetween, finishInto, finishReorder,
   }), [
     committed, dragIndex, dragKind, draggingKey, finishBetween, finishInto, finishReorder,
-    frames, ghostH, ghostLift, ghostMounted, ghostOpacity, ghostY, grabY, gridH, gridTop, hoverTick,
+    frames, ghostH, ghostLift, ghostMounted, ghostOpacity, ghostY, grabY, gridH, gridTop,
     hoveredStackId, insertIndex, lastTranslationY, memberDragIndex, memberFrames, memberInsertIndex,
     memberMeasurers, memberOrder, minOffset, order, ownStackId, pointerAbsoluteY, reduceMotion,
     remeasureMembers, reorderStackId, scrollAtGrab, scrollOffset, scrollRef, setDragActive, slotSize,

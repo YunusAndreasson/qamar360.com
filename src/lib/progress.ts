@@ -36,16 +36,15 @@ export function toDegrees(rate: number): number {
 }
 
 /**
- * The geometry of a progress ring of pixel `size` drawn with `strokeWidth`, filled to `fraction`
- * (0–1). Shared by the checklist's completion ring and the Progress moon rings so both lay out the
- * arc identically. `arc` / `circumference` feed an SVG `strokeDasharray`.
+ * The geometry of a progress ring of pixel `size` drawn with `strokeWidth`. Shared by the
+ * checklist's completion ring and the Progress moon rings so both lay out the arc identically.
+ * `circumference` feeds an SVG `strokeDasharray`.
  */
-export function ringMetrics(size: number, strokeWidth: number, fraction: number) {
-  const clamped = clamp01(fraction);
+export function ringMetrics(size: number, strokeWidth: number) {
   const radius = size / 2;
   const ringRadius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * ringRadius;
-  return { clamped, isComplete: clamped >= 1, radius, ringRadius, circumference, arc: circumference * clamped };
+  return { radius, ringRadius, circumference };
 }
 
 /**

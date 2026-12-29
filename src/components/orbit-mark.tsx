@@ -77,7 +77,7 @@ export function OrbitMark({
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
   const target = kept ? 1 : clamp01(rate ?? 0);
-  const { radius, ringRadius, circumference } = ringMetrics(size, strokeWidth, target);
+  const { radius, ringRadius, circumference } = ringMetrics(size, strokeWidth);
 
   const progress = useSharedValue(target);
   const warm = useSharedValue(kept ? 1 : 0);

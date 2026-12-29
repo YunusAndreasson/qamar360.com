@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { GlyphIcon } from '@/components/app-icon';
 import { PressableScale } from '@/components/pressable-scale';
@@ -21,25 +21,19 @@ export function HeaderIconButton({
   color,
   accessibilityLabel,
   onPress,
-  disabled = false,
-  style,
 }: {
   icon: IconGlyph;
   color: string;
   accessibilityLabel: string;
   onPress: () => void;
-  disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
 }) {
   return (
     <PressableScale
       onPress={onPress}
-      disabled={disabled}
       scaleTo={Scale.glyph}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
-      style={[styles.button, style]}>
+      style={styles.button}>
       {/* Header glyphs run a step larger on Android (Material's 24dp toolbar convention vs the
           22pt SF Symbol) — the only thing this button adds over the shared fork. */}
       <GlyphIcon glyph={icon} size={Platform.OS === 'ios' ? 22 : 24} color={color} />

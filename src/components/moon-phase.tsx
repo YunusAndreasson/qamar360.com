@@ -19,18 +19,11 @@ export function MoonPhase({
   illumination,
   waxing,
   size,
-  brightness = 1,
   rim = false,
 }: {
   illumination: number;
   waxing: boolean;
   size: number;
-  /**
-   * How brightly the moonlight reads (0–1). Below 1 dims only the lit moonlight while the base disc
-   * stays fully opaque — so the moon can rest quiet behind a louder progress ring without turning
-   * translucent and letting the halo bleed through. The Progress hero lights it to full at completion.
-   */
-  brightness?: number;
   /**
    * Trace the limb in the moon's own light — earthshine, in effect: the edge of the disc stays
    * visible however little of it the sun is on.
@@ -57,9 +50,9 @@ export function MoonPhase({
           than the unlit limb letting the geometry shine through. Matches the card surface, so
           the shadowed side looks exactly as it did before the halo existed. */}
       <Circle cx={r} cy={r} r={r} fill={theme.backgroundElement} />
-      <Circle cx={r} cy={r} r={r} fill={theme.complete} fillOpacity={FAINT * brightness} />
+      <Circle cx={r} cy={r} r={r} fill={theme.complete} fillOpacity={FAINT} />
       {illumination > 0.005 ? (
-        <Path d={moonPhasePath(r, r, r, illumination, waxing)} fill={theme.complete} fillOpacity={brightness} />
+        <Path d={moonPhasePath(r, r, r, illumination, waxing)} fill={theme.complete} />
       ) : null}
       {rim ? (
         <Circle
@@ -67,7 +60,7 @@ export function MoonPhase({
           cy={r}
           r={r - rimWidth / 2}
           stroke={theme.complete}
-          strokeOpacity={RIM_OPACITY * brightness}
+          strokeOpacity={RIM_OPACITY}
           strokeWidth={rimWidth}
           fill="none"
         />

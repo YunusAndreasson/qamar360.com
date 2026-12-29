@@ -351,7 +351,7 @@ export type HabitLite = Pick<Tables<'habits'>, 'id' | 'position' | 'stack_id'>;
 
 /** A top-level unit over ALL habits (not just the viewed day's): a lone habit, or a stack with
  *  every member in position order. `key` matches {@link OrderMeta} keys. */
-export type Unit = { key: string; stackId: string | null; habitIds: string[] };
+export type Unit = { key: string; habitIds: string[] };
 
 /** Where a moved habit lands (see {@link orderAfterHabitMove}). */
 export type MovePlacement =
@@ -373,14 +373,14 @@ export function buildUnits(habits: HabitLite[]): Unit[] {
   const stackUnits = new Map<string, Unit>();
   for (const h of sorted) {
     if (!h.stack_id) {
-      units.push({ key: `habit:${h.id}`, stackId: null, habitIds: [h.id] });
+      units.push({ key: `habit:${h.id}`, habitIds: [h.id] });
       continue;
     }
     const existing = stackUnits.get(h.stack_id);
     if (existing) {
       existing.habitIds.push(h.id);
     } else {
-      const unit: Unit = { key: `stack:${h.stack_id}`, stackId: h.stack_id, habitIds: [h.id] };
+      const unit: Unit = { key: `stack:${h.stack_id}`, habitIds: [h.id] };
       stackUnits.set(h.stack_id, unit);
       units.push(unit);
     }
@@ -493,7 +493,7 @@ export function orderAfterHabitMove(
       // A memberless stack has no unit; birth it with the habit as its first member — at a
       // caller-given top-level slot when the placement names one (the day-order landing of
       // lib/moments.dayOrderPlacement), else at the end of the list.
-      const born: Unit = { key: `stack:${toStackId}`, stackId: toStackId, habitIds: [habitId] };
+      const born: Unit = { key: `stack:${toStackId}`, habitIds: [habitId] };
       let bornAt = remaining.length;
       if (placement.type === 'before-unit' && placement.key !== null) {
         const i = remaining.findIndex((u) => u.key === placement.key);
@@ -512,7 +512,7 @@ export function orderAfterHabitMove(
     return { orderedIds: flattenUnits(remaining) };
   }
 
-  const unit: Unit = { key: `habit:${habitId}`, stackId: null, habitIds: [habitId] };
+  const unit: Unit = { key: `habit:${habitId}`, habitIds: [habitId] };
   let at = remaining.length;
   if (placement.type === 'before-unit' && placement.key !== null) {
     const i = remaining.findIndex((u) => u.key === placement.key);

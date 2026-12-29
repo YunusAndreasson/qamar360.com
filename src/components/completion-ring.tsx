@@ -90,7 +90,7 @@ export function CompletionRing({
   // Where the arc rests. A complete mark is full by definition, so `fraction` only ever speaks
   // for the in-between.
   const target = complete ? 1 : clamp01(fraction ?? 0);
-  const { radius, ringRadius, circumference } = ringMetrics(size, strokeWidth, target);
+  const { radius, ringRadius, circumference } = ringMetrics(size, strokeWidth);
   const checkPath = checkPathFor(size);
   const checkLength = checkLengthFor(size);
 
