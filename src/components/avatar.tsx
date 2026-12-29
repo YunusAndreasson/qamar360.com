@@ -38,6 +38,7 @@ export function Avatar({ url, cacheKey, monogram }: { url: string | null; cacheK
           // Hidden from the accessibility tree: the name and email beside it already say whose
           // account this is, and the button around it says what the photo is for.
           accessible={false}
+          accessibilityIgnoresInvertColors
         />
       ) : (
         <ThemedText type="subtitle" themeColor="accent">

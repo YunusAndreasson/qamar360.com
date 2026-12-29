@@ -39,7 +39,13 @@ export function GuideOpening({ guide }: { guide: Guide }) {
 export function GuidePhoto({ guide }: { guide: Guide }) {
   return (
     <Surface accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image source={guide.image} style={styles.photo} contentFit="cover" contentPosition="top" />
+      <Image
+        source={guide.image}
+        style={styles.photo}
+        contentFit="cover"
+        contentPosition="top"
+        accessibilityIgnoresInvertColors
+      />
     </Surface>
   );
 }
