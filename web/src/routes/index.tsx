@@ -44,8 +44,8 @@ function GetTheApp() {
   return (
     <div className="coming get-app">
       {appStore && (
-        <a className="store-badge" href={appStore}>
-          <img src="/images/app-store-badge.svg" width={144} height={48} alt="Download on the App Store" />
+        <a className="store-badge app-store" href={appStore}>
+          <img src="/images/app-store-badge.svg" width={120} height={40} alt="Download on the App Store" />
         </a>
       )}
       {googlePlay && (

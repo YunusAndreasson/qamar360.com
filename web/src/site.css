@@ -477,7 +477,8 @@ a:hover {
 }
 
 /* Once a store is live, the call holds its official badge (black, per the store's guidelines) and the
-   quiet line moves beside it, for the stores still to come. The badge image carries its own margin. */
+   quiet line moves beside it, for the stores still to come. Google's image carries its own margin,
+   Apple's none, so the two get different sizes to stand equally tall. */
 .get-app {
   flex-wrap: wrap;
   gap: 8px 16px;
@@ -496,6 +497,14 @@ a:hover {
   display: block;
   width: auto;
   height: calc(62 * var(--u));
+}
+
+.store-badge.app-store {
+  margin: 0;
+}
+
+.store-badge.app-store img {
+  height: calc(42 * var(--u));
 }
 
 .get-app:has(.store-badge) .get-app-note {
