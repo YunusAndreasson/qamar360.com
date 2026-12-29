@@ -8,21 +8,29 @@ import { HabitsProvider, useHabits, type Habit } from '@/hooks/use-habits';
 import { TasksProvider, useTasks } from '@/hooks/use-tasks';
 import type * as Analytics from '@/lib/analytics';
 import { haptics } from '@/lib/haptics';
+import type * as UnsentMarks from '@/lib/unsent-marks';
 
 const mockSnapshot = jest.fn();
 let mockSeed: unknown = null;
 let mockAppState: ((state: string) => void) | undefined;
 const mockTaskSnapshot = jest.fn();
 let mockTasksFailed = false;
+let mockTaskSeed: unknown = null;
 let mockReadFailed = false;
+let mockListFailed = false;
 let mockHabitsGate: Promise<void> | null = null;
-type WriteResult = { error: Error | null };
+type WriteResult = { error: (Error & { code?: string }) | null };
 const mockOrder = jest.fn<() => Promise<WriteResult>>();
 const mockTaskInsert = jest.fn<(row: unknown) => Promise<WriteResult>>();
 const mockTaskEdit = jest.fn<(id: unknown, patch: unknown) => Promise<WriteResult>>();
 const mockUpsert = jest.fn<(row: unknown) => Promise<WriteResult>>();
 const mockDelete = jest.fn<(id: unknown, day: unknown) => Promise<WriteResult>>();
-const mockInsert = jest.fn<(rows: Record<string, unknown>[]) => Promise<{ data: Habit[]; error: null }>>();
+const mockInsert = jest.fn<(rows: Record<string, unknown>[]) => Promise<{ data: Habit[] | null; error: WriteResult['error'] }>>();
+const mockEnsureUser = jest.fn<() => Promise<WriteResult>>();
+const mockRemove = jest.fn<(table: string, id: unknown) => void>();
+let mockLeftover: Promise<void> | null = null;
+const mockNote = jest.fn();
+const mockSettle = jest.fn();
 const mockUser = { id: 'user', email: 'qa@example.test' };
 const mockCelebrate = jest.fn();
 const mockToast = jest.fn();
@@ -63,17 +71,22 @@ jest.mock('@/lib/completion-reads', () => ({
   ]),
 }));
 jest.mock('@/lib/tasks-cache', () => ({
-  readTasksSnapshot: () => null, writeTasksSnapshot: (snapshot: unknown) => mockTaskSnapshot(snapshot),
+  readTasksSnapshot: () => mockTaskSeed, writeTasksSnapshot: (snapshot: unknown) => mockTaskSnapshot(snapshot),
 }));
 jest.mock('@/lib/habits-cache', () => ({
   readHabitsSnapshot: () => mockSeed, writeHabitsSnapshot: (snapshot: unknown) => mockSnapshot(snapshot),
   readPendingPurges: () => ({ habits: [], habit_stacks: [] }), writePendingPurges: () => {},
 }));
+jest.mock('@/lib/unsent-marks', () => ({
+  ...jest.requireActual<typeof UnsentMarks>('@/lib/unsent-marks'),
+  noteUnsentMark: (...args: unknown[]) => mockNote(...args), settleUnsentMark: (...args: unknown[]) => mockSettle(...args),
+  hasLeftoverMarks: () => mockLeftover !== null, replayUnsentMarks: () => mockLeftover,
+}));
 jest.mock('@/lib/haptics', () => ({ haptics: {
   added: jest.fn(), completed: jest.fn(), uncompleted: jest.fn(), stackComplete: jest.fn(),
   celebrate: jest.fn(), selection: jest.fn(),
 } }));
-jest.mock('@/lib/supabase', () => ({ supabase: {
+jest.mock('@/lib/supabase', () => ({ DUPLICATE_ROW: '23505', supabase: {
   rpc: () => mockOrder(),
   from: (table: string) => {
     const filters = new Map<string, unknown>();
@@ -86,7 +99,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {
       order: () => query,
       or: () => query,
       eq: (key: string, value: unknown) => { filters.set(key, value); return query; },
-      upsert: (row: unknown) => mockUpsert(row),
+      upsert: (row: unknown) => table === 'users' ? mockEnsureUser() : mockUpsert(row),
       update: (value: unknown) => { patch = value; return query; },
       insert: (rows: Record<string, unknown>[]) => { inserting = rows; return query; },
       delete: () => { deleting = true; return query; },
@@ -97,6 +110,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {
         }
         if (inserting && table === 'habit_stacks') return resolve({ data: null, error: null });
         if (inserting) return mockInsert(inserting).then(resolve);
+        if (deleting && filters.has('id')) mockRemove(table, filters.get('id'));
         if (deleting) return mockDelete(filters.get('habit_id'), filters.get('completed_at')).then((result) => resolve({ data: null, ...result }));
         if (table === 'tasks') {
           const task = { id: 'todo', title: 'Read', due_on: '2026-10-17', done_on: null, position: 0 };
@@ -107,6 +121,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {
         if (table === 'habit_completions' && mockReadFailed) {
           return Promise.resolve({ data: null, error: new Error('offline') }).then(resolve);
         }
+        if (mockListFailed) return Promise.resolve({ data: null, error: new Error('offline') }).then(resolve);
         const data = table === 'habits' ? mockHabits : table === 'habit_stacks'
           ? [{ id: 'stack', name: 'Stack', moment: 'fajr' }, { id: 'other', name: 'Other' }]
           : [{ habit_id: 'second', status: 'done', count: null }, { habit_id: 'skipped', status: 'skipped', count: null }];
@@ -126,6 +141,10 @@ afterEach(() => { jest.useRealTimers(); });
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 9, 18, 12) });
   mockSeed = null;
+  mockTaskSeed = null;
+  mockListFailed = false;
+  mockLeftover = null;
+  mockEnsureUser.mockReset().mockResolvedValue({ error: null });
   mockReadFailed = false;
   mockHabitsGate = null;
   mockTasksFailed = false;
@@ -515,4 +534,113 @@ it('keeps the editor id and sends the latest title after a slow to-do insert', a
   expect(hook.result.current.tasks.find((t) => t.id === id)?.title).toBe('latest');
   await waitForSnapshot();
   expect(mockTaskSnapshot).toHaveBeenCalledTimes(1);
+});
+
+const failedWrite = (code = '') => ({ error: Object.assign(new Error('write failed'), { code }) });
+
+it('draws a new habit before the account row is confirmed', async () => {
+  const account = deferredWrite();
+  mockEnsureUser.mockReturnValueOnce(account.promise);
+  mockInsert.mockResolvedValue({ data: [habit('saved', { name: 'Read' })], error: null });
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { void hook.result.current.createHabits([{ name: 'Read', schedule_days: [0] }]); });
+  expect(hook.result.current.habits.some((h) => h.name === 'Read')).toBe(true);
+  await act(async () => { account.resolve({ error: null }); });
+  expect(hook.result.current.habits.filter((h) => h.name === 'Read').map((h) => h.id)).toEqual(['saved']);
+});
+
+it('an insert the network layer sent twice is saved under the id it was given', async () => {
+  mockInsert.mockResolvedValue({ data: null, ...failedWrite('23505') });
+  const hook = await renderHook(useHabits, { wrapper });
+  let created: Habit[] = [];
+  await act(async () => { created = await hook.result.current.createHabits([{ name: 'Read', schedule_days: [0] }]); });
+  const sent = mockInsert.mock.calls[0]![0][0]!.id;
+  expect(sent).toEqual(expect.any(String));
+  expect(created.map((h) => h.id)).toEqual([sent]);
+  expect(hook.result.current.habits.find((h) => h.name === 'Read')?.id).toBe(sent);
+  expect(hook.result.current.error).toBeNull();
+});
+
+it('a create whose answer was lost is taken down again, so adding it once more makes one', async () => {
+  mockInsert.mockResolvedValueOnce({ data: null, ...failedWrite() });
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { await hook.result.current.createHabits([{ name: 'Read', schedule_days: [0] }]); });
+  expect(mockRemove).toHaveBeenCalledWith('habits', mockInsert.mock.calls[0]![0][0]!.id);
+  expect(hook.result.current.error).toBeTruthy();
+});
+
+it('shows the habits, but no ticks, from an earlier day while the new one cannot be read', async () => {
+  mockSeed = {
+    userId: 'user', day: '2026-10-17', habits: mockHabits, stacks: [],
+    completed: ['loose'], skipped: ['member'], counts: [['counted', 2]],
+  };
+  mockReadFailed = true;
+  mockListFailed = true;
+  const hook = await renderHook(useHabits, { wrapper });
+  expect(hook.result.current).toMatchObject({ structureUnavailable: false, completionsLoading: true, dayReadFailed: true });
+  expect(hook.result.current.habits).toHaveLength(mockHabits.length);
+  expect(hook.result.current.completed.size + hook.result.current.skipped.size + hook.result.current.counts.size).toBe(0);
+  await act(async () => { await hook.result.current.toggleLoose('loose'); });
+  expect(mockUpsert).not.toHaveBeenCalled();
+});
+
+it('shows open to-dos from an earlier day, not yet tickable', async () => {
+  mockTaskSeed = { userId: 'user', day: '2026-10-17', tasks: [
+    { id: 'open', title: 'Call', due_on: '2026-10-17', done_on: null, position: 0 },
+    { id: 'finished', title: 'Pay', due_on: '2026-10-17', done_on: '2026-10-17', position: 1 },
+  ] };
+  mockTasksFailed = true;
+  const hook = await renderHook(useTasks, {
+    wrapper: ({ children }) => createElement(HabitsProvider, null, createElement(TasksProvider, null, children)),
+  });
+  expect(hook.result.current.tasks.map((t) => t.id)).toEqual(['open']);
+  expect(hook.result.current.loading).toBe(true);
+});
+
+it('keeps a tick on record until its write has an answer', async () => {
+  const write = deferredWrite();
+  mockUpsert.mockReturnValueOnce(write.promise);
+  const hook = await renderHook(useHabits, { wrapper });
+  let tick!: Promise<void>;
+  await act(async () => { tick = hook.result.current.toggleLoose('loose'); });
+  expect(mockNote).toHaveBeenCalledWith('user', 'loose', '2026-10-18', null, { status: 'done', count: null });
+  expect(mockSettle).not.toHaveBeenCalled();
+  await act(async () => { write.resolve({ error: null }); await tick; });
+  expect(mockSettle).toHaveBeenCalledWith('user', 'loose', '2026-10-18');
+});
+
+it('a skip over a count still going out keeps the record until the skip is saved', async () => {
+  const count = deferredWrite();
+  const skip = deferredWrite();
+  mockUpsert.mockReturnValueOnce(count.promise).mockReturnValueOnce(skip.promise);
+  const hook = await renderHook(useHabits, { wrapper });
+  await act(async () => { void hook.result.current.toggleLoose('counted'); });
+  await act(async () => { void hook.result.current.skipHabit('counted'); });
+  expect(mockNote).toHaveBeenLastCalledWith(
+    'user', 'counted', '2026-10-18', { status: 'partial', count: 1 }, { status: 'skipped', count: null },
+  );
+  await act(async () => { count.resolve({ error: null }); });
+  expect(mockSettle).not.toHaveBeenCalled();
+  await act(async () => { skip.resolve({ error: null }); });
+  expect(mockSettle).toHaveBeenCalledTimes(1);
+});
+
+it('reads the day only after the ticks of a killed launch have gone out', async () => {
+  let sent!: () => void;
+  mockLeftover = new Promise((resolve) => { sent = resolve; });
+  const hook = await renderHook(useHabits, { wrapper });
+  expect(hook.result.current.completionsLoading).toBe(true);
+  await act(async () => { mockLeftover = null; sent(); });
+  expect(hook.result.current.completionsLoading).toBe(false);
+});
+
+it('a refresh that gets everything clears "Could not load" by itself', async () => {
+  mockReadFailed = true;
+  mockListFailed = true;
+  const hook = await renderHook(useHabits, { wrapper });
+  expect(hook.result.current).toMatchObject({ structureUnavailable: true, error: expect.stringContaining('Could not load') });
+  mockReadFailed = false;
+  mockListFailed = false;
+  await act(async () => { await hook.result.current.refresh(); });
+  expect(hook.result.current).toMatchObject({ structureUnavailable: false, dayReadFailed: false, error: null });
 });

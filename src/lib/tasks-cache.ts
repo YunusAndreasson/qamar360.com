@@ -12,9 +12,9 @@ import { readStoredJSON, writeStoredJSON } from '@/lib/web-storage';
  * down — the one place in the app where a late arrival moves content the reader is already
  * looking at.
  *
- * `day` is the local `YYYY-MM-DD` the rows were fetched for; the seed is only trusted when it is
- * still today, so a rolled-over launch (or one taken while browsing a past day) starts empty and
- * waits for the fetch. `userId` scopes it to its owner, so one account never flashes another's list.
+ * `day` is the local `YYYY-MM-DD` the rows were fetched for. An earlier day's rows are still shown
+ * (the open to-dos carry over), but the day counts as unread until the fetch. `userId` scopes it to
+ * its owner, so one account never flashes another's list.
  */
 export type TasksSnapshot = {
   userId: string;

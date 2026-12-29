@@ -8,10 +8,9 @@ import { readStoredJSON, writeStoredJSON } from '@/lib/web-storage';
  * so the seed only fills the gap between launch and the first server response.
  *
  * `day` is the local `YYYY-MM-DD` the completion sets belong to (the viewed day when the
- * snapshot was written). The seed is only trusted when `day` still equals today, so a
- * rolled-over launch — or one taken while browsing a backfilled past day — falls back to the
- * skeleton rather than painting stale ticks. Habits/stacks are structural (date-independent),
- * but we gate the whole seed on the date for simplicity and to never show a half-filled day.
+ * snapshot was written). Those are only trusted when `day` still equals today, so a rolled-over
+ * launch never paints stale ticks. Habits/stacks are structural (date-independent) and are used
+ * whatever the day, so the first open of a new day without network still shows them.
  *
  * `userId` scopes the snapshot to its owner: after a sign-out and sign-in as a different
  * account the provider ignores a mismatched snapshot, so one user never flashes another's

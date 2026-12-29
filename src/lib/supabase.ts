@@ -31,6 +31,31 @@ export function readStoredSession(): Session | null {
   return stored?.refresh_token && stored.user ? stored : null;
 }
 
+/** No request may wait for ever: the platform's own fetch has no time limit at all. A photo, or an
+ *  account being deleted, gets longer. */
+const REQUEST_LIMIT_MS = 15_000;
+const LONG_REQUEST_LIMIT_MS = 60_000;
+
+/**
+ * `fetch` with a time limit, over the caller's own signal. The timer is left running once the
+ * headers are in, so a body that stalls is cut off too; after the last byte it aborts nothing.
+ */
+function timedFetch(input: Parameters<typeof fetch>[0], init: RequestInit | undefined, limit: number): Promise<Response> {
+  const controller = new AbortController();
+  const caller = init?.signal;
+  const forward = () => controller.abort(caller?.reason);
+  if (caller?.aborted) forward();
+  else caller?.addEventListener('abort', forward, { once: true });
+  const expired = new Promise<never>((_, reject) => {
+    setTimeout(() => {
+      // Named as an abort, or postgrest-js would try a read three more times.
+      reject(Object.assign(new Error('Request timed out'), { name: 'AbortError' }));
+      controller.abort();
+    }, limit);
+  });
+  return Promise.race([fetch(input, { ...init, signal: controller.signal }), expired]);
+}
+
 /**
  * While the stored token cannot be refreshed, supabase-js sends data requests with the anon key.
  * Row-level security answers those with empty rows rather than an error, which would read as an
@@ -45,8 +70,12 @@ const guardedFetch: typeof fetch = (input, init) => {
   ) {
     return Promise.reject(new TypeError('Network request failed'));
   }
-  return fetch(input, init);
+  return timedFetch(input, init, /\/(storage|functions)\/v1\//.test(url) ? LONG_REQUEST_LIMIT_MS : REQUEST_LIMIT_MS);
 };
+
+/** The insert is already in the table under the id this device gave it: the network layer sent it
+ *  twice, so the row was saved. */
+export const DUPLICATE_ROW = '23505';
 
 export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey, {
   global: { fetch: guardedFetch },

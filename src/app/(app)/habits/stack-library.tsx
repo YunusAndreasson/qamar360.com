@@ -99,6 +99,17 @@ export default function StackLibraryScreen() {
       .map((act) => (act.kind === 'own' ? act.habitId : pending.shift()?.id))
       .filter((id): id is string => id !== undefined);
 
+    // The stack is the whole point of this screen, so an anchoring that couldn't anchor undoes
+    // itself rather than leaving its acts behind. Half-applied was the worst of the three
+    // outcomes: the acts landed loose at the end of Today, and the card — which reads "already
+    // owned" off habit names alone — went quiet and offered no way to retry. (Found the day
+    // `duha` reached a CHECK constraint that had never heard of it.) The failed write has already
+    // surfaced; the success toast below would otherwise report the opposite.
+    const takeBack = () => {
+      for (const habit of created) void deleteHabit(habit.id);
+      trackUndone(created.length);
+    };
+
     let createdStackId: string | null = null;
     if (plan.existingStackId) {
       // Append to the user's own same-named stack, keeping the members it already had — minus any
@@ -108,20 +119,10 @@ export default function StackLibraryScreen() {
         .filter((h) => h.stack_id === plan.existingStackId && !planned.has(h.id))
         .sort((a, b) => a.position - b.position)
         .map((h) => h.id);
-      await updateStack(plan.existingStackId, { orderedMemberIds: [...current, ...ids] });
+      if (!(await updateStack(plan.existingStackId, { orderedMemberIds: [...current, ...ids] }))) return takeBack();
     } else {
       createdStackId = await createStack(plan.name, ids, { moment: plan.moment, source: 'curated' });
-      // The stack is the whole point of this screen, so an anchoring that couldn't anchor undoes
-      // itself rather than leaving its acts behind. Half-applied was the worst of the three
-      // outcomes: the acts landed loose at the end of Today, and the card — which reads "already
-      // owned" off habit names alone — went quiet and offered no way to retry. (Found the day
-      // `duha` reached a CHECK constraint that had never heard of it.) `createStack` has already
-      // surfaced the failure; the success toast below would otherwise report the opposite.
-      if (!createdStackId) {
-        for (const habit of created) void deleteHabit(habit.id);
-        trackUndone(created.length);
-        return;
-      }
+      if (!createdStackId) return takeBack();
     }
 
     show(`Added ${plan.name} to Today`, 'success', {

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppButton } from '@/components/app-button';
 import { AppIcon } from '@/components/app-icon';
+import { ErrorBanner } from '@/components/error-banner';
 import { FieldLabel } from '@/components/field-label';
 import { FormField } from '@/components/form-field';
 import { FormHeaderActions } from '@/components/form-header-actions';
@@ -62,7 +63,11 @@ type Props = {
   /** Edit the stack this habit already belongs to. Editing only. */
   onEditStack?: () => void;
   onClose: () => void;
-  onCreate: (input: HabitCreate) => void;
+  /** Resolves whether the habit was saved: the form stays open, and filled in, until it is. */
+  onCreate: (input: HabitCreate) => Promise<boolean>;
+  /** Why the last create failed, for the form that is still open over it. */
+  error: string | null;
+  onDismissError: () => void;
   onSave: (id: string, patch: HabitPatch) => void;
   onDelete: (id: string) => void;
 };
@@ -80,6 +85,8 @@ export function HabitEditorForm({
   onEditStack,
   onClose,
   onCreate,
+  error,
+  onDismissError,
   onSave,
   onDelete,
 }: Props) {
@@ -106,15 +113,20 @@ export function HabitEditorForm({
     () => new Set((initialHijri?.dates ?? []).map(dateKey)),
   );
 
+  const [saving, setSaving] = useState(false);
+
   const trimmedName = name.trim();
   // Reject a name that matches a habit beside this one — no DB constraint enforces this, so two
   // identical rows in one card would otherwise be indistinguishable.
-  const isDuplicate = useMemo(() => isDuplicateName(trimmedName, existingNames), [trimmedName, existingNames]);
+  const nameTaken = useMemo(() => isDuplicateName(trimmedName, existingNames), [trimmedName, existingNames]);
+  // While it is being saved, the namesake in the list is this one.
+  const isDuplicate = nameTaken && !saving;
   const hijriValid = monthDays.size > 0 || months.size > 0 || hijriDates.size > 0;
   // A count goal needs a whole-number target ≥ 1; 'once' carries no target.
   const targetCount = Number.parseInt(targetText, 10);
   const targetValid = Number.isInteger(targetCount) && targetCount >= 1;
   const canSave =
+    !saving &&
     trimmedName.length > 0 &&
     !isDuplicate &&
     (scheduleMode === 'weekly' ? days.size > 0 : hijriValid) &&
@@ -171,7 +183,7 @@ export function HabitEditorForm({
     return hs.monthDays || hs.months || hs.dates ? hs : null;
   };
 
-  const save = () => {
+  const save = async () => {
     if (!canSave) return;
     // A habit is weekly OR Hijri — the unused side is cleared so switching modes can't leave
     // stale data (empty schedule_days for Hijri, null hijri_schedule for weekly).
@@ -189,7 +201,12 @@ export function HabitEditorForm({
       // Editing in place is an adjustment, not a new commit — silent, like renaming a stack.
       onSave(habit.id, { name: trimmedName, ...fields, ...goalFields });
     } else {
-      onCreate({ name: trimmedName, ...fields, ...goalFields });
+      setSaving(true);
+      const created = await onCreate({ name: trimmedName, ...fields, ...goalFields });
+      if (!created) {
+        setSaving(false);
+        return;
+      }
       // The same crisp "commit" as creating a stack or adding from Discover — every way a
       // habit enters the list confirms with one texture.
       haptics.added();
@@ -227,7 +244,8 @@ export function HabitEditorForm({
         }}
       />
       {/* A new one is created, an existing one saved — the verb every editor uses for each. */}
-      <FormHeaderActions onCancel={onClose} onSave={save} canSave={canSave} saveLabel={isNew ? 'Create' : 'Save'} />
+      <FormHeaderActions onCancel={onClose} onSave={() => void save()} canSave={canSave} saveLabel={saving ? 'Creating…' : isNew ? 'Create' : 'Save'} />
+      {isNew ? <ErrorBanner message={error} onDismiss={onDismissError} /> : null}
 
       {/* Name */}
       <FormField

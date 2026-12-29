@@ -82,7 +82,6 @@ it.each(['disabled', 'signed out', 'user changed', 'day changed', 'offset change
       old.resolve({ month: null });
       mockBackground?.('background');
     });
-    expect(mockSchedule).toHaveBeenCalled();
     expect(mockSchedule.mock.calls.every(([updates]) => Array.isArray(updates) && updates.length === 0)).toBe(true);
   },
 );
@@ -105,4 +104,20 @@ it('still schedules landmark copy when the progress read fails', async () => {
   await mount();
   expect(mockCopy).toHaveBeenCalledWith(expect.anything(), null);
   expect(mockSchedule).toHaveBeenCalledWith([expect.objectContaining({ body: 'Landmark' })]);
+});
+
+it('leaves what is armed alone while the habits cannot be read', async () => {
+  hook = await renderHook((props: Props) => useLunarUpdates(props), { initialProps: { ...initial, loading: true } });
+  await hook.rerender({ ...initial, loading: true, today: '2026-09-06' });
+  expect(mockSchedule).not.toHaveBeenCalled();
+});
+
+it.each(['disabled', 'signed out', 'unmounted'])('clears what is armed once %s', async (change) => {
+  mockLoadProgress.mockResolvedValue({ month: null });
+  await mount();
+  expect(mockSchedule).not.toHaveBeenCalledWith([]);
+  if (change === 'disabled') mockEnabled = false;
+  if (change === 'unmounted') await hook.unmount();
+  else await hook.rerender(change === 'signed out' ? { ...initial, userId: null } : initial);
+  expect(mockSchedule).toHaveBeenLastCalledWith([]);
 });

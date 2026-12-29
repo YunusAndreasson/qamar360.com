@@ -33,6 +33,7 @@ import { useDayRecord } from '@/hooks/use-day-record';
 import { type Habit, type HabitStack, useHabits } from '@/hooks/use-habits';
 import { useLatestRef } from '@/hooks/use-latest-ref';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { useRecovery } from '@/hooks/use-recovery';
 import { useScrollBottomInset } from '@/hooks/use-scroll-bottom-inset';
 import { useStackActions } from '@/hooks/use-stack-actions';
 import { useTasks } from '@/hooks/use-tasks';
@@ -289,12 +290,20 @@ export default function HabitsScreen() {
     refresh(), refreshTasks(), refreshCatalog(), refreshDays(),
   ]));
 
+  // The day first, on its own: its two reads fail without a banner. Once they get through the
+  // network works, and the rest (the list itself, the week's orbits) is read again too.
+  const recover = async () => {
+    const day = await Promise.all([retryCompletions(), refreshTasks()]);
+    if (day.every(Boolean)) await Promise.all([refresh(), refreshDays()]);
+  };
+  useRecovery(dayReadFailed || tasksFailed || structureUnavailable, recover);
+
   // Retry just the failed reads without replacing the rest of the day with a skeleton.
   const [retrying, setRetrying] = useState(false);
   const retryDay = async () => {
     setRetrying(true);
     try {
-      await Promise.all([dayReadFailed && retryCompletions(), tasksFailed && refreshTasks()]);
+      await recover();
     } finally {
       setRetrying(false);
     }
@@ -444,7 +453,7 @@ export default function HabitsScreen() {
 
   // The same discipline for the task rows: the composer re-renders this screen on every keystroke,
   // and an arrow minted here would rebuild every row in the card behind it.
-  const addTask = useCallback((title: string) => void createTask(title), [createTask]);
+  const addTask = useCallback((title: string) => createTask(title), [createTask]);
   const tickTask = useCallback((task: Task) => void toggleTask(task.id), [toggleTask]);
   const rewriteTask = useCallback((task: Task, title: string) => void renameTask(task.id, title), [renameTask]);
   const removeTask = useCallback((task: Task) => void deleteTask(task.id), [deleteTask]);

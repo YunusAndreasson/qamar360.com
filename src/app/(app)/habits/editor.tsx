@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 
 import { HabitEditorForm } from '@/components/habit-editor';
@@ -20,8 +20,9 @@ import { siblingNames } from '@/lib/names';
  */
 export default function HabitEditorScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { id, stackId } = useLocalSearchParams<{ id?: string; stackId?: string }>();
-  const { habits, stacks, createHabits, createHabitInStack, updateHabit, deleteHabit } = useHabits();
+  const { habits, stacks, createHabits, createHabitInStack, updateHabit, deleteHabit, error, dismissError } = useHabits();
 
   const isNew = !id || id === 'new';
   const habit = isNew ? null : (habits.find((h) => h.id === id) ?? null);
@@ -30,9 +31,10 @@ export default function HabitEditorScreen() {
   // it lands loose — `createHabits` writes `stack_id` null, which is exactly what an unanchored
   // habit is (the same call the exchange form makes).
   const targetStack = isNew && stackId ? (stacks.find((s) => s.id === stackId) ?? null) : null;
-  const onCreate = (input: HabitCreate) => {
-    if (targetStack) void createHabitInStack(input, targetStack.id, { source: 'editor' });
-    else void createHabits([input], { source: 'editor' });
+  const onCreate = async (input: HabitCreate) => {
+    dismissError(); // an older failure is not about this form
+    if (targetStack) return createHabitInStack(input, targetStack.id, { source: 'editor' });
+    return (await createHabits([input], { source: 'editor' })).length > 0;
   };
 
   // The stack this act belongs to, if any, + a handler to edit it. Both stay null for a loose
@@ -66,8 +68,13 @@ export default function HabitEditorScreen() {
       // stack in the picture at all — the one being created into, or the one being edited from.
       noun={targetStack || habit?.stack_id ? 'act' : 'habit'}
       onEditStack={onEditStack}
-      onClose={() => router.back()}
+      // The form may have been left while it was still saving: then there is nothing more to close.
+      onClose={() => {
+        if (navigation.isFocused()) router.back();
+      }}
       onCreate={onCreate}
+      error={error}
+      onDismissError={dismissError}
       onSave={updateHabit}
       onDelete={deleteHabit}
     />

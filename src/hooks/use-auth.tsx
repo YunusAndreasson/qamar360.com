@@ -4,6 +4,7 @@ import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { analytics } from '@/lib/analytics';
 import * as socialAuth from '@/lib/social-auth';
 import { readStoredSession, supabase } from '@/lib/supabase';
+import { dropUnsentMarks } from '@/lib/unsent-marks';
 
 import type { Session, User } from '@supabase/supabase-js';
 
@@ -66,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, authSession) => {
       const nextSession = authSession ?? (event === 'SIGNED_OUT' ? null : readStoredSession());
+      // Ticks a killed app left unsent belong to the session that made them.
+      if (event === 'SIGNED_OUT') dropUnsentMarks();
       settled = true;
       signedIn(nextSession);
       setSession(nextSession);

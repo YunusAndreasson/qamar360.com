@@ -11,7 +11,7 @@ import { dayCloseAfter, moonLitFor, setOpenTasksProbe } from '@/lib/day-close';
 import { haptics } from '@/lib/haptics';
 import { newId } from '@/lib/id';
 import { createRefreshGuard } from '@/lib/refresh-guard';
-import { supabase } from '@/lib/supabase';
+import { DUPLICATE_ROW, supabase } from '@/lib/supabase';
 import { openCountOn, visibleTasks, type Task } from '@/lib/tasks';
 import { readTasksSnapshot, writeTasksSnapshot } from '@/lib/tasks-cache';
 
@@ -85,9 +85,10 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const { celebrate: showDayComplete } = useDayComplete();
 
   // Seed from the last-known snapshot so the section paints on the first frame instead of shoving
-  // the day down a beat later. Trusted only while the snapshot's day is still today.
+  // the day down a beat later. An earlier day's still holds the open to-dos (`visibleTasks` leaves
+  // out what was finished then), but only today's counts as read, so ticking waits for the fetch.
   const [snapshot] = useState(readTasksSnapshot);
-  const seed = snapshot && snapshot.userId === userId && snapshot.day === todayLocalISO() ? snapshot : null;
+  const seed = snapshot && snapshot.userId === userId ? snapshot : null;
 
   const [rows, setRows] = useState<Task[]>(() => seed?.tasks ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +125,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     setRows(data.filter((t) => !deletedIds.current.has(t.id)));
   }, []);
   const { ready, failed: dayReadFailed, refresh } = useDayRead(
-    userId, viewDate, !!seed, refreshGuard, loadTasks, commitTasks,
+    userId, viewDate, seed?.day === todayLocalISO(), refreshGuard, loadTasks, commitTasks,
   );
   const loading = !ready;
   const unresolved = useLatestRef(loading);
@@ -208,8 +209,12 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         const { error: insError } = await supabase
           .from('tasks')
           .insert({ id, user_id: userId, title: clean, due_on: day, position });
-        if (insError) throw insError;
+        if (insError && insError.code !== DUPLICATE_ROW) throw insError;
       } catch {
+        // Only the answer may have been lost. The text goes back in the field, so take down a row
+        // that did land rather than show the to-do twice.
+        deletedIds.current.add(id);
+        void supabase.from('tasks').delete().eq('id', id).then(() => {});
         setRows((prev) => prev.filter((t) => t.id !== id));
         rowsRef.current = rowsRef.current.filter((t) => t.id !== id);
         setError('Could not add that. Check your connection.');

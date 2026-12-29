@@ -32,7 +32,8 @@ type Props = {
   composeRequested: boolean;
   /** The request is spent — clears it, so returning to the day doesn't raise the keyboard again. */
   onComposeHandled: () => void;
-  onCreate: (title: string) => void;
+  /** Resolves whether the to-do was saved. */
+  onCreate: (title: string) => Promise<boolean>;
   onToggle: (task: Task) => void;
   onRename: (task: Task, title: string) => void;
   onDelete: (task: Task) => void;
@@ -168,7 +169,10 @@ export function TaskSection({
       setComposing(true);
       return;
     }
-    onCreate(clean);
+    // Not saved: what was typed goes back in the field, unless the next one is already in it.
+    void onCreate(clean).then((saved) => {
+      if (!saved) setText((current) => current || clean);
+    });
   }
 
   // Rewriting one happens **in its own row** — the row you tapped becomes the field, which is the

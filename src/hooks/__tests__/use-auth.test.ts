@@ -18,6 +18,7 @@ const mockSignUp = jest.fn<(...args: unknown[]) => Promise<SignUpResult>>(async 
 const mockStored: { session: unknown } = { session: null };
 const mockForget = jest.fn(async () => {});
 const mockSignOut = jest.fn<(...args: unknown[]) => Promise<{ error: null }>>(async () => ({ error: null }));
+const mockDropMarks = jest.fn();
 let mockAuthListener: ((event: string, session: unknown) => void) | undefined;
 
 jest.mock('@/lib/analytics', () => ({
@@ -45,6 +46,8 @@ jest.mock('@/lib/supabase', () => ({ readStoredSession: () => mockStored.session
   signUp: (...args: unknown[]) => mockSignUp(...args),
 } } }));
 
+jest.mock('@/lib/unsent-marks', () => ({ dropUnsentMarks: () => mockDropMarks() }));
+
 const wrapper = ({ children }: { children: ReactNode }) => createElement(AuthProvider, null, children);
 
 beforeEach(() => {
@@ -60,8 +63,10 @@ it('a stored session that cannot be refreshed yet is still signed in, until sign
   expect(hook.result.current.session).toEqual(stored);
   await act(async () => { mockAuthListener?.('INITIAL_SESSION', null); });
   expect(hook.result.current.session).toEqual(stored);
+  expect(mockDropMarks).not.toHaveBeenCalled();
   await act(async () => { mockAuthListener?.('SIGNED_OUT', null); });
   expect(hook.result.current.session).toBeNull();
+  expect(mockDropMarks).toHaveBeenCalled(); // unsent ticks go with the session
 });
 
 it('signing out leaves other devices signed in and forgets the Google account', async () => {

@@ -1,8 +1,9 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, type TextInputInstance } from 'react-native';
 
 import { AppButton } from '@/components/app-button';
+import { ErrorBanner } from '@/components/error-banner';
 import { FieldLabel } from '@/components/field-label';
 import { FormField } from '@/components/form-field';
 import { FormHeaderActions } from '@/components/form-header-actions';
@@ -36,8 +37,9 @@ import { isDuplicateName, siblingNames } from '@/lib/names';
  */
 export default function ExchangeFormScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { habits, createHabits, updateHabit, deleteHabit } = useHabits();
+  const { habits, createHabits, updateHabit, deleteHabit, error, dismissError } = useHabits();
 
   const isNew = !id || id === 'new';
   const habit = isNew ? null : (habits.find((h) => h.id === id) ?? null);
@@ -51,16 +53,19 @@ export default function ExchangeFormScreen() {
   const insteadOfRef = useRef<TextInputInstance>(null);
   const nameRef = useRef<TextInputInstance>(null);
 
+  const [saving, setSaving] = useState(false);
+
   const trimmedName = name.trim();
   // Same duplicate guard the act editor runs, folded through the same normalizer: nothing in the
   // DB enforces name uniqueness, so two identical rows would be indistinguishable in Stats.
   // An exchange stands loose, so it only has to differ from the other loose habits.
   const existingNames = useMemo(() => siblingNames(habits, null, id), [habits, id]);
-  const isDuplicate = isDuplicateName(trimmedName, existingNames);
+  // While it is being saved, the namesake in the list is this one.
+  const isDuplicate = !saving && isDuplicateName(trimmedName, existingNames);
   const canSave =
-    trimmedName.length > 0 && insteadOf.trim().length > 0 && cue.trim().length > 0 && !isDuplicate && days.size > 0;
+    !saving && trimmedName.length > 0 && insteadOf.trim().length > 0 && cue.trim().length > 0 && !isDuplicate && days.size > 0;
 
-  const save = () => {
+  const save = async () => {
     if (!canSave) return;
     const fields = {
       name: trimmedName,
@@ -71,14 +76,20 @@ export default function ExchangeFormScreen() {
     // `createHabits` lands rows with no `stack_id`, which is exactly right here — an exchange is
     // anchored to an urge, not to a moment, so it belongs to no stack.
     if (isNew) {
-      void createHabits([fields], { source: 'exchange' });
+      setSaving(true);
+      dismissError(); // an older failure is not about this form
+      const [created] = await createHabits([fields], { source: 'exchange' });
+      if (!created) {
+        setSaving(false); // still open, with everything that was typed
+        return;
+      }
       // The same crisp "commit" as creating an act or a stack — every way something enters the
       // day confirms with one texture. Editing in place stays silent, as it does for an act.
       haptics.added();
     } else if (habit) void updateHabit(habit.id, fields);
     // Back to the day, where the new row now is — not to the library this form may have been
-    // opened from. Cancel is the one that steps back a screen.
-    router.dismissTo('/habits');
+    // opened from. Cancel is the one that steps back a screen, perhaps while this was still saving.
+    if (navigation.isFocused()) router.dismissTo('/habits');
   };
 
   const confirmDelete = () => {
@@ -110,7 +121,8 @@ export default function ExchangeFormScreen() {
           title: isNew ? 'New exchange' : 'Edit exchange',
         }}
       />
-      <FormHeaderActions onCancel={() => router.back()} onSave={save} canSave={canSave} saveLabel={isNew ? 'Create' : 'Save'} />
+      <FormHeaderActions onCancel={() => router.back()} onSave={() => void save()} canSave={canSave} saveLabel={saving ? 'Creating…' : isNew ? 'Create' : 'Save'} />
+      {isNew ? <ErrorBanner message={error} onDismiss={dismissError} /> : null}
 
       {/* Lowercase placeholders throughout: the row renders these mid-sentence, inside
           "instead of soft drinks · sitting down to eat". The WHEN placeholder is the bare moment,
@@ -154,7 +166,7 @@ export default function ExchangeFormScreen() {
         autoCapitalize="sentences"
         accessibilityLabel="What you did instead"
         returnKeyType="done"
-        onSubmitEditing={save}
+        onSubmitEditing={() => void save()}
         // Exchanges and loose habits sit side by side on Today, so "habit" is the word that covers
         // whichever one already holds this name.
         error={isDuplicate ? 'You already have a habit by that name.' : undefined}

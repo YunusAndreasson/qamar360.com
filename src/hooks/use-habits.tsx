@@ -20,7 +20,7 @@ import { useLatestRef } from '@/hooks/use-latest-ref';
 import { useLunarUpdates } from '@/hooks/use-lunar-updates';
 import { analytics, habitCountBucket } from '@/lib/analytics';
 import { countTakeBack, countTap, type CountStep } from '@/lib/count-goal';
-import type { Tables, TablesInsert } from '@/lib/database.types';
+import type { Tables } from '@/lib/database.types';
 import { addDaysISO, todayLocalISO, type HijriSchedule } from '@/lib/dates';
 import { dayCloseAfter, moonLitFor, openTasksOn, type DayClose } from '@/lib/day-close';
 import { orderAfterHabitMove, placementToRestore, type MovePlacement } from '@/lib/drag-order';
@@ -34,7 +34,17 @@ import { usePreference } from '@/lib/preferences';
 import { openUnitsOn, sealableActs } from '@/lib/progress';
 import { createRefreshGuard } from '@/lib/refresh-guard';
 import type { DayPart } from '@/lib/sun';
-import { supabase } from '@/lib/supabase';
+import { DUPLICATE_ROW, supabase } from '@/lib/supabase';
+import {
+  deleteCompletion,
+  dropUnsentMarks,
+  hasLeftoverMarks,
+  noteUnsentMark,
+  replayUnsentMarks,
+  settleUnsentMark,
+  upsertCompletion,
+  type Mark,
+} from '@/lib/unsent-marks';
 
 /**
  * A habit row, with `hijri_schedule` narrowed from the DB's raw `Json` to the
@@ -95,10 +105,6 @@ const BACKFILL_DAYS = 30;
 // wherever the same failure is surfaced.
 const LOAD_ERROR = 'Could not load your habits. Check your connection and try again.';
 const UPDATE_ERROR = 'Could not update that habit. Check your connection.';
-const ACCOUNT_SETUP_ERROR = 'Could not set up your account. Try again.';
-
-/** The habit_completions unique key an upsert conflicts on (one row per habit per day). */
-const COMPLETION_CONFLICT = 'habit_id,completed_at';
 
 /** The blank a day-switch resets the completion sets to (see `goToDay`). Shared, not minted per
  *  switch: every update in this provider is copy-on-write, so these are never mutated — and one
@@ -220,11 +226,12 @@ type HabitsContextValue = {
     opts?: { stackId?: string; moment?: MomentKey | null; source?: StackCreatedSource },
   ) => Promise<string | null>;
   /** Rename a stack, re-anchor its moment, and/or set its full ordered membership. Empty
-   *  membership deletes it. `moment` present-and-null is an explicit clear (absent = untouched). */
+   *  membership deletes it. `moment` present-and-null is an explicit clear (absent = untouched).
+   *  Resolves `false` when it was not all saved. */
   updateStack: (
     stackId: string,
     patch: { name?: string; orderedMemberIds?: string[]; moment?: MomentKey | null },
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   /** Delete a stack. Its members survive as standalone habits — unless `withActs`, which deletes
    *  them, and their history, along with it. */
   deleteStack: (stackId: string, opts?: { withActs?: boolean }) => Promise<void>;
@@ -242,8 +249,9 @@ type HabitsContextValue = {
   /** A user-initiated move from either the drag layer or the stack picker. */
   moveToStackWithUndo: (habitId: string, stackId: string, created?: boolean) => Promise<void>;
   /** Create a habit and land it in `stackId` (appended last) — the stack-scoped Add screen's
-   *  create path. Falls back to a standalone habit if the stack vanished mid-flight. */
-  createHabitInStack: (input: HabitCreate, stackId: string, opts?: { source?: HabitsAddedSource }) => Promise<void>;
+   *  create path. Falls back to a standalone habit if the stack vanished mid-flight. Resolves
+   *  whether the habit was created. */
+  createHabitInStack: (input: HabitCreate, stackId: string, opts?: { source?: HabitsAddedSource }) => Promise<boolean>;
 };
 
 const HabitsContext = createContext<HabitsContextValue | null>(null);
@@ -289,22 +297,6 @@ async function writeHabitOrder(rows: Habit[]): Promise<boolean> {
     // the table while looking saved.
     return false;
   }
-}
-
-/** Delete a habit's completion row for a single day (back to "open"). Throws on error. */
-async function deleteCompletion(habitId: string, day: string): Promise<void> {
-  const { error } = await supabase
-    .from('habit_completions')
-    .delete()
-    .eq('habit_id', habitId)
-    .eq('completed_at', day);
-  if (error) throw error;
-}
-
-/** Upsert a habit's completion row for a day (one row per habit per day). Throws on error. */
-async function upsertCompletion(row: TablesInsert<'habit_completions'>): Promise<void> {
-  const { error } = await supabase.from('habit_completions').upsert(row, { onConflict: COMPLETION_CONFLICT });
-  if (error) throw error;
 }
 
 /**
@@ -360,6 +352,12 @@ const countKey = (habitId: string, day: string) => `${habitId}|${day}`;
 const stateAfter = (step: CountStep): CountState =>
   step.status === 'clear' ? { count: undefined, done: false } : { count: step.count, done: step.status === 'done' };
 
+/** The row a count goal's state stands for. */
+const markOf = ({ count, done }: CountState): Mark =>
+  done || count != null ? { status: done ? 'done' : 'partial', count: count ?? null } : null;
+
+const SKIPPED: Mark = { status: 'skipped', count: null };
+
 const sameCount = (a: CountState, b: CountState) => a.count === b.count && a.done === b.done;
 
 export function HabitsProvider({ children }: { children: ReactNode }) {
@@ -367,10 +365,11 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const userId = user?.id ?? null;
 
   // Seed from the last-known snapshot so a cold start paints real content on the first frame
-  // instead of a skeleton (revalidated on mount below). Trusted only when the snapshot's day is
-  // still today — a rolled-over or past-day snapshot falls back to the skeleton (see habits-cache).
+  // instead of a skeleton (revalidated on mount below). Its habits and stacks hold on any day; its
+  // ticks only when the snapshot's day is still today (see habits-cache).
   const [snapshot] = useState(readHabitsSnapshot);
-  const seed = snapshot && snapshot.userId === userId && snapshot.day === todayLocalISO() ? snapshot : null;
+  const seed = snapshot && snapshot.userId === userId ? snapshot : null;
+  const daySeed = seed?.day === todayLocalISO() ? seed : null;
   // Cleanup DELETEs a previous session could not land (see `pendingPurges`). Read once, before the
   // seed is used, so those rows are hidden from the very first frame and retried by the first fetch.
   const [persistedPurges] = useState(() => readPendingPurges(userId));
@@ -381,9 +380,9 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const [stacks, setStacks] = useState<HabitStack[]>(
     () => seed?.stacks.filter((s) => !persistedPurges.habit_stacks.includes(s.id)) ?? [],
   );
-  const [completed, setCompleted] = useState<Set<string>>(() => new Set(seed?.completed));
-  const [skipped, setSkipped] = useState<Set<string>>(() => new Set(seed?.skipped));
-  const [counts, setCounts] = useState<Map<string, number>>(() => new Map(seed?.counts));
+  const [completed, setCompleted] = useState<Set<string>>(() => new Set(daySeed?.completed));
+  const [skipped, setSkipped] = useState<Set<string>>(() => new Set(daySeed?.skipped));
+  const [counts, setCounts] = useState<Map<string, number>>(() => new Map(daySeed?.counts));
   const [loading, setLoading] = useState(() => !seed);
   const [habitsReady, setHabitsReady] = useState(!!seed);
   const [stacksReady, setStacksReady] = useState(!!seed);
@@ -565,9 +564,17 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     setSkipped(new Set(rows.filter((row) => row.status === 'skipped').map((row) => row.habit_id)));
     setCounts(new Map(rows.flatMap((row) => row.count == null ? [] : [[row.habit_id, row.count] as const])));
   }, []);
-  const { ready, failed: dayReadFailed, refresh: fetchCompletions } = useDayRead(
-    userId, viewDate, !!seed, completionGuard, loadCompletions, commitCompletions,
+  const { ready, failed: dayReadFailed, refresh: readDay } = useDayRead(
+    userId, viewDate, !!daySeed, completionGuard, loadCompletions, commitCompletions,
   );
+  // Ticks an earlier launch was killed under go out first; the guard holds the read until they have.
+  const fetchCompletions = useCallback(() => {
+    if (userId && hasLeftoverMarks(userId)) {
+      completionGuard.begin();
+      void replayUnsentMarks(userId).then(completionGuard.end);
+    }
+    return readDay();
+  }, [userId, completionGuard, readDay]);
   const structureUnavailable = !habitsReady || !stacksReady;
   const completionsLoading = !ready || structureUnavailable;
   const unresolved = useLatestRef(completionsLoading);
@@ -577,13 +584,15 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   // the same focus-refetch Progress uses.
   const refresh = useCallback(async () => {
     const results = await Promise.all([fetchHabits(), fetchStacks(), fetchCompletions()]);
-    return results.every(Boolean);
+    const ok = results.every(Boolean);
+    // Everything is in, so "Could not load" is no longer true (a newer error from another op stays).
+    if (ok) setError((e) => (e === LOAD_ERROR ? null : e));
+    return ok;
   }, [fetchHabits, fetchStacks, fetchCompletions]);
 
   // One full load, raced against a timeout so a hung client (a stale session, a dropped
   // socket) surfaces a retryable error instead of an endless spinner. A late-settling query
-  // just refreshes the data harmlessly — and, when it fully succeeds, clears the timeout
-  // banner it obsoleted (only that banner: a newer error from another op stays up).
+  // just refreshes the data harmlessly, and `refresh` then clears the banner it obsoleted.
   // Clears any prior error so a retry starts clean.
   const load = useCallback(async () => {
     setError(null);
@@ -598,9 +607,6 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
     try {
       if ((await Promise.race([work, timeout])) === 'timeout') {
         setError(LOAD_ERROR);
-        void work.then((ok) => {
-          if (ok) setError((e) => (e === LOAD_ERROR ? null : e));
-        });
       }
     } finally {
       clearTimeout(timer);
@@ -760,6 +766,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       const { error: failure } = await supabase.from('habit_completions').delete().eq('user_id', userId);
       if (failure) throw failure;
       writeHabitsSnapshot(null);
+      dropUnsentMarks();
       setCompleted(NO_IDS);
       setSkipped(NO_IDS);
       setCounts(NO_COUNTS);
@@ -924,6 +931,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       if (sameCount(before, after)) return; // nothing to take back
 
       countWanted.current.set(key, step);
+      noteUnsentMark(userId, habitId, day, markOf(before), markOf(after));
       showCount(habitId, after);
 
       if (after.done && !before.done) celebrateDone(habit, day);
@@ -939,8 +947,8 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         let confirmed = before; // what the server holds — the state before this burst began
         for (;;) {
           const wanted = countWanted.current.get(key);
-          // Everything asked for is written — or a skip/edit took the entry and owns the row now.
-          if (!wanted || sameCount(stateAfter(wanted), confirmed)) break;
+          if (!wanted) return; // a skip/edit took the entry and owns the row now
+          if (sameCount(stateAfter(wanted), confirmed)) break; // everything asked for is written
           try {
             if (wanted.status === 'clear') await deleteCompletion(habitId, day);
             else
@@ -956,6 +964,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
             // habit was deleted under it: neither leaves anything here to put back.
             if (!countWanted.current.has(key)) return;
             countWanted.current.delete(key);
+            settleUnsentMark(userId, habitId, day);
             if (!habitsRef.current.some((h) => h.id === habitId)) return;
             // The day may have changed mid-flight; only roll back if we're still on it.
             if (viewDateRef.current === day) showCount(habitId, confirmed);
@@ -966,6 +975,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
           if (confirmed.done) trackCompleted(habit, day);
         }
         countWanted.current.delete(key);
+        settleUnsentMark(userId, habitId, day);
       };
       const flight = write();
       countFlights.current.set(key, flight);
@@ -1007,6 +1017,8 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       const day = viewDateRef.current;
       const wasDone = completedRef.current.has(habitId);
       pending.current.add(habitId);
+      const before = markOf({ count: countsRef.current.get(habitId), done: wasDone });
+      noteUnsentMark(userId, habitId, day, before, wasDone ? null : { status: 'done', count: null });
 
       setCompleted((prev) => {
         const next = new Set(prev);
@@ -1045,9 +1057,10 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         setError(UPDATE_ERROR);
       } finally {
         pending.current.delete(habitId);
+        settleUnsentMark(userId, habitId, day);
       }
     },
-    [userId, unresolved, celebrateDone, trackCompleted, completedRef, habitsRef, skippedRef, viewDateRef, runCountStep],
+    [userId, unresolved, celebrateDone, trackCompleted, completedRef, countsRef, habitsRef, skippedRef, viewDateRef, runCountStep],
   );
   const toggleHabit = useGuardedMutation(completionGuard.begin, completionGuard.end, runToggleHabit);
 
@@ -1074,6 +1087,8 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       const countKeyed = countKey(habitId, day);
       countWanted.current.delete(countKeyed);
       const countInFlight = countFlights.current.get(countKeyed);
+      const before = wasSkipped ? SKIPPED : markOf({ count: prevCount, done: wasDone });
+      noteUnsentMark(userId, habitId, day, before, wasSkipped ? null : SKIPPED);
 
       // Optimistic flip: skipped → open, or open/done → skipped.
       setSkipped((prev) => {
@@ -1144,6 +1159,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         setError(UPDATE_ERROR);
       } finally {
         pending.current.delete(habitId);
+        settleUnsentMark(userId, habitId, day);
       }
     },
     [userId, unresolved, standingCount, habitsRef, skippedRef, todayRef, viewDateRef],
@@ -1164,13 +1180,6 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         .map((input) => ({ ...input, name: input.name.trim() }))
         .filter((input) => input.name.length > 0);
       if (clean.length === 0) return [];
-
-      try {
-        await ensureUserRow();
-      } catch {
-        setError(ACCOUNT_SETUP_ERROR);
-        return [];
-      }
 
       // One contiguous block of positions, computed once — looping `createHabit`
       // would re-read `habitsRef` before the prior optimistic insert committed and
@@ -1193,14 +1202,18 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         stack_id: null,
       }));
       const tempIds = new Set(optimistic.map((o) => o.id));
+      // Known here, so a row that was saved without its answer reaching us can be told apart.
+      const ids = clean.map(() => newId());
       mutationGen.current += 1;
       setHabits((prev) => [...prev, ...optimistic]);
 
       try {
+        await ensureUserRow();
         const { data, error: insError } = await supabase
           .from('habits')
           .insert(
             clean.map((input, k) => ({
+              id: ids[k]!,
               user_id: userId,
               name: input.name,
               preset_id: input.preset_id ?? null,
@@ -1214,8 +1227,8 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
             })),
           )
           .select();
-        if (insError) throw insError;
-        const all = (data ?? []) as Habit[];
+        if (insError && insError.code !== DUPLICATE_ROW) throw insError;
+        const all = insError ? optimistic.map((o, k) => ({ ...o, id: ids[k]! })) : ((data ?? []) as Habit[]);
         // Rows removed while the insert was in flight (matched by position — ids were temp):
         // honor the removals by taking their fresh server rows back down, keep the rest.
         const cancelledPos = new Set(
@@ -1248,6 +1261,9 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       } catch {
         for (const o of optimistic) cancelledTempIds.current.delete(o.id);
         setHabits((prev) => prev.filter((h) => !tempIds.has(h.id)));
+        // Only the answer may have been lost: take down whatever did land, or adding them again
+        // would give two of each.
+        for (const id of ids) void purgeRow('habits', id);
         setError('Could not add those habits. Check your connection.');
         return [];
       }
@@ -1303,6 +1319,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       const supersedeCount = () => countWanted.current.delete(countKeyed);
       if (newTarget == null) {
         supersedeCount(); // it no longer counts: stop writing counts for it
+        settleUnsentMark(userId, habitId, day);
         // Count goal → binary: the running count no longer means anything on the row.
         if (count > 0) {
           setCounts((prevCounts) => {
@@ -1325,6 +1342,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
           return nextDone;
         });
         pending.current.add(habitId);
+        noteUnsentMark(userId, habitId, day, markOf(standing), null);
         try {
           if (countInFlight) await countInFlight;
           await deleteCompletion(habitId, day);
@@ -1335,6 +1353,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
           setError(UPDATE_ERROR);
         } finally {
           pending.current.delete(habitId);
+          settleUnsentMark(userId, habitId, day);
         }
         return;
       }
@@ -1355,6 +1374,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         });
       }
       pending.current.add(habitId);
+      noteUnsentMark(userId, habitId, day, markOf(standing), markOf({ count: clamped, done: nowDone }));
       try {
         if (countInFlight) await countInFlight;
         await upsertCompletion({
@@ -1382,6 +1402,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         setError(UPDATE_ERROR);
       } finally {
         pending.current.delete(habitId);
+        settleUnsentMark(userId, habitId, day);
       }
     },
     [userId, unresolved, standingCount, habitsRef, skippedRef, viewDateRef],
@@ -1574,13 +1595,6 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       // that only *became* empty by filtering temp- ids still bails (nothing real to group).
       if (orderedMemberIds.length > 0 && memberIds.length === 0) return null;
 
-      try {
-        await ensureUserRow();
-      } catch {
-        setError(ACCOUNT_SETUP_ERROR);
-        return null;
-      }
-
       const prevHabits = habitsRef.current;
 
       // Client-minted id so the card can appear this frame — no round-trip to read a server id, and
@@ -1620,16 +1634,18 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
 
       // DB writes, correctly ordered: the stack row must exist before members' stack_id FK points at it.
       try {
+        await ensureUserRow();
         const { error: insErr } = await supabase
           .from('habit_stacks')
           .insert({ id: stackId, user_id: userId, name: cleanName, moment, day_part: momentBand(moment) });
-        if (insErr) throw insErr;
+        if (insErr && insErr.code !== DUPLICATE_ROW) throw insErr;
       } catch {
         setHabits(prevHabits);
         habitsRef.current = prevHabits;
         // Remove just the stack this op added — not a wholesale prevStacks restore, which
         // would clobber any unrelated stack op that landed while the insert was in flight.
         setStacks((cur) => cur.filter((s) => s.id !== stackId));
+        void purgeRow('habit_stacks', stackId); // it may have landed with only its answer lost
         setError('Could not create that stack. Check your connection.');
         return null;
       }
@@ -1758,10 +1774,10 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
 
   const runUpdateStack = useCallback(
     async (stackId: string, patch: { name?: string; orderedMemberIds?: string[]; moment?: MomentKey | null }) => {
-      if (!userId) return;
+      if (!userId) return false;
       const prevHabits = habitsRef.current;
       const prevStacks = stacksRef.current;
-      if (!prevStacks.some((s) => s.id === stackId)) return;
+      if (!prevStacks.some((s) => s.id === stackId)) return false;
 
       const newName = patch.name?.trim();
       // `moment` present-and-null is an explicit un-anchor; absent leaves the anchor alone.
@@ -1771,7 +1787,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       // No members left → the stack is meaningless; delete it.
       if (memberIds && memberIds.length === 0) {
         await deleteStack(stackId);
-        return;
+        return true;
       }
 
       const rowPatch: { name?: string; moment?: MomentKey | null; day_part?: DayPart | null } = {};
@@ -1819,7 +1835,9 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
           // succeeded server-side, so the local stacks keep it — reverting would show a
           // name the server no longer has.
           setError('Could not save the stack. Check your connection.');
+          return false;
         }
+        return true;
       } catch {
         setHabits(prevHabits);
         // The row update failed: revert just this stack's row patch (a wholesale prevStacks
@@ -1829,6 +1847,7 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
           if (prevRow) setStacks((cur) => cur.map((s) => (s.id === stackId ? prevRow : s)));
         }
         setError('Could not save the stack. Check your connection.');
+        return false;
       }
     },
     [userId, deleteStack, persistGrouping, habitsRef, stacksRef],
@@ -1973,9 +1992,10 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
   const createHabitInStack = useCallback(
     async (input: HabitCreate, stackId: string, opts?: { source?: HabitsAddedSource }) => {
       const [habit] = await createHabits([input], opts);
-      if (!habit) return; // createHabits already surfaced the error
-      if (!stacksRef.current.some((s) => s.id === stackId)) return; // stack gone — habit stays standalone
+      if (!habit) return false; // createHabits already surfaced the error
+      if (!stacksRef.current.some((s) => s.id === stackId)) return true; // stack gone — habit stays standalone
       await moveHabit(habit.id, { toStackId: stackId, placement: { type: 'member-append' } });
+      return true;
     },
     [createHabits, moveHabit, stacksRef],
   );

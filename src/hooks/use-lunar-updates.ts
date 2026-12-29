@@ -99,22 +99,28 @@ export function useLunarUpdates({ userId, today, doneToday, loading, progressKey
       });
   });
 
-  // Gated on `loading`: the first commit renders with no habits whenever the cached snapshot is
-  // rejected (every new-day launch), and arming from THAT would bake a zero into a month that
-  // isn't empty. The `loading` flip re-runs this once the real habits are in.
+  // Gated on `loading`: arming from habits that are not in yet would bake a zero into a month that
+  // isn't empty. Nothing is cleared meanwhile, or later because a read failed: what is already armed
+  // with the OS stays until its replacement is ready, or a start without network would lose it.
+  // The `loading` flip re-runs this once the real habits are in.
   useEffect(() => {
     if (!notificationsAvailable) return;
-    if (enabled && !loading && userId) rearm(false);
-    else void scheduleLunarUpdates([]);
-    // Invalidate reads on every lifecycle change, including sign-out/unmount. Clearing the OS
-    // schedule also supersedes a rebuild that had already started before this cleanup.
+    if (!enabled || !userId) void scheduleLunarUpdates([]);
+    else if (!loading) rearm(false);
+    // Invalidate reads on every lifecycle change, including sign-out/unmount.
     return () => {
       pendingArm.current?.abort();
       pendingArm.current = null;
       armedKey.current = null;
-      void scheduleLunarUpdates([]);
     };
   }, [loading, userId, enabled, today, hijriOffset]);
+
+  // Signing out unmounts the provider this lives in. Clearing the OS schedule also supersedes a
+  // rebuild that had already started.
+  useEffect(() => {
+    if (!notificationsAvailable || !userId) return;
+    return () => void scheduleLunarUpdates([]);
+  }, [userId]);
 
   // Backgrounding is the last honest moment to bake the figure — the user is done ticking, and
   // everything they did is already in the local state this reads.
