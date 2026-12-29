@@ -14,6 +14,7 @@ function fire(hijriDay: MilestoneDay, over: Partial<LunarFire> = {}): LunarFire 
     monthLength: 30,
     at: new Date(2026, 6, 25, 20, 30),
     moonAlt: -20, // below the horizon by default: no update may claim a sky it wasn't given
+    crescentOut: false,
     future: false,
     ...over,
   };
@@ -120,9 +121,13 @@ describe('lunarUpdateCopy', () => {
     });
 
     it('calls day one’s moon a crescent, because that is what a hilāl is', () => {
-      const { body } = lunarUpdateCopy(fire(1, { moonAlt: 12 }), month());
+      const { body } = lunarUpdateCopy(fire(1, { moonAlt: 12, crescentOut: true }), month());
       expect(body).toContain('The first crescent is out.');
       expect(body).not.toContain('The moon is up now.');
+    });
+
+    it('claims no crescent on a day one whose moon is up but too thin to see', () => {
+      expect(lunarUpdateCopy(fire(1, { moonAlt: 12 }), month()).body).not.toMatch(/crescent|up now/);
     });
   });
 

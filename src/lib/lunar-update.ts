@@ -16,7 +16,7 @@
  * - **One moon per body.** The title already names the phase, so nothing in the body describes
  *   the same moon a second time.
  * - **Never claim a sky we didn't check.** The "up now" clause needs a verified altitude
- *   ({@link VISIBLE_ALT}), which is why the schedule bothers to compute one.
+ *   ({@link VISIBLE_ALT}), and the first crescent one that can be seen, which is why the schedule bothers to compute one.
  */
 import { milestoneAssetKey } from '@/lib/lunar-phase';
 import { type LunarFire, VISIBLE_ALT } from '@/lib/lunar-schedule';
@@ -45,9 +45,9 @@ function degreesSentence(month: MonthSummary | null): string | null {
 
 /** The clause about the real sky, or `null` when the moon isn't meaningfully above the horizon. */
 function skySentence(fire: LunarFire): string | null {
-  if (fire.moonAlt < VISIBLE_ALT) return null;
-  // Day 1 is the hilāl — the thin crescent low after sunset that begins the month.
-  return fire.hijriDay === 1 ? 'The first crescent is out.' : 'The moon is up now.';
+  // Day 1 is the hilāl, the thin crescent low after sunset. Being up is not enough to be seen.
+  if (fire.hijriDay === 1) return fire.crescentOut ? 'The first crescent is out.' : null;
+  return fire.moonAlt < VISIBLE_ALT ? null : 'The moon is up now.';
 }
 
 /**

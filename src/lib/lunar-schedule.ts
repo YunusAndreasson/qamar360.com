@@ -18,7 +18,8 @@
  * Pure and explicit about date/lat/lon, like {@link sun.ts} and {@link sky.ts}, so the whole
  * thing is testable without a device.
  */
-import { addDaysISO, hijriMonthRange, localDate } from '@/lib/dates';
+import { crescentAfter } from '@/lib/crescent';
+import { addDaysISO, hijriMonthRange, localDate, todayLocalISO } from '@/lib/dates';
 import { MILESTONE_DAYS, type MilestoneDay } from '@/lib/lunar-phase';
 import { moonHorizontal } from '@/lib/sky';
 import { displayDateISO, sunsetOn } from '@/lib/sun';
@@ -53,6 +54,9 @@ export type LunarFire = {
   at: Date;
   /** The real moon's altitude at {@link at}, in degrees. */
   moonAlt: number;
+  /** Whether day 1's crescent can be seen with the naked eye at {@link at}. Height alone doesn't say:
+   *  the calendar often begins a month on an evening whose moon is up and far too thin to find. */
+  crescentOut: boolean;
   /** True when this milestone belongs to a month whose progress cannot be known yet, so its
    *  copy must not quote a figure. Only ever set on the next month's day 1. */
   future: boolean;
@@ -98,6 +102,16 @@ export function planFire(eveningISO: string, latDeg: number, lonDeg: number): { 
     }
   }
   return { at: new Date(bestMs), moonAlt: bestAlt };
+}
+
+/** Whether the young moon can be seen, by eye, at `at`. */
+function crescentOutAt(at: Date, latDeg: number, lonDeg: number): boolean {
+  try {
+    const evening = crescentAfter(localDate(todayLocalISO(at), 12), latDeg, lonDeg);
+    return evening?.verdict === 'eye' && !!evening.moonset && at >= evening.sunset && at < evening.moonset;
+  } catch {
+    return false; // no ephemeris answer: claim nothing
+  }
 }
 
 /**
@@ -148,6 +162,7 @@ export function planLunarFires(todayISO: string, latDeg: number, lonDeg: number,
       monthLength: month.length,
       at: planned.at,
       moonAlt: planned.moonAlt,
+      crescentOut: day === 1 && crescentOutAt(planned.at, latDeg, lonDeg),
       future,
     });
   };
