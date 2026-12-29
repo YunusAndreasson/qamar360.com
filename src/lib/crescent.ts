@@ -45,7 +45,7 @@ export type Verdict = 'eye' | 'maybe' | 'optics' | 'none';
 
 /** Why there is nothing to see: the new moon is still to come, the moon goes down before the sun,
  *  or it is up and too thin or too low for any instrument. */
-export type NothingBecause = 'before-new-moon' | 'sets-first' | 'too-thin';
+type NothingBecause = 'before-new-moon' | 'sets-first' | 'too-thin';
 
 export type CrescentSighting = {
   verdict: Verdict;

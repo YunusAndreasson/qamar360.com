@@ -8,7 +8,7 @@
  *  1. COVERAGE — every non-ASCII codepoint that appears in a source string literal has a real
  *     glyph in every cut (no silent tofu when copy gains a new diacritic), plus a hardcoded
  *     floor so the promise can't weaken even if copy churns. Deliberate platform-fallback
- *     glyphs (ﷺ, ✓ — no Latin face carries them; the OS renders them today too) are allowlisted.
+ *     glyphs (ﷺ, ✓, Arabic script — no Latin face carries them; the OS renders them today too) are allowlisted.
  *  2. FIGURES — the display face shapes lining-tabular digits with uniform advances, so the
  *     tally ramp (`useTallyUp`) can never jiggle horizontally mid-animation.
  *  3. SYNC — Face tokens (theme.ts), FontAssets keys (fonts.ts), the files on disk, and each
@@ -43,6 +43,10 @@ const ALLOWED_FALLBACK = new Set([
   0x2713, // ✓ — UI chrome; the 14pt utility tier is system-voiced anyway
   0x22ef, // ⋯ — midline ellipsis used by icon-adjacent affordances
 ]);
+
+/** Arabic script: the supplication on seeing the new crescent (crescent-dua.ts). Inter has none and
+ *  both platforms ship a face that shapes it, marks and all, so it is theirs to draw. */
+const isArabic = (cp: number) => cp >= 0x0600 && cp <= 0x06ff;
 
 /** The scholarly floor — the transliteration house style + almanac symbols, spelled out so
  *  coverage can't silently narrow even if the live copy scan changes shape. */
@@ -103,7 +107,7 @@ function liveRepertoire(): Set<number> {
 }
 
 describe('glyph coverage', () => {
-  const repertoire = [...liveRepertoire()].filter((cp) => !ALLOWED_FALLBACK.has(cp)).sort((a, b) => a - b);
+  const repertoire = [...liveRepertoire()].filter((cp) => !ALLOWED_FALLBACK.has(cp) && !isArabic(cp)).sort((a, b) => a - b);
 
   it('found the live repertoire (the scan itself must not silently go blind)', () => {
     expect(repertoire.length).toBeGreaterThan(20);
