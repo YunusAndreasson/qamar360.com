@@ -37,6 +37,7 @@ import { moonIllumination } from '@/lib/moon';
 import { orbitArrival, readOrbitSeen, writeOrbitSeen, type OrbitArrival } from '@/lib/orbit-seen';
 import { clamp01, daysLeftLabel, toDegrees } from '@/lib/progress';
 import { formatDegrees } from '@/lib/progress-format';
+import { canvasPalette } from '@/lib/wide-color';
 
 /** The halo's hairlines, as everywhere else it is drawn (`MoonHalo`). */
 const HALO_OPACITY = 0.14;
@@ -237,7 +238,7 @@ function OrbitCanvas({
   waxing: boolean;
   stripe: SharedValue<number>;
 }) {
-  const theme = useTheme();
+  const theme = canvasPalette(useTheme());
   const reduceMotion = useReducedMotion();
   // Same light-mode dimming as the halo everywhere else: dark-steel lines on a white page read far
   // stronger than pale lines on deep space.

@@ -36,6 +36,7 @@
     },
     "plugins": [
       "./plugins/strip-aps-environment.js",
+      "./plugins/with-display-p3.js",
       "expo-router",
       [
         "expo-splash-screen",
@@ -43,6 +44,13 @@
           "ios": {
             "image": "./assets/images/launch-transparent.png",
             "imageWidth": 1
+          },
+          "android": {
+            "image": "./assets/images/splash-icon-light.png",
+            "imageWidth": 288,
+            "dark": {
+              "image": "./assets/images/android-icon-foreground.png"
+            }
           },
           "backgroundColor": "#F5F6F8",
           "dark": {

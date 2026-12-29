@@ -12,7 +12,8 @@ import { describe, expect, it } from '@jest/globals';
 import Color from 'colorjs.io';
 
 import { palette } from '@/constants/palette';
-import { Colors, type ThemeColor } from '@/constants/theme';
+import { Colors, ContrastColors, type ThemeColor } from '@/constants/theme';
+import { srgbTwin } from '@/lib/wide-color';
 
 import appJson from '../../../app.json';
 
@@ -126,6 +127,71 @@ describe('WCAG 2.1 contracts (non-text UI and coloured text)', () => {
   });
 });
 
+describe('Display P3 (what iOS draws, plugins/with-display-p3.js)', () => {
+  // The same numbers read in the wider space: every promise above has to survive it.
+  const p3 = (hex: string) => {
+    const [r, g, b] = new Color(hex).srgb;
+    return new Color('p3', [r ?? 0, g ?? 0, b ?? 0]);
+  };
+
+  it('text contrast holds within a hair of sRGB', () => {
+    for (const scheme of SCHEMES) {
+      const colors = Colors[scheme];
+      for (const [bg, text, min] of [
+        ['backgroundElement', 'accent', 4.5],
+        ['backgroundElement', 'danger', 4.5],
+        ['accent', 'accentText', 4.5],
+        ['backgroundElement', 'textSecondary', 4.5],
+        ['background', 'complete', 3],
+      ] as const) {
+        expect(Color.contrast(p3(colors[bg]), p3(colors[text]), 'WCAG21')).toBeGreaterThanOrEqual(min);
+      }
+    }
+  });
+
+  it('what Skia and SwiftUI are given looks like what React Native draws', () => {
+    for (const scheme of SCHEMES) {
+      for (const role of ['accent', 'complete', 'glow', 'moonlight', 'moonNight', 'orbitTrack'] as const) {
+        const hex = Colors[scheme][role];
+        expect(p3(hex).deltaE(new Color(srgbTwin(hex)), 'OK')).toBeLessThan(0.005);
+      }
+    }
+  });
+});
+
+describe('more contrast (Increase Contrast, High contrast text)', () => {
+  const at = (scheme: Scheme, bg: ThemeColor, text: ThemeColor) =>
+    wcag(ContrastColors[scheme][bg], ContrastColors[scheme][text]);
+
+  it('every reading ink clears AAA (7:1) on page, card and pressed row', () => {
+    for (const scheme of SCHEMES) {
+      for (const bg of ['background', 'backgroundElement', 'backgroundSelected'] as const) {
+        for (const ink of ['text', 'textSecondary', 'textCompleted'] as const) {
+          expect(at(scheme, bg, ink)).toBeGreaterThanOrEqual(7);
+        }
+      }
+    }
+  });
+
+  it('accent and danger clear AAA on a card, and text on the accent holds', () => {
+    for (const scheme of SCHEMES) {
+      expect(at(scheme, 'backgroundElement', 'accent')).toBeGreaterThanOrEqual(7);
+      expect(at(scheme, 'backgroundElement', 'danger')).toBeGreaterThanOrEqual(7);
+      expect(at(scheme, 'accent', 'accentText')).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('nothing gets quieter than the everyday palette', () => {
+    for (const scheme of SCHEMES) {
+      const page = Colors[scheme].backgroundElement;
+      for (const role of Object.keys(Colors.light) as ThemeColor[]) {
+        if (ContrastColors[scheme][role] === Colors[scheme][role]) continue;
+        expect(wcag(ContrastColors[scheme][role], page)).toBeGreaterThan(wcag(Colors[scheme][role], page));
+      }
+    }
+  });
+});
+
 describe('scale structure', () => {
   it('every ladder is strictly monotone in luminance (light descends, dark ascends)', () => {
     for (const scheme of SCHEMES) {
@@ -155,7 +221,7 @@ describe('native launch sync', () => {
     expect('backgroundImage' in appJson.expo.android.adaptiveIcon).toBe(false);
     const plugins = appJson.expo.plugins as NonNullable<ExpoConfig['plugins']>;
     const splash = plugins.find(
-      (p): p is [string, { backgroundColor: string; dark: { backgroundColor: string } }] =>
+      (p): p is [string, { backgroundColor: string; dark: { backgroundColor: string }; android: { image: string; dark: { image: string } } }] =>
         Array.isArray(p) && p[0] === 'expo-splash-screen',
     );
     // Light by default and dark under `dark`, each the app's own page: launching never flashes
@@ -164,6 +230,9 @@ describe('native launch sync', () => {
     expect(splash?.[1].dark.backgroundColor.toUpperCase()).toBe(dark);
     expect(splash?.[1]).not.toHaveProperty('image');
     expect(splash?.[1].dark).not.toHaveProperty('image');
+    // Android always shows a splash, with the app's mark in it: dark ink by day, white by night.
+    expect(splash?.[1].android.image).toBe('./assets/images/splash-icon-light.png');
+    expect(splash?.[1].android.dark.image).toBe(appJson.expo.android.adaptiveIcon.foregroundImage);
     expect(appJson.expo.updates.fallbackToCacheTimeout).toBe(0);
   });
 

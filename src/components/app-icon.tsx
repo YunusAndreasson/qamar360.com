@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 
 import { Icons, type IconGlyph, type IconName } from '@/constants/icons';
 import { MaterialGlyphs } from '@/constants/material-glyphs';
+import { canvasColor } from '@/lib/wide-color';
 
 type Props = {
   /** Semantic icon name from the {@link Icons} registry. */
@@ -37,7 +38,7 @@ export const MaterialSymbolsFont = { [materialSymbols.name]: materialSymbols.fon
  */
 export function GlyphIcon({ glyph, size, color }: { glyph: IconGlyph; size: number; color: string }) {
   if (Platform.OS === 'ios') {
-    return <SymbolView name={glyph.sf} size={size} tintColor={color} type="monochrome" />;
+    return <SymbolView name={glyph.sf} size={size} tintColor={canvasColor(color)} type="monochrome" />;
   }
   return <MaterialSymbol name={glyph.md} size={size} color={color} />;
 }

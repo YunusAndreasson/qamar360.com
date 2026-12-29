@@ -5,7 +5,8 @@
 
 import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, ContrastColors, type Theme } from '@/constants/theme';
+import { useMoreContrast } from '@/hooks/use-more-contrast';
 import { usePreference } from '@/lib/preferences';
 
 /**
@@ -19,6 +20,8 @@ export function useEffectiveScheme(): 'light' | 'dark' {
   return appearance;
 }
 
-export function useTheme() {
-  return Colors[useEffectiveScheme()];
+/** The palette to draw with: the scheme's, or its higher-contrast twin when the system asks for one. */
+export function useTheme(): Theme {
+  const scheme = useEffectiveScheme();
+  return useMoreContrast() ? ContrastColors[scheme] : Colors[scheme];
 }

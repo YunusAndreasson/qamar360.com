@@ -2,6 +2,7 @@ import { Host, Toggle } from '@expo/ui/swift-ui';
 import { accessibilityLabel, labelsHidden, tint } from '@expo/ui/swift-ui/modifiers';
 
 import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
+import { canvasColor } from '@/lib/wide-color';
 
 export type AppSwitchProps = {
   value: boolean;
@@ -26,7 +27,7 @@ export function AppSwitch({ value, onValueChange, label }: AppSwitchProps) {
       <Toggle
         isOn={value}
         onIsOnChange={onValueChange}
-        modifiers={[tint(theme.accent), labelsHidden(), accessibilityLabel(label)]}
+        modifiers={[tint(canvasColor(theme.accent)), labelsHidden(), accessibilityLabel(label)]}
       />
     </Host>
   );

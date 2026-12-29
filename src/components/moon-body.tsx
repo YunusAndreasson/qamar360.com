@@ -15,6 +15,7 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import { withAlpha } from '@/lib/color';
 import { sunDirection } from '@/lib/moon';
+import { canvasPalette } from '@/lib/wide-color';
 
 /**
  * The near side of the real moon, from NASA's Lunar Reconnaissance Orbiter, baked by
@@ -250,7 +251,7 @@ export function LargeMoon({
   size: number;
   brightness?: number;
 }) {
-  const theme = useTheme();
+  const theme = canvasPalette(useTheme());
   return (
     <Canvas style={{ width: size, height: size }} pointerEvents="none">
       <MoonBody
@@ -269,7 +270,7 @@ export function LargeMoon({
 
 /** {@link MoonBloom} on its own canvas, for a bloom that animates as a view (the celebration's). */
 export function MoonBloomCanvas({ size }: { size: number }) {
-  const theme = useTheme();
+  const theme = canvasPalette(useTheme());
   return (
     <Canvas style={{ width: size, height: size }} pointerEvents="none">
       <MoonBloom cx={size / 2} cy={size / 2} size={size} color={theme.glow} />

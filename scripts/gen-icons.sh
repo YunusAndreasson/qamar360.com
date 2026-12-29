@@ -27,6 +27,10 @@ magick "$IMG/icon.png" -resize 512x512 -strip -colorspace sRGB PNG32:store-asset
 rsvg-convert -w 1024 -h 1024 "$LOGO/qamar-adaptive.svg" -o "$IMG/android-icon-foreground.png"
 cp "$IMG/android-icon-foreground.png" "$IMG/android-icon-monochrome.png"
 
+# Android's splash wears the same mark: the white one above on the dark ground, and this one in the
+# brand black on the light. iOS launches on the plain ground.
+magick "$IMG/android-icon-foreground.png" -fill "$BG" -colorize 100 "PNG32:$IMG/splash-icon-light.png"
+
 # Status-bar notification icon (expo-notifications plugin). Android reads only the alpha
 # channel and tints it with the plugin's `color`; docs want a 96×96 all-white transparent PNG —
 # which qamar-mono already is. Unscaled: a status-bar glyph has no mask to clear.

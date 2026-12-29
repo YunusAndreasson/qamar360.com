@@ -47,7 +47,9 @@ import { useWidgetCalendar } from '@/widgets/widget-sync';
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-SplashScreen.setOptions({ fade: false, duration: 0 });
+// `duration` is Android's fade from the mark to the app. iOS has nothing to fade: its launch screen
+// is the first screen's own ground (`fade: false`).
+SplashScreen.setOptions({ fade: false, duration: 200 });
 
 // Push the preferences that plain modules hold as their own state (the Hijri adjustment) before
 // anything renders — the very first date the app formats must already carry the user's choice.

@@ -6,6 +6,7 @@
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 import { palette } from '@/constants/palette';
+import { mixHex } from '@/lib/color';
 
 // "Mission control under a night sky" — an instrument panel lit by one moon. The values live
 // in generated Radix-style 12-step scales (src/constants/palette.ts, authored in OKLCH by
@@ -143,6 +144,45 @@ export const Colors = {
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+/** What {@link Colors} and {@link ContrastColors} both are to a component: a colour per role. */
+export type Theme = Readonly<Record<ThemeColor, string>>;
+
+/**
+ * The same two palettes for someone who has asked the system for more contrast (Increase Contrast
+ * on iOS, High contrast text on Android). Only what is quiet by design steps up: the second and
+ * third inks, the hairlines, the tracks and the outlines, each one or more steps along its own
+ * scale, so the hues and the order of things stay. `theme-contract.test.ts` holds what it promises.
+ */
+export const ContrastColors: Record<'light' | 'dark', Theme> = {
+  light: {
+    ...Colors.light,
+    textSecondary: mixHex(palette.light.night[11], palette.light.night[12], 0.45),
+    textCompleted: mixHex(palette.light.night[11], palette.light.night[12], 0.45),
+    textDisabled: palette.light.night[9],
+    border: palette.light.night[7],
+    accent: palette.light.steel[10],
+    accentTrack: palette.light.steel[7],
+    accentTrackMuted: palette.light.steel[6],
+    orbitTrack: palette.light.steel[7],
+    controlTrack: palette.light.night[11],
+    complete: palette.light.moon[10],
+    danger: palette.light.ember[11],
+  },
+  dark: {
+    ...Colors.dark,
+    textSecondary: mixHex(palette.dark.night[11], palette.dark.night[12], 0.5),
+    textCompleted: palette.dark.night[11],
+    textDisabled: palette.dark.night[9],
+    border: palette.dark.night[7],
+    accent: palette.dark.steel[10],
+    accentTrack: palette.dark.steel[7],
+    accentTrackMuted: palette.dark.steel[6],
+    orbitTrack: palette.dark.steel[7],
+    controlTrack: palette.dark.night[10],
+    danger: palette.dark.ember[10],
+  },
+};
 
 // The weight ramp. The system-voiced 14pt tier uses medium (500) for optical compensation —
 // small text carries a little more weight to hold its colour, and it measures reliably on

@@ -5,9 +5,10 @@
 //   1–2 app & subtle backgrounds · 3–5 component states · 6–8 borders & tracks ·
 //   9–10 solids · 11–12 text (≈ APCA Lc 60 / Lc 90 on step 2)
 // — plus two overlay ladders (whiteA / blackA) for hairlines, ripples and scrims that must
-// blend on any surface. React Native is sRGB-only, so OKLCH is the *authoring* space: every
-// value is gamut-mapped (CSS Color 4 chroma reduction) and emitted as plain hex into
-// src/constants/palette.ts, which is checked in. src/constants/theme.ts aliases the 24 public
+// blend on any surface. React Native takes hex, so OKLCH is the *authoring* space: every value is
+// gamut-mapped to sRGB (CSS Color 4 chroma reduction) and emitted as plain hex into
+// src/constants/palette.ts, which is checked in. Android draws those numbers as they are; iOS
+// draws them in Display P3 (plugins/with-display-p3.js), where they gain chroma, not lightness. src/constants/theme.ts aliases the 24 public
 // semantic roles onto these steps; components never see the ladders.
 //
 // A step is one of:
