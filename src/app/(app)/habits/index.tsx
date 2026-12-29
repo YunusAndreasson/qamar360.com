@@ -8,6 +8,7 @@ import { AppButton } from '@/components/app-button';
 import { AppScreen } from '@/components/app-screen';
 import { BrowseHabitsButton } from '@/components/browse-habits-button';
 import { SECTION_BREAK } from '@/components/card-section';
+import { CrescentTonight } from '@/components/crescent-row';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorBanner } from '@/components/error-banner';
 import { ExchangeSection } from '@/components/exchange-section';
@@ -762,6 +763,9 @@ export default function HabitsScreen() {
             </AppButton>
           ) : null}
           {isToday && tomorrowHint ? <UpcomingHint label={tomorrowHint} moon={phaseOn(tomorrow, hijriOffset)} /> : null}
+          {/* Tonight's young moon, on the evenings there is one to find. It goes with the week above,
+              not with the lists: it is a time to be outside, and nothing to tick. */}
+          {isToday ? <CrescentTonight today={today} style={styles.crescent} /> : null}
           {/* The day's one-off things, above the practice: a stack missed today comes round again
               tomorrow, and a prescription not collected simply doesn't. Renders nothing at all
               until there is a list — the way in is the header "+". */}
@@ -1069,6 +1073,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.three,
   },
   hintText: { flex: 1 },
+  crescent: { marginHorizontal: Spacing.three, marginTop: Spacing.three },
   listContent: {
     width: '100%',
     maxWidth: MaxContentWidth,

@@ -99,6 +99,9 @@ export const Icons = {
   info: { sf: 'info.circle', md: 'info' },
   star: { sf: 'star', md: 'star' },
   reset: { sf: 'arrow.counterclockwise', md: 'restart_alt' },
+  clock: { sf: 'clock', md: 'schedule' },
+  compass: { sf: 'safari', md: 'explore' },
+  hand: { sf: 'hand.raised', md: 'back_hand' },
   calendar: { sf: 'calendar', md: 'calendar_today' },
   // The account photo — a picture, not a camera: the app opens the library, it never takes a shot.
   photo: { sf: 'photo', md: 'photo' },

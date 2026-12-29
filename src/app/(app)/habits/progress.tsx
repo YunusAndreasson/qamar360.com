@@ -3,6 +3,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { AppButton } from '@/components/app-button';
 import { AppScreen } from '@/components/app-screen';
 import { BrowseHabitsButton } from '@/components/browse-habits-button';
+import { NextCrescent } from '@/components/crescent-row';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorBanner } from '@/components/error-banner';
 import { LifetimeCard } from '@/components/lifetime-card';
@@ -69,6 +70,9 @@ export default function ProgressScreen() {
       <ErrorBanner message={error} onDismiss={dismissError} />
 
       <MonthSummary month={month} today={today} stripe={stripe} />
+
+      {/* The moon above follows the calendar; this is the way to the one in the sky. */}
+      <NextCrescent today={today} />
 
       {/* The zoom-out under the moon: this year as its twelve moons, then the whole record. Only one
           scale is ever *in* a card, so a figure is never set beside one measured against a

@@ -88,6 +88,11 @@ function Screens() {
         {closeToolbar(close)}
       </Stack.Screen>
       <Stack.Screen name="habits/orbit" options={formSheetOptions(theme)} />
+      {/* The new crescent: when and where to look for it. Opened from the day on the evenings it can
+          be found, and from Progress on the rest. */}
+      <Stack.Screen name="habits/crescent" options={{ ...modalHeaderOptions(theme), title: 'New crescent', ...closeOptions(close) }}>
+        {closeToolbar(close)}
+      </Stack.Screen>
       {/* A single act's or exchange's Stats (figures + graphs) — a pushed transparent screen so
           the fixed sky shows behind its cards. Reached from its options sheet. */}
       <Stack.Screen name="habits/stats" options={transparentScreen} />

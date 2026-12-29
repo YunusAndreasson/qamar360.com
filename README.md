@@ -47,6 +47,10 @@ the iPhone version isn't in the App Store yet.
   with up to two days' adjustment for the sighting your masjid follows. The
   week runs Saturday to Friday, and the stars behind the app are the sky over
   your time zone, so it never asks for your location.
+- **The new crescent.** On the evenings a new moon can be found, when to go
+  out, which way to look, how high, and whether your eyes will do. Worked out
+  on the phone with Odeh's 2004 criterion for the city of your time zone. When
+  the month begins is left to your masjid.
 - **Widgets.** Moon, Today and Orbit on the home screen, on iPhone and
   Android. Each opens the app on today's habits.
 - **Discover.** The catalog of acts, each citing its source by collection and
