@@ -69,7 +69,9 @@ export default function HijriAdjustScreen() {
 
 const styles = StyleSheet.create({
   pills: { flexDirection: 'row', gap: Spacing.two },
-  pill: { flex: 1 },
+  // Always left to right: nothing in "+1" says which way it is read, and in a right-to-left
+  // layout it came out as "1+".
+  pill: { flex: 1, direction: 'ltr' },
   preview: { gap: Spacing.half, paddingHorizontal: Spacing.one, paddingBottom: Spacing.two },
   centered: { textAlign: 'center' },
 });

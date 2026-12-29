@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, I18nManager, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
 import { ActRow } from '@/components/act-row';
@@ -630,9 +630,13 @@ export default function HabitsScreen() {
           ...(NATIVE_TOOLBAR
             ? null
             : {
-                headerLeft: () => <MonthButton />,
+                // Right to left, react-native-screens takes the title's distance from the wrong edge
+                // whenever something stands before it, and "Thursday" is cut to "T…". So the month
+                // stands with the actions there, and the bar draws the title itself.
+                headerLeft: I18nManager.isRTL ? undefined : () => <MonthButton />,
                 headerRight: () => (
                   <HeaderActions>
+                    {I18nManager.isRTL ? <MonthButton /> : null}
                     {isToday ? null : (
                       <HeaderTextButton label="Today" accessibilityLabel={backToTodayLabel} onPress={backToToday} />
                     )}
