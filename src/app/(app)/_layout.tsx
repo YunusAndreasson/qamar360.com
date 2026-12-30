@@ -1,4 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 
 import { AppIconBadge } from '@/components/app-icon-badge';
 import { closeOptions, closeToolbar } from '@/components/form-header-actions';
@@ -9,6 +10,7 @@ import { HabitsProvider } from '@/hooks/use-habits';
 import { TasksProvider } from '@/hooks/use-tasks';
 import { useTheme } from '@/hooks/use-theme';
 import { formSheetOptions, modalHeaderOptions, transparentScreen } from '@/lib/header-options';
+import { subscribeToUpdateTaps } from '@/lib/notifications';
 import { WidgetSync } from '@/widgets/widget-sync';
 
 // A screen opened straight from a link (a sheet or a pushed record) still gets the day under it, so
@@ -52,6 +54,12 @@ function Screens() {
   const theme = useTheme();
   const router = useRouter();
   const close = () => router.back();
+
+  // Tapping a lunar update opens Progress: the banner is about the month, and that is where the
+  // month is drawn. Here and not in the root layout: a tap that starts the app is read as soon as
+  // this subscribes, and the entry route's own move to the day would then land on top of Progress.
+  useEffect(() => subscribeToUpdateTaps(() => router.navigate('/habits/progress')), [router]);
+
   return (
     <SkyStack>
       {/* Transparent so the fixed sky behind the stack shows through the (transparent) list. */}

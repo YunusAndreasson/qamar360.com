@@ -11,7 +11,6 @@ import {
   ThemeProvider,
   useNavigationContainerRef,
   usePathname,
-  useRouter,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -37,7 +36,6 @@ import {
   configureNotifications,
   scheduleLunarUpdates,
   setAppBadgeCount,
-  subscribeToUpdateTaps,
   syncNotificationsEnabled,
 } from '@/lib/notifications';
 import { initPreferences } from '@/lib/preferences';
@@ -203,7 +201,6 @@ function ThemedChrome() {
 function RootNavigator() {
   useWidgetCalendar();
   const { session, initialized } = useAuth();
-  const router = useRouter();
   // Local-asset fonts resolve in milliseconds, well inside the auth gate's splash hold; on a
   // load error the app degrades to the system font rather than deadlocking the splash (the
   // same philosophy as AuthProvider's safety-net timeout). On Android the icon font loads with
@@ -228,14 +225,6 @@ function RootNavigator() {
     void scheduleLunarUpdates([]);
     void setAppBadgeCount(0);
   }, [signedOut]);
-
-  // Tapping a lunar update opens Progress: the banner is about the month, and that is where the
-  // month is drawn. Gated on a mounted navigator and a session, so a cold-start tap can't navigate
-  // before the app exists or land a signed-out user on a protected route.
-  useEffect(() => {
-    if (!ready || !session) return;
-    return subscribeToUpdateTaps(() => router.navigate('/habits/progress'));
-  }, [ready, session, router]);
 
   if (!ready) return null;
 
