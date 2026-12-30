@@ -30,10 +30,22 @@ const REGIONS = /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Euro
 /** Old Australian zone names that are a state, not a town. */
 const STATES = /\/(ACT|LHI|NSW|North|Queensland|South|Tasmania|Victoria|West|Yancowinna)$/;
 
+/** Zones renamed after their city was: a phone can still report the old name. */
+const RENAMED: Record<string, string> = {
+  Calcutta: 'Kolkata',
+  Dacca: 'Dhaka',
+  Godthab: 'Nuuk',
+  Katmandu: 'Kathmandu',
+  Kiev: 'Kyiv',
+  Rangoon: 'Yangon',
+  Saigon: 'Ho Chi Minh',
+};
+
 /** The place a zone is named after ("America/Argentina/Buenos_Aires" → "Buenos Aires"), or `null`. */
 export function zoneCity(zone: string): string | null {
   if (!REGIONS.test(zone) || STATES.test(zone)) return null;
-  return zone.slice(zone.lastIndexOf('/') + 1).replaceAll('_', ' ');
+  const city = zone.slice(zone.lastIndexOf('/') + 1).replaceAll('_', ' ');
+  return RENAMED[city] ?? city;
 }
 
 /** {@link deviceLocation} with its name, for a screen that says where its figures are for: `city` is

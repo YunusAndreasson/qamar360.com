@@ -30,6 +30,7 @@ describe('deviceLocation', () => {
 describe('the name of the place', () => {
   it.each([
     ['Europe/Stockholm', 'Stockholm'], ['America/Argentina/Buenos_Aires', 'Buenos Aires'], ['Africa/Dar_es_Salaam', 'Dar es Salaam'],
+    ['Asia/Calcutta', 'Kolkata'], ['America/Godthab', 'Nuuk'],
     // Old names that stand for a country or a state have no town to give.
     ['US/Eastern', null], ['Turkey', null], ['Australia/NSW', null],
   ])('%s is %s', (zone, city) => expect(zoneCity(zone)).toBe(city));
