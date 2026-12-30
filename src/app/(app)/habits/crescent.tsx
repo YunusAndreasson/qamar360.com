@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { I18nManager, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AppIcon } from '@/components/app-icon';
 import { AppScreen } from '@/components/app-screen';
 import { CrescentScene } from '@/components/crescent-scene';
 import { EmptyState } from '@/components/empty-state';
@@ -11,14 +10,11 @@ import { SeparatedRows } from '@/components/separated-rows';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { CRESCENT_DUA } from '@/constants/crescent-dua';
-import type { IconName } from '@/constants/icons';
-import { DenseLabelScale, RowLeadingSlot, Spacing, UnitRow } from '@/constants/theme';
+import { DenseLabelScale, Spacing } from '@/constants/theme';
 import { useHabits } from '@/hooks/use-habits';
-import { useTheme } from '@/hooks/use-theme';
 import type { CrescentSighting } from '@/lib/crescent';
 import {
-  afterSunset,
-  besideSunset,
+  capital,
   clockTime,
   compassPoint,
   crescentWatch,
@@ -57,7 +53,7 @@ export default function CrescentScreen() {
   }
 
   const { sighting } = evening;
-  const { title, body } = verdictCopy(evening);
+  const { title, note } = verdictCopy(evening);
   const found = sighting && sighting.verdict !== 'none';
   const segment = (width - 2 * Spacing.three) / watch.evenings.length;
   const nameOf = (iso: string) => (iso === tonight ? 'Tonight' : eveningDate(iso));
@@ -83,12 +79,14 @@ export default function CrescentScreen() {
         <ThemedText type="heading" accessibilityRole="header">
           {title}
         </ThemedText>
-        <ThemedText type="default" themeColor="textSecondary">
-          {body}
-        </ThemedText>
+        {note ? (
+          <ThemedText type="default" themeColor="textSecondary">
+            {note}
+          </ThemedText>
+        ) : null}
       </View>
 
-      {found ? <Directions iso={evening.iso} sighting={sighting} /> : null}
+      {found ? <Facts iso={evening.iso} sighting={sighting} /> : null}
 
       {found ? (
         <View style={styles.group}>
@@ -107,15 +105,6 @@ export default function CrescentScreen() {
           </Surface>
         </View>
       ) : null}
-
-      <View style={styles.notes}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {placeNote(place)}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          This is where the moon will be, not when the month begins. For that, follow your masjid. The moon is drawn larger than life.
-        </ThemedText>
-      </View>
     </AppScreen>
   );
 }
@@ -134,49 +123,32 @@ function opened(today: string) {
   };
 }
 
-function placeNote({ city, known }: ReturnType<typeof devicePlace>): string {
-  if (!known) return 'Your phone’s time zone doesn’t name a place, so this is for Mecca. Where you are, it will differ.';
-  return `Worked out for ${city ?? 'the main city of your time zone'}, from your phone’s time zone; the app never asks where you are. Elsewhere the time, the direction and the height differ, more the further you are.`;
-}
-
-/** When, which way and how high, in the order you need them outside. */
-function Directions({ iso, sighting }: { iso: string; sighting: CrescentSighting }) {
-  const { best, moonset, moonAz, moonAlt } = sighting;
-  const point = compassPoint(moonAz);
-  const bestISO = todayLocalISO(best);
+/** The evening in the order it happens, then where to look. */
+function Facts({ iso, sighting }: { iso: string; sighting: CrescentSighting }) {
+  const { sunset, best, moonset, moonAz, moonAlt } = sighting;
+  // Far north in summer the best time is after midnight: say which night that is.
+  const at = (date: Date) => (todayLocalISO(date) === iso ? clockTime(date) : `${eveningDate(todayLocalISO(date))}, ${clockTime(date)}`);
+  const degrees = Math.max(1, Math.round(moonAlt));
   return (
     <Surface>
       <SeparatedRows>
-        <Direction
-          icon="clock"
-          // Far north in summer the evening's best time is after midnight: say which night that is.
-          title={bestISO === iso ? clockTime(best) : `${clockTime(best)}, ${eveningDate(bestISO)}`}
-          detail={`The best time, ${afterSunset(sighting)}. The moon ${moonset ? `sets at ${clockTime(moonset)}` : 'stays above the horizon all night'}`}
-        />
-        <Direction icon="compass" title={point.charAt(0).toUpperCase() + point.slice(1)} detail={besideSunset(sighting)} />
-        <Direction
-          icon="hand"
-          title={`${Math.max(1, Math.round(moonAlt))}° up`}
-          detail={`About ${handMeasure(moonAlt)} above the horizon, at arm’s length`}
-        />
+        <Fact label="Sunset" value={at(sunset)} />
+        <Fact label="Best time to look" value={at(best)} />
+        <Fact label="Moonset" value={moonset ? at(moonset) : 'Up all night'} />
+        <Fact label="Direction" value={capital(compassPoint(moonAz))} />
+        <Fact label="Height" value={`${degrees}°, ${handMeasure(moonAlt)} at arm’s length`} />
       </SeparatedRows>
     </Surface>
   );
 }
 
-function Direction({ icon, title, detail }: { icon: IconName; title: string; detail: string }) {
-  const theme = useTheme();
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <View style={[UnitRow, styles.row]} accessible accessibilityLabel={`${title.replace('°', ' degrees')}. ${detail}`}>
-      <View style={RowLeadingSlot}>
-        <AppIcon name={icon} color={theme.textSecondary} />
-      </View>
-      <View style={styles.rowText}>
-        <ThemedText type="rowTitle">{title}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {detail}
-        </ThemedText>
-      </View>
+    <View style={styles.fact} accessible accessibilityLabel={`${label}, ${value.replace('°', ' degrees')}`}>
+      <ThemedText type="default" themeColor="textSecondary">
+        {label}
+      </ThemedText>
+      <ThemedText type="rowTitle">{value}</ThemedText>
     </View>
   );
 }
@@ -189,7 +161,14 @@ const styles = StyleSheet.create({
   // Arabic reads from the right whatever the app's own direction, and its marks need the leading.
   // React Native swaps `right` for `left` in a right-to-left layout.
   arabic: { writingDirection: 'rtl', textAlign: I18nManager.isRTL ? 'left' : 'right', fontSize: 22, lineHeight: 40 },
-  notes: { gap: Spacing.two, paddingHorizontal: Spacing.one },
-  row: { gap: Spacing.three, paddingRight: Spacing.three },
-  rowText: { flex: 1, gap: Spacing.half },
+  // Under its label, not squeezed beside it, when the text is large.
+  fact: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two + Spacing.one,
+  },
 });

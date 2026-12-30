@@ -27,7 +27,7 @@ describe('crescentWatch', () => {
     expect(watch.evenings.map(({ iso }) => iso)).toEqual(['2027-02-06', '2027-02-07', '2027-02-08']);
     expect(hijriParts('2027-02-06')).toMatchObject({ day: 29, month: 8 });
     expect(watch.evenings.map(({ sighting }) => sighting!.verdict)).toEqual(['none', 'maybe', 'eye']);
-    expect(verdictCopy(watch.evenings[0]!).body).toMatch(/new moon is at 4:56/);
+    expect(verdictCopy(watch.evenings[0]!).note).toMatch(/^New moon 4:56/);
   });
 
   it('stays on the month whose last evening is still ahead, though the calendar has turned', () => {
@@ -137,16 +137,16 @@ describe('the words', () => {
 
   it('never say that a month begins', () => {
     for (const evening of evenings) {
-      const { title, body } = verdictCopy(evening);
-      const said = [title, body, evening.sighting ? tonightLine(evening.sighting) : ''].join(' ');
+      const { title, note } = verdictCopy(evening);
+      const said = [title, note, evening.sighting ? tonightLine(evening.sighting) : ''].join(' ');
       expect(said).not.toMatch(/month|begins|starts|fast|eid|ramaḍān/i);
     }
   });
 
-  it('ask for the sun to be down before binoculars come out', () => {
+  it('warn of the sun wherever binoculars are named', () => {
     const optical = evenings.filter(({ sighting }) => sighting?.verdict === 'maybe' || sighting?.verdict === 'optics');
     expect(optical.length).toBeGreaterThan(0);
-    for (const evening of optical) expect(verdictCopy(evening).body).toMatch(/^Never point (binoculars|them) at the sun.*fully set/);
+    for (const evening of optical) expect(verdictCopy(evening).note).toBe('Never point binoculars at the sun.');
   });
 
   it('name directions and hands', () => {
@@ -157,9 +157,9 @@ describe('the words', () => {
 
   it('point from the sunset, across north too', () => {
     const at = (moonAz: number, sunsetAz: number) => besideSunset({ moonAz, sunsetAz } as CrescentSighting);
-    expect(at(240, 251)).toBe('A fist to the left of where the sun went down');
-    expect(at(4, 354)).toBe('A fist to the right of where the sun went down');
-    expect(at(250, 251)).toBe('Straight above where the sun went down');
+    expect(at(240, 251)).toBe('a fist to the left of the sunset');
+    expect(at(4, 354)).toBe('a fist to the right of the sunset');
+    expect(at(250, 251)).toBe('straight above the sunset');
   });
 });
 

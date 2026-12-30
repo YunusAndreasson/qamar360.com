@@ -155,67 +155,50 @@ export function handMeasure(degrees: number): string {
   return `${['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][fists - 2] ?? fists} fists`;
 }
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** "31 minutes after sunset": what still holds away from the place the clock time is for. */
-export function afterSunset({ best, sunset }: CrescentSighting): string {
-  const wait = Math.max(1, Math.round((best.getTime() - sunset.getTime()) / 60_000));
-  if (wait < 100) return `${wait} ${wait === 1 ? 'minute' : 'minutes'} after sunset`;
-  return `${Math.floor(wait / 60)} h ${wait % 60} min after sunset`;
-}
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Where to look, from the one mark everybody can find: the spot where the sun went down. */
 export function besideSunset({ moonAz, sunsetAz }: CrescentSighting): string {
   const off = ((moonAz - sunsetAz + 540) % 360) - 180;
-  if (Math.abs(off) < 1.5) return 'Straight above where the sun went down';
-  return `${capital(handMeasure(Math.abs(off)))} to the ${off < 0 ? 'left' : 'right'} of where the sun went down`;
+  if (Math.abs(off) < 1.5) return 'straight above the sunset';
+  return `${handMeasure(Math.abs(off))} to the ${off < 0 ? 'left' : 'right'} of the sunset`;
 }
 
-/** "10:31 PM", or "10:31 PM on Mon, Feb 8" when it falls on another day than `iso`. */
+/** "Sat 10:31 PM", or "10:31 PM" when it falls on `iso` itself. */
 function timeSeenFrom(date: Date, iso: string): string {
   const sameDay = date >= localDate(iso) && date < localDate(addDaysISO(iso, 1));
-  if (sameDay) return `at ${clockTime(date)}`;
-  return `on ${date.toLocaleDateString(DATE_LOCALE, { weekday: 'long' })} at ${clockTime(date)}`;
+  return sameDay ? clockTime(date) : `${date.toLocaleDateString(DATE_LOCALE, { weekday: 'short' })} ${clockTime(date)}`;
 }
 
-/** What to expect of one evening: a verdict, and the sentence that makes it usable. */
-export function verdictCopy({ iso, sighting }: WatchEvening): { title: string; body: string } {
-  if (!sighting) {
-    return { title: 'No sunset this evening', body: 'The sun stays up, or stays down, all day.' };
-  }
+/** Said wherever binoculars are: the sun is near when they come out. */
+const SAFETY = 'Never point binoculars at the sun.';
+
+/** What to expect of one evening. The title stands alone; a note only where there is a fact it lacks. */
+export function verdictCopy({ iso, sighting }: WatchEvening): { title: string; note?: string } {
+  if (!sighting) return { title: 'No sunset this evening' };
   switch (sighting.verdict) {
     case 'eye':
-      return { title: 'Easy to see', body: 'With a clear sky and nothing in the way of the horizon, your eyes are enough.' };
+      return { title: 'Easy to see' };
     case 'maybe':
-      return {
-        title: 'Hard to see',
-        body: 'Never point binoculars at the sun. Once it has fully set, look with them first; in very clear air you may then see the crescent with your eyes alone.',
-      };
+      return { title: 'Hard to see without binoculars', note: SAFETY };
     case 'optics':
-      return {
-        title: 'Only with binoculars',
-        body: 'Never point them at the sun: wait until it has fully set. The crescent is too faint for the naked eye, even in clear air.',
-      };
+      return { title: 'Only with binoculars', note: SAFETY };
     case 'none':
       break;
   }
   switch (sighting.because) {
     case 'before-new-moon':
-      return {
-        title: 'Too early to see',
-        body: `The new moon is ${timeSeenFrom(sighting.newMoon, iso)}. The crescent comes after it.`,
-      };
+      return { title: 'No crescent yet', note: `New moon ${timeSeenFrom(sighting.newMoon, iso)}` };
     case 'sets-first':
-      return { title: 'The moon sets first', body: 'It goes down before the sun this evening.' };
+      return { title: 'Moon sets before the sun' };
     default:
-      return { title: 'Too faint to see', body: 'The moon is up after sunset, but lost in the glow, even for binoculars.' };
+      return { title: 'Too faint to see' };
   }
 }
 
-/** The invitation's second line: when, and where. */
-export function tonightLine(sighting: CrescentSighting): string {
-  const place = `${sighting.moonAlt < 10 ? 'low ' : ''}in the ${compassPoint(sighting.moonAz)}`;
-  return `Tonight at ${clockTime(sighting.best)}, ${place}${sighting.verdict === 'eye' ? '' : '. Bring binoculars'}`;
+/** The invitation's second line: when, where, and what to bring. */
+export function tonightLine({ best, moonAz, verdict }: CrescentSighting): string {
+  return [clockTime(best), capital(compassPoint(moonAz)), verdict !== 'eye' && 'Binoculars'].filter(Boolean).join(' · ');
 }
 
 /** Which way the lit edge faces, for someone who can't see the drawing. */

@@ -6,7 +6,7 @@ import { palette } from '@/constants/palette';
 import { Colors, Radius } from '@/constants/theme';
 import { brightPlanets, type CrescentSighting } from '@/lib/crescent';
 import { azFrom, fitScene, heightMark, MOON_R, moonTrack, placePlanets, WORD_GAP } from '@/lib/crescent-scene';
-import { compassPoint, litEdge } from '@/lib/crescent-watch';
+import { besideSunset, compassPoint, litEdge } from '@/lib/crescent-watch';
 import { moonPhasePath } from '@/lib/moon';
 import { SUN_WARM } from '@/lib/sun';
 
@@ -49,7 +49,7 @@ export function CrescentScene({ sighting, lat, lon }: { sighting: CrescentSighti
   const planets = useMemo(() => brightPlanets(best, lat, lon), [best, lat, lon]);
 
   const summary = until
-    ? `Drawing of the sky in the ${compassPoint(moonAz)}. The moon stands ${Math.max(1, Math.round(moonAlt))} degrees above the horizon, its lit edge facing ${litEdge(litAngle)}.`
+    ? `Drawing of the sky in the ${compassPoint(moonAz)}. The moon stands ${Math.max(1, Math.round(moonAlt))} degrees above the horizon, ${besideSunset(sighting)}, its lit edge facing ${litEdge(litAngle)}.`
     : 'Drawing of the evening sky. The moon is below the horizon.';
 
   return (

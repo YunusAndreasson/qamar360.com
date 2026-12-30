@@ -31,7 +31,7 @@ export function CrescentTonight({ today, style }: { today: string; style?: Style
   if (!tonight) return null;
   return (
     <CrescentRow
-      title={`Look for ${tonight.monthName}’s crescent`}
+      title={`${tonight.monthName}’s crescent tonight`}
       detail={tonightLine(tonight.sighting)}
       style={style}
     />
@@ -50,8 +50,10 @@ export function NextCrescent({ today }: { today: string }) {
       title={`${watch.monthName}’s crescent`}
       detail={
         canBeSeen(evening)
-          ? `${evening.iso === tonightISO(watch, today, now) ? 'Tonight' : eveningDate(evening.iso)}: when and where to look`
-          : 'Too faint or too low to find this time'
+          ? evening.iso === tonightISO(watch, today, now)
+            ? 'Tonight'
+            : eveningDate(evening.iso)
+          : 'Not visible'
       }
     />
   );
