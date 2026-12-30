@@ -10,7 +10,7 @@ import { RowLeadingSlot, Spacing, UnitRow } from '@/constants/theme';
 import { useMinuteTick } from '@/hooks/use-minute-tick';
 import { useOnStage } from '@/hooks/use-on-stage';
 import { useTheme } from '@/hooks/use-theme';
-import { crescentTonight, crescentWatch, eveningDate, openingEvening, tonightLine } from '@/lib/crescent-watch';
+import { canBeSeen, crescentTonight, crescentWatch, eveningDate, openingEvening, tonightISO, tonightLine } from '@/lib/crescent-watch';
 import { deviceLocation } from '@/lib/geo';
 import { moonPhasePath } from '@/lib/moon';
 
@@ -31,7 +31,7 @@ export function CrescentTonight({ today, style }: { today: string; style?: Style
   if (!tonight) return null;
   return (
     <CrescentRow
-      title={`Look for ${tonight.monthName}’s crescent tonight`}
+      title={`Look for ${tonight.monthName}’s crescent`}
       detail={tonightLine(tonight.sighting)}
       style={style}
     />
@@ -48,7 +48,11 @@ export function NextCrescent({ today }: { today: string }) {
   return (
     <CrescentRow
       title={`${watch.monthName}’s crescent`}
-      detail={`${evening.iso === today ? 'Tonight' : eveningDate(evening.iso)}: when and where to look`}
+      detail={
+        canBeSeen(evening)
+          ? `${evening.iso === tonightISO(watch, today, now) ? 'Tonight' : eveningDate(evening.iso)}: when and where to look`
+          : 'Too faint or too low to find this time'
+      }
     />
   );
 }

@@ -5,7 +5,7 @@ import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradie
 import { palette } from '@/constants/palette';
 import { Colors, Radius } from '@/constants/theme';
 import { brightPlanets, type CrescentSighting } from '@/lib/crescent';
-import { azFrom, fitScene, moonTrack } from '@/lib/crescent-scene';
+import { azFrom, fitScene, heightMark, MOON_R, moonTrack, placePlanets, WORD_GAP } from '@/lib/crescent-scene';
 import { compassPoint, litEdge } from '@/lib/crescent-watch';
 import { moonPhasePath } from '@/lib/moon';
 import { SUN_WARM } from '@/lib/sun';
@@ -13,7 +13,6 @@ import { SUN_WARM } from '@/lib/sun';
 const HEIGHT = 288;
 /** Where the horizon runs, leaving ground for the compass below it. */
 const HORIZON = 236;
-const MOON_R = 15;
 /** The thinnest the lit edge is drawn. The real one, a hundredth of the disc, would be a hair. */
 const MIN_LIT = 0.075;
 /** Compass points nearer the edge than this lose letters. */
@@ -45,11 +44,11 @@ const SKY = {
  */
 export function CrescentScene({ sighting, lat, lon }: { sighting: CrescentSighting; lat: number; lon: number }) {
   const [width, setWidth] = useState(0);
-  const { best, moonAlt, moonAz, sunsetAz, litAngle, illumination, verdict, moonset } = sighting;
+  const { best, moonAlt, moonAz, sunsetAz, litAngle, illumination, verdict, until } = sighting;
   const track = useMemo(() => moonTrack(sighting, lat, lon), [sighting, lat, lon]);
   const planets = useMemo(() => brightPlanets(best, lat, lon), [best, lat, lon]);
 
-  const summary = moonset
+  const summary = until
     ? `Drawing of the sky in the ${compassPoint(moonAz)}. The moon stands ${Math.max(1, Math.round(moonAlt))} degrees above the horizon, its lit edge facing ${litEdge(litAngle)}.`
     : 'Drawing of the evening sky. The moon is below the horizon.';
 
@@ -84,8 +83,9 @@ function Drawing({
   planets: ReturnType<typeof brightPlanets>;
   moon: { illumination: number; litAngle: number; found: boolean };
 }) {
-  const { moonAlt, moonAz, sunsetAz, moonset } = sighting;
-  const { x, y, scale, middle, halfWidth } = fitScene(sighting, track, width, HORIZON);
+  const { moonAlt, moonAz, sunsetAz, until } = sighting;
+  const fit = fitScene(sighting, track, width, HORIZON);
+  const { x, y, middle, halfWidth } = fit;
   const sunX = x(sunsetAz);
   const mx = x(moonAz);
   const my = y(moonAlt);
@@ -95,13 +95,7 @@ function Drawing({
     .map((az) => ({ az, at: x(az), off: Math.abs(azFrom(middle, az)) }))
     .filter(({ at, off }) => off < 90 && at > LABEL_ROOM && at < width - LABEL_ROOM);
   const path = track.map(({ alt, az }, i) => `${i ? 'L' : 'M'} ${x(az).toFixed(1)} ${y(Math.max(0, alt)).toFixed(1)}`).join(' ');
-  const inView = planets.filter(({ alt, az }) => {
-    const px = x(az);
-    const py = y(alt);
-    return px > 12 && px < width - 60 && py > 14 && Math.abs(azFrom(middle, az)) < 90 && Math.hypot(px - mx, py - my) > 2 * MOON_R;
-  });
-  // The height is written on the side away from the sun's mark, where nothing else stands.
-  const heightLeft = mx < sunX || mx > width - 70;
+  const height = heightMark(sighting, fit, width, HORIZON);
 
   return (
     <Svg width={width} height={HEIGHT}>
@@ -127,26 +121,31 @@ function Drawing({
       <Rect width={width} height={HORIZON} fill="url(#sky)" />
       <Ellipse cx={sunX} cy={HORIZON} rx={width * 0.8} ry={HORIZON * 0.6} fill="url(#dusk)" />
 
-      {inView.map(({ name, alt, az }) => (
-        <G key={name}>
-          <Circle cx={x(az)} cy={y(alt)} r={2.2} fill={SKY.ink} />
-          <Text x={x(az) + 8} y={y(alt) + 4} fontSize={12} fill={SKY.quiet}>
-            {name}
+      {placePlanets(planets, sighting, fit, width, HORIZON).map((planet) => (
+        <G key={planet.name}>
+          <Circle cx={planet.x} cy={planet.y} r={2.2} fill={SKY.ink} />
+          <Text
+            x={planet.x + (planet.onLeft ? -WORD_GAP : WORD_GAP)}
+            y={planet.y + 4}
+            textAnchor={planet.onLeft ? 'end' : 'start'}
+            fontSize={12}
+            fill={SKY.quiet}>
+            {planet.name}
           </Text>
         </G>
       ))}
 
-      {moonset ? (
+      {until ? (
         <>
           {/* Its way down, so someone who is late knows which way to look. */}
           <Path d={path} stroke={SKY.moon} strokeOpacity={0.45} strokeWidth={1.5} strokeDasharray="1 6" strokeLinecap="round" fill="none" />
-          {moonAlt * scale > MOON_R * 2 ? (
+          {height ? (
             <>
-              <Line x1={mx} x2={mx} y1={my + MOON_R + 6} y2={HORIZON} stroke={SKY.ink} strokeOpacity={0.55} strokeWidth={1} />
+              <Line x1={mx} x2={mx} y1={height.top} y2={HORIZON} stroke={SKY.ink} strokeOpacity={0.55} strokeWidth={1} />
               <Text
-                x={mx + (heightLeft ? -8 : 8)}
-                y={(my + MOON_R + 6 + HORIZON) / 2 + 5}
-                textAnchor={heightLeft ? 'end' : 'start'}
+                x={mx + (height.onLeft ? -WORD_GAP : WORD_GAP)}
+                y={height.middle + 5}
+                textAnchor={height.onLeft ? 'end' : 'start'}
                 fontSize={14}
                 fontWeight="600"
                 fill={SKY.ink}>

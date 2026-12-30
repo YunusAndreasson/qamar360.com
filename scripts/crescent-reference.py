@@ -29,17 +29,21 @@ for n in news:
       r=dict(place=name,lat=la,lon=lo,noon=noon.isoformat(),newMoon=nd.isoformat())
       if not st: r['sunset']=None; out.append(r); continue
       s=st[0]; r['sunset']=s.utc_datetime().isoformat()
-      c=ts.from_datetime(s.utc_datetime()+timedelta(days=2))
+      # To the end of the night: a moon still up at sunrise has no moonset to wait for.
+      c=ts.from_datetime(s.utc_datetime()+timedelta(days=1))
+      sr,o3=almanac.find_risings(obs,sun,s,c); sr=[x for x,y in zip(sr,o3) if y]
+      if sr: c=sr[0]
       ms,o1=almanac.find_settings(obs,moon,s,c); mr,o2=almanac.find_risings(obs,moon,s,c)
       ms=[x for x,y in zip(ms,o1) if y]; mr=[x for x,y in zip(mr,o2) if y]
       up = (ms and (not mr or ms[0].tt<mr[0].tt)) if (ms or mr) else (obs.at(s).observe(moon).apparent().altaz()[0].degrees>0)
       m=ms[0] if up and ms else None
+      u=m if m is not None else c if up else None
       r['moonset']=m.utc_datetime().isoformat() if m is not None else None
-      tb=ts.from_datetime(s.utc_datetime()+(m.utc_datetime()-s.utc_datetime())*4/9) if m is not None else s
+      tb=ts.from_datetime(s.utc_datetime()+(u.utc_datetime()-s.utc_datetime())*4/9) if u is not None else s
       S=obs.at(tb).observe(sun).apparent(); M=obs.at(tb).observe(moon).apparent()
       sa,sz,_=S.altaz(); ma,mz,d=M.altaz()
       E=S.separation_from(M).radians; sd=math.degrees(math.asin(1737.4/d.km))*60; W=sd*(1-math.cos(E))
-      av=ma.degrees-sa.degrees; V=av-(-0.1018*W**3+0.7319*W**2-6.3226*W+7.1651)
+      av=ma.degrees-sa.degrees; w=min(W,0.9); V=av-(-0.1018*w**3+0.7319*w**2-6.3226*w+7.1651)
       r.update(best=tb.utc_datetime().isoformat(),moonAlt=ma.degrees,moonAz=mz.degrees,sunAlt=sa.degrees,sunAz=sz.degrees,arcv=av,width=W,v=V)
       out.append(r)
 json.dump(out,open(sys.argv[2],'w')); print(len(news),len(out))

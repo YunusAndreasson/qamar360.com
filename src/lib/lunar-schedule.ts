@@ -43,6 +43,10 @@ const SAMPLE_STEP_MIN = 15;
  *  about it. Comfortably above the horizon haze, and above the ~0.5° of refraction slop. */
 export const VISIBLE_ALT = 5;
 
+/** The same for the first crescent, which stands lower: under this the haze has it, minutes before it
+ *  sets, however easy it was to see at dusk. */
+const CRESCENT_ALT = 3;
+
 const MINUTE_MS = 60_000;
 
 export type LunarFire = {
@@ -105,10 +109,11 @@ export function planFire(eveningISO: string, latDeg: number, lonDeg: number): { 
 }
 
 /** Whether the young moon can be seen, by eye, at `at`. */
-function crescentOutAt(at: Date, latDeg: number, lonDeg: number): boolean {
+function crescentOutAt({ at, moonAlt }: { at: Date; moonAlt: number }, latDeg: number, lonDeg: number): boolean {
+  if (moonAlt < CRESCENT_ALT) return false;
   try {
     const evening = crescentAfter(localDate(todayLocalISO(at), 12), latDeg, lonDeg);
-    return evening?.verdict === 'eye' && !!evening.moonset && at >= evening.sunset && at < evening.moonset;
+    return evening?.verdict === 'eye' && !!evening.until && at >= evening.sunset && at < evening.until;
   } catch {
     return false; // no ephemeris answer: claim nothing
   }
@@ -162,7 +167,7 @@ export function planLunarFires(todayISO: string, latDeg: number, lonDeg: number,
       monthLength: month.length,
       at: planned.at,
       moonAlt: planned.moonAlt,
-      crescentOut: day === 1 && crescentOutAt(planned.at, latDeg, lonDeg),
+      crescentOut: day === 1 && crescentOutAt(planned, latDeg, lonDeg),
       future,
     });
   };

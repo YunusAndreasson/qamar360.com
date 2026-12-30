@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { addDaysISO, hijriMonthRange, hijriParts, localDate } from '@/lib/dates';
+import { addDaysISO, hijriMonthRange, hijriParts, localDate, setHijriOffset } from '@/lib/dates';
 import { MILESTONE_DAYS } from '@/lib/lunar-phase';
 import { planFire, planLunarFires, VISIBLE_ALT } from '@/lib/lunar-schedule';
 import { displayDateISO } from '@/lib/sun';
@@ -64,6 +64,30 @@ describe('planLunarFires', () => {
         expect(shown?.year).toBe(fire.hijriYear);
       }
     }
+  });
+
+  it('claims the first crescent only while it stands clear of the haze', () => {
+    if (!hasHijri) return;
+    let claimed = 0;
+    try {
+      for (const offset of [0, -1, -2]) {
+        setHijriOffset(offset);
+        for (let i = 0; i < 24; i++) {
+          const iso = addDaysISO('2026-06-20', i * 29);
+          for (const [, place] of PLACES) {
+            for (const fire of planLunarFires(iso, place.lat, place.lon, localDate(iso))) {
+              if (!fire.crescentOut) continue;
+              claimed++;
+              expect(fire.hijriDay).toBe(1);
+              expect(fire.moonAlt).toBeGreaterThanOrEqual(3);
+            }
+          }
+        }
+      }
+    } finally {
+      setHijriOffset(0);
+    }
+    expect(claimed).toBeGreaterThan(0);
   });
 
   it('only ever arms the future, in order', () => {

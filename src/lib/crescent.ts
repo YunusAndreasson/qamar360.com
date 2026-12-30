@@ -54,9 +54,12 @@ export type CrescentSighting = {
   /** The conjunction this moon is counted from. */
   newMoon: Date;
   sunset: Date;
-  /** `null` when the moon is already down at sunset. */
+  /** When the moon goes down that night; `null` when it is already down at sunset, or still up at sunrise. */
   moonset: Date | null;
-  /** Four ninths of the way from sunset to moonset, when a thin moon stands out best against the dusk
+  /** The last moment to look: moonset, or sunrise where the moon outlasts the night (north of 60° it
+   *  can stay up for days). `null` when it is already down at sunset. */
+  until: Date | null;
+  /** Four ninths of the way from sunset to `until`, when a thin moon stands out best against the dusk
    *  (Yallop's rule, which Odeh keeps); sunset itself when there is no moon to wait for. */
   best: Date;
   /** Hours from the new moon to `best`; negative before it. */
@@ -79,9 +82,14 @@ export type CrescentSighting = {
   v: number;
 };
 
+/** The widest crescent in Odeh's table. His curve is a fit and falls below nothing not far past it: it
+ *  called a three-day moon setting a minute after the sun easy to see. */
+const WIDEST = 0.9;
+
 /** Odeh's V: how far a crescent `width` arcminutes wide clears the line at arc of vision `arcv`. */
 export function odehV(arcv: number, width: number): number {
-  return arcv - (7.1651 - 6.3226 * width + 0.7319 * width ** 2 - 0.1018 * width ** 3);
+  const w = Math.min(width, WIDEST);
+  return arcv - (7.1651 - 6.3226 * w + 0.7319 * w ** 2 - 0.1018 * w ** 3);
 }
 
 /** The verdict for a value of V, by the zones of Odeh's paper. */
@@ -140,10 +148,13 @@ export function crescentAfter(noon: Date, latDeg: number, lonDeg: number): Cresc
   // Up as rising and setting are reckoned: its upper edge above a horizon the air lifts by 34′.
   const atSunset = seen(Body.Moon, sunset, observer);
   const up = atSunset.airlessAlt + semidiameter(atSunset.eq.dist) / 60 > -HORIZON_REFRACTION;
-  const moonset = up ? (SearchRiseSet(Body.Moon, observer, -1, sunset, 2)?.date ?? null) : null;
-  const best = moonset
-    ? new Date(sunset.getTime() + (4 / 9) * (moonset.getTime() - sunset.getTime()))
-    : sunset;
+  // The night ends the looking where the moon doesn't go down in it.
+  const dayBreak = up ? (SearchRiseSet(Body.Sun, observer, +1, sunset, 1)?.date ?? new Date(sunset.getTime() + DAY_MS)) : null;
+  const moonset = dayBreak
+    ? (SearchRiseSet(Body.Moon, observer, -1, sunset, (dayBreak.getTime() - sunset.getTime()) / DAY_MS)?.date ?? null)
+    : null;
+  const until = moonset ?? dayBreak;
+  const best = until ? new Date(sunset.getTime() + (4 / 9) * (until.getTime() - sunset.getTime())) : sunset;
 
   const sun = seen(Body.Sun, best, observer);
   const moon = seen(Body.Moon, best, observer);
@@ -153,7 +164,7 @@ export function crescentAfter(noon: Date, latDeg: number, lonDeg: number): Cresc
   const v = odehV(arcv, width);
 
   const because: NothingBecause | null =
-    best < newMoon ? 'before-new-moon' : !moonset ? 'sets-first' : odehVerdict(v) === 'none' ? 'too-thin' : null;
+    best < newMoon ? 'before-new-moon' : !until ? 'sets-first' : odehVerdict(v) === 'none' ? 'too-thin' : null;
 
   return {
     verdict: because ? 'none' : odehVerdict(v),
@@ -161,6 +172,7 @@ export function crescentAfter(noon: Date, latDeg: number, lonDeg: number): Cresc
     newMoon,
     sunset,
     moonset,
+    until,
     best,
     ageHours: (best.getTime() - newMoon.getTime()) / (60 * MINUTE_MS),
     moonAlt: moon.alt,

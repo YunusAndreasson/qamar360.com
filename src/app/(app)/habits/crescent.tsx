@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { I18nManager, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { AppScreen } from '@/components/app-screen';
@@ -12,11 +12,12 @@ import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { CRESCENT_DUA } from '@/constants/crescent-dua';
 import type { IconName } from '@/constants/icons';
-import { RowLeadingSlot, Spacing, UnitRow } from '@/constants/theme';
+import { DenseLabelScale, RowLeadingSlot, Spacing, UnitRow } from '@/constants/theme';
 import { useHabits } from '@/hooks/use-habits';
 import { useTheme } from '@/hooks/use-theme';
 import type { CrescentSighting } from '@/lib/crescent';
 import {
+  afterSunset,
   besideSunset,
   clockTime,
   compassPoint,
@@ -24,9 +25,14 @@ import {
   eveningDate,
   handMeasure,
   openingEvening,
+  tonightISO,
   verdictCopy,
 } from '@/lib/crescent-watch';
+import { todayLocalISO } from '@/lib/dates';
 import { devicePlace } from '@/lib/geo';
+
+/** What "Wed, Sep 30" takes in a segment at the ordinary text size, with air. */
+const DATE_ROOM = 88;
 
 /**
  * The new crescent: which evening to go out, where to look, and whether there is anything to find.
@@ -36,14 +42,11 @@ import { devicePlace } from '@/lib/geo';
  */
 export default function CrescentScreen() {
   const { today } = useHabits();
+  const { width, fontScale } = useWindowDimensions();
   // What it was when it opened: a screen held up against the sky shouldn't change its mind.
-  const [{ watch, place, opening }] = useState(() => {
-    const now = new Date();
-    const here = devicePlace();
-    const next = crescentWatch(today, now, here.lat, here.lon);
-    return { watch: next, place: here, opening: next ? openingEvening(next, today, now) : 0 };
-  });
-  const [chosen, setChosen] = useState(opening);
+  // Until the day turns: left open since yesterday, it must not still say "Tonight" of that evening.
+  const [{ day, watch, place, tonight, chosen }, setOpened] = useState(() => opened(today));
+  if (day !== today) setOpened(opened(today));
   const evening = watch?.evenings[chosen];
   if (!watch || !evening) {
     return (
@@ -56,20 +59,22 @@ export default function CrescentScreen() {
   const { sighting } = evening;
   const { title, body } = verdictCopy(evening);
   const found = sighting && sighting.verdict !== 'none';
+  const segment = (width - 2 * Spacing.three) / watch.evenings.length;
+  const nameOf = (iso: string) => (iso === tonight ? 'Tonight' : eveningDate(iso));
   return (
     <AppScreen>
       <ThemedText type="small" themeColor="textSecondary" style={styles.lead}>
-        {`The crescent of ${watch.monthName}`}
+        {[`${watch.monthName}’s crescent`, watch.evenings.length === 1 && nameOf(evening.iso), place.city].filter(Boolean).join(' · ')}
       </ThemedText>
       {watch.evenings.length > 1 ? (
         <Segmented
           options={watch.evenings.map((each, i) => ({
             value: String(i),
-            label: each.iso === today ? 'Tonight' : eveningDate(each.iso),
-            accessibilityLabel: `${each.iso === today ? 'Tonight' : eveningDate(each.iso)}, ${verdictCopy(each).title}`,
+            label: each.iso === tonight ? 'Tonight' : eveningDate(each.iso, segment < DATE_ROOM * Math.min(fontScale, DenseLabelScale)),
+            accessibilityLabel: `${nameOf(each.iso)}, ${verdictCopy(each).title}`,
           }))}
           value={String(chosen)}
-          onChange={(value) => setChosen(Number(value))}
+          onChange={(value) => setOpened((was) => ({ ...was, chosen: Number(value) }))}
         />
       ) : null}
       {sighting ? <CrescentScene sighting={sighting} lat={place.lat} lon={place.lon} /> : null}
@@ -83,7 +88,7 @@ export default function CrescentScreen() {
         </ThemedText>
       </View>
 
-      {found ? <Directions sighting={sighting} /> : null}
+      {found ? <Directions iso={evening.iso} sighting={sighting} /> : null}
 
       {found ? (
         <View style={styles.group}>
@@ -115,23 +120,38 @@ export default function CrescentScreen() {
   );
 }
 
+/** What there is to show on `today`, as it stands this minute. */
+function opened(today: string) {
+  const now = new Date();
+  const place = devicePlace();
+  const watch = crescentWatch(today, now, place.lat, place.lon);
+  return {
+    day: today,
+    place,
+    watch,
+    tonight: watch ? tonightISO(watch, today, now) : today,
+    chosen: watch ? openingEvening(watch, today, now) : 0,
+  };
+}
+
 function placeNote({ city, known }: ReturnType<typeof devicePlace>): string {
   if (!known) return 'Your phone’s time zone doesn’t name a place, so this is for Mecca. Where you are, it will differ.';
-  return `Worked out for ${city ?? 'the main city of your time zone'}, from your phone’s time zone. The app never asks where you are. Further away, count the minutes from your own sunset; the direction and height change little nearby.`;
+  return `Worked out for ${city ?? 'the main city of your time zone'}, from your phone’s time zone; the app never asks where you are. Elsewhere the time, the direction and the height differ, more the further you are.`;
 }
 
 /** When, which way and how high, in the order you need them outside. */
-function Directions({ sighting }: { sighting: CrescentSighting }) {
-  const { best, sunset, moonset, moonAz, moonAlt } = sighting;
-  const wait = Math.max(1, Math.round((best.getTime() - sunset.getTime()) / 60_000));
+function Directions({ iso, sighting }: { iso: string; sighting: CrescentSighting }) {
+  const { best, moonset, moonAz, moonAlt } = sighting;
   const point = compassPoint(moonAz);
+  const bestISO = todayLocalISO(best);
   return (
     <Surface>
       <SeparatedRows>
         <Direction
           icon="clock"
-          title={clockTime(best)}
-          detail={`${wait} ${wait === 1 ? 'minute' : 'minutes'} after sunset${moonset ? `. The moon is down at ${clockTime(moonset)}` : ''}`}
+          // Far north in summer the evening's best time is after midnight: say which night that is.
+          title={bestISO === iso ? clockTime(best) : `${clockTime(best)}, ${eveningDate(bestISO)}`}
+          detail={`The best time, ${afterSunset(sighting)}. The moon ${moonset ? `sets at ${clockTime(moonset)}` : 'stays above the horizon all night'}`}
         />
         <Direction icon="compass" title={point.charAt(0).toUpperCase() + point.slice(1)} detail={besideSunset(sighting)} />
         <Direction
@@ -167,7 +187,8 @@ const styles = StyleSheet.create({
   group: { gap: Spacing.two, paddingTop: Spacing.two },
   dua: { gap: Spacing.two },
   // Arabic reads from the right whatever the app's own direction, and its marks need the leading.
-  arabic: { writingDirection: 'rtl', textAlign: 'right', fontSize: 22, lineHeight: 40 },
+  // React Native swaps `right` for `left` in a right-to-left layout.
+  arabic: { writingDirection: 'rtl', textAlign: I18nManager.isRTL ? 'left' : 'right', fontSize: 22, lineHeight: 40 },
   notes: { gap: Spacing.two, paddingHorizontal: Spacing.one },
   row: { gap: Spacing.three, paddingRight: Spacing.three },
   rowText: { flex: 1, gap: Spacing.half },

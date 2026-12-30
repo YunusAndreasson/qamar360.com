@@ -765,7 +765,8 @@ export default function HabitsScreen() {
           {isToday && tomorrowHint ? <UpcomingHint label={tomorrowHint} moon={phaseOn(tomorrow, hijriOffset)} /> : null}
           {/* Tonight's young moon, on the evenings there is one to find. It goes with the week above,
               not with the lists: it is a time to be outside, and nothing to tick. */}
-          {isToday ? <CrescentTonight today={today} style={styles.crescent} /> : null}
+          {/* The key: the calendar's adjustment moves the 29th, and the row reads it outside React. */}
+          {isToday ? <CrescentTonight key={hijriOffset} today={today} style={styles.crescent} /> : null}
           {/* The day's one-off things, above the practice: a stack missed today comes round again
               tomorrow, and a prescription not collected simply doesn't. Renders nothing at all
               until there is a list — the way in is the header "+". */}
