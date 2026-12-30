@@ -143,10 +143,11 @@ export function compassPoint(az: number): string {
 
 /**
  * An angle in the sky as a hand at arm's length, which everybody has with them: a finger is about 2°,
- * three together 5°, a fist 10°.
+ * three together 5°, a fist 10°. Read from the whole degree the screen prints beside it.
  */
 export function handMeasure(degrees: number): string {
-  if (degrees < 3) return 'a finger';
+  if (degrees < 2.5) return 'a finger';
+  if (degrees < 4.5) return 'two fingers';
   if (degrees < 7.5) return 'three fingers';
   if (degrees < 12.5) return 'a fist';
   if (degrees < 17.5) return 'a fist and a half';

@@ -151,7 +151,7 @@ describe('the words', () => {
 
   it('name directions and hands', () => {
     expect([0, 247.5, 270, 292, 359].map(compassPoint)).toEqual(['north', 'west-southwest', 'west', 'west-northwest', 'north']);
-    expect([1, 5, 10, 15, 21, 32].map(handMeasure)).toEqual(['a finger', 'three fingers', 'a fist', 'a fist and a half', 'two fists', 'three fists']);
+    expect([1, 2.9, 4, 5, 10, 15, 21, 32].map(handMeasure)).toEqual(['a finger', 'two fingers', 'two fingers', 'three fingers', 'a fist', 'a fist and a half', 'two fists', 'three fists']);
     expect([0, 90, 135, 180, 225, 359].map(litEdge)).toEqual(['up', 'to the right', 'down and to the right', 'down', 'down and to the left', 'up']);
   });
 
