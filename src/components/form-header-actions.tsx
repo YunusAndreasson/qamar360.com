@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { I18nManager, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Face, Pressed, Spacing, TouchTarget } from '@/constants/theme';
@@ -80,13 +80,12 @@ export function FormHeaderActions({ onCancel, onSave, canSave, saveLabel = 'Save
  * on Android it is the `headerLeft` in {@link closeOptions}. Each is empty on the other platform.
  */
 export function closeOptions(onClose: () => void) {
-  return NATIVE_TOOLBAR
-    ? {}
-    : {
-        headerLeft: function HeaderClose() {
-          return <HeaderCancelButton onCancel={onClose} label="Close" />;
-        },
-      };
+  if (NATIVE_TOOLBAR) return {};
+  const close = function HeaderClose() {
+    return <HeaderCancelButton onCancel={onClose} label="Close" />;
+  };
+  // Right to left, an Android bar gives the title no room beside a left item (react-native-screens 4.31).
+  return I18nManager.isRTL ? { headerRight: close, headerBackVisible: false } : { headerLeft: close };
 }
 
 /** See {@link closeOptions}. Must be the direct child of the `Stack.Screen`: anything wrapped
