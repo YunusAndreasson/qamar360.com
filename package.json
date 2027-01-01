@@ -1,7 +1,7 @@
 {
   "name": "qamar360",
   "main": "index.ts",
-  "version": "1448.7.18",
+  "version": "1448.7.23",
   "dependencies": {
     "@expo/ui": "~58.2.1",
     "@expo/vector-icons": "^15.1.1",
