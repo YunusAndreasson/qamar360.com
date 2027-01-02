@@ -24,15 +24,20 @@ export function Menu({ children }: { children: ReactNode }) {
   return <strong className="doc-menu">{children}</strong>
 }
 
-/** The frame shared by the privacy policy, terms and support page: one readable column. */
-export function DocPage({ title, lede, children }: { title: string; lede: ReactNode; children: ReactNode }) {
+/** The frame shared by the privacy policy, terms, support and changelog: one readable column.
+ *  A document with a lede also says when it last changed; the changelog dates each version instead. */
+export function DocPage({ title, lede, children }: { title: string; lede?: ReactNode; children: ReactNode }) {
   return (
     <div className="doc-page">
       <SiteHeader />
       <main className="doc">
         <h1>{title}</h1>
-        <p className="doc-updated">Updated {DOCS_UPDATED}</p>
-        <p className="doc-lede">{lede}</p>
+        {lede && (
+          <>
+            <p className="doc-updated">Updated {DOCS_UPDATED}</p>
+            <p className="doc-lede">{lede}</p>
+          </>
+        )}
         {children}
       </main>
       <SiteFooter />

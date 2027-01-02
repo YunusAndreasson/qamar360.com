@@ -244,7 +244,8 @@ a:hover {
 
 .site-footer nav span {
   display: flex;
-  gap: 24px;
+  /* Closer on a narrow phone, where the four page links would run into the margin. */
+  gap: min(24px, 5vw);
 }
 
 /* Each link is a 44px target, as small text on a phone needs. */
@@ -343,6 +344,12 @@ a:hover {
 .doc strong {
   color: var(--text);
   font-weight: 600;
+}
+
+/* The changelog's month sits close under its version. */
+.doc h2 + .doc-updated {
+  margin-top: 4px;
+  font-size: 14px;
 }
 
 /* A place in the app's menus is one name to look for, so it stays on one line. */

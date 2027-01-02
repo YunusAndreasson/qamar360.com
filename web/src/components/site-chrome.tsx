@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { releases } from '#/lib/changelog'
 import { Site } from '#/site'
 
 /**
@@ -49,6 +50,11 @@ export function SiteFooter() {
           <Link to="/support" activeProps={{ 'aria-current': 'page' }}>
             Support
           </Link>
+          {releases.length > 0 && (
+            <Link to="/changelog" activeProps={{ 'aria-current': 'page' }}>
+              Changelog
+            </Link>
+          )}
         </span>
         <span>
           <a href={Site.instagram}>Instagram</a>

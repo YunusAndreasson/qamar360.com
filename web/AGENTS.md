@@ -29,6 +29,9 @@ entry, `worker.entrypoint` in `cloudflare.config.ts`) answers its old paths with
 - `src/routes/privacy.tsx`, `terms.tsx`, `support.tsx`: written from what the
   app does. The privacy page lists the repo source of each claim at its top;
   when the app changes what it stores, change the page and `DOCS_UPDATED`.
+- `src/routes/changelog.tsx`: what changed in the app, from `src/changelog.json`, which
+  `~/Work/assistant/scripts/release.py` writes (never by hand). While the list is empty the page is
+  `noindex`, the footer does not link it and the sitemap leaves it out (`vite.config.ts` adds it).
 - `src/routes/index.tsx`: the download page: the opening, three things the app does,
   each beside the piece of the app that does it, and the call again. Plain on
   purpose (user call, 2026-12-21): no story, no scroll-played or revealed
