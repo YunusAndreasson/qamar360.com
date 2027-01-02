@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
@@ -13,10 +14,11 @@ import { Pressed, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { openBrowser } from '@/lib/browser';
 
-/** What the app is and who makes it: the documents, where it lives online, its version, and the
+/** What the app is and who makes it: what changed, the documents, where it lives online, its version, and the
  *  maker's one quiet line. */
 export default function AboutScreen() {
   const theme = useTheme();
+  const router = useRouter();
   // The app is versioned by the moon: `expoConfig.version` is the Umm al-Qura date it shipped on
   // (`YYYY.MM.DD`, a Hijri date that also happens to be valid SemVer) — already a Hijri date, so
   // we show the triple as-is rather than humanising it twice.
@@ -25,6 +27,7 @@ export default function AboutScreen() {
   return (
     <AppScreen contentStyle={styles.content}>
       <SettingsSection>
+        <SettingsRow icon="clock" label="Changelog" onPress={() => router.navigate('/settings/changelog')} showChevron />
         <SettingsRow icon="privacy" label="Privacy policy" onPress={() => openBrowser(Links.privacy)} showChevron />
         <SettingsRow icon="document" label="Terms of service" onPress={() => openBrowser(Links.terms)} showChevron />
       </SettingsSection>

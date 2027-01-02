@@ -26,6 +26,7 @@ export default function SettingsStackLayout() {
           from the root. Plain pushed screens over the themed background. */}
       <Stack.Screen name="account" options={{ title: 'Account' }} />
       <Stack.Screen name="about" options={{ title: 'About' }} />
+      <Stack.Screen name="changelog" options={{ title: 'Changelog' }} />
       {/* Pushed sub-screen; title + Save live in the screen's own <Stack.Screen>. Stays opaque
           (no transparentScreen) — a plain form over the themed background. */}
       <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
