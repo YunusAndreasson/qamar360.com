@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "version": "1448.7.23",
+    "date": "2027-01-02",
+    "notes": [
+      "New crescent: which evening to look for it, the best time and the direction.",
+      "All your habits on one screen, with Progress one tap away.",
+      "Ticks are kept when the app closes on a bad network.",
+      "The home screen widget refreshes while the app is closed.",
+      "Fixed: Back closes the screen, not the app."
+    ]
+  }
+]
